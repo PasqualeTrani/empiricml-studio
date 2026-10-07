@@ -1,0 +1,11 @@
+*.json
+node_modules/
+dist/
+build/
+coverage/
+.qlty/cache/
+.qlty/logs/
+.qlty/tmp/
+.codex/
+.agents/
+.aws/

@@ -11,10 +11,10 @@
 
 ## Language
 
-* Write all repository content exclusively in English, including source code, identifiers, comments, documentation, tests, configuration, scripts, plans, and `memory.md`.
-* Conduct technical analysis and maintain working notes in English.
-* If the user writes in another language, reply in that language while keeping all repository content in English.
-* Use non-English repository content only when it is an explicit product requirement, such as localization resources or language-specific test data.
+- Write all repository content exclusively in English, including source code, identifiers, comments, documentation, tests, configuration, scripts, plans, and `memory.md`.
+- Conduct technical analysis and maintain working notes in English.
+- If the user writes in another language, reply in that language while keeping all repository content in English.
+- Use non-English repository content only when it is an explicit product requirement, such as localization resources or language-specific test data.
 
 ## Project Memory
 
@@ -31,23 +31,23 @@ Keep entries short and actionable. Update or remove entries when they become out
 
 ## Write Clean, Simple Code
 
-* Prefer direct code and the smallest design that remains clear and easy to change.
-* Give each function, class, and module one responsibility and one level of abstraction.
-* Use names that reveal intent, domain meaning, and side effects.
-* Keep interfaces small and related behavior together.
-* Avoid duplication, speculative abstractions, flag arguments, magic values, deep nesting, and hidden coupling.
-* Make errors, null cases, boundaries, state transitions, and resource ownership explicit.
-* Encapsulate third-party integrations and trust boundaries.
-* Use comments to explain reasons, constraints, and non-obvious consequences.
+- Prefer direct code and the smallest design that remains clear and easy to change.
+- Give each function, class, and module one responsibility and one level of abstraction.
+- Use names that reveal intent, domain meaning, and side effects.
+- Keep interfaces small and related behavior together.
+- Avoid duplication, speculative abstractions, flag arguments, magic values, deep nesting, and hidden coupling.
+- Make errors, null cases, boundaries, state transitions, and resource ownership explicit.
+- Encapsulate third-party integrations and trust boundaries.
+- Use comments to explain reasons, constraints, and non-obvious consequences.
 
 ## Test Relentlessly
 
-* Treat tests as executable evidence and testability as a design constraint.
-* Add or update tests for every behavior change. For bugs, first add a regression test that fails for the expected reason.
-* Cover normal behavior, failures, boundaries, regressions, state transitions, and relevant security cases.
-* Keep tests readable, independent, deterministic, and meaningful.
-* Run focused checks while working. Before completion, run the full available test suite and applicable lint, formatting, type, and build checks.
-* Separate pre-existing failures from regressions and report commands and results accurately.
+- Treat tests as executable evidence and testability as a design constraint.
+- Add or update tests for every behavior change. For bugs, first add a regression test that fails for the expected reason.
+- Cover normal behavior, failures, boundaries, regressions, state transitions, and relevant security cases.
+- Keep tests readable, independent, deterministic, and meaningful.
+- Run focused checks while working. Before completion, run the full available test suite and applicable lint, formatting, type, and build checks.
+- Separate pre-existing failures from regressions and report commands and results accurately.
 
 ## Run the Application
 

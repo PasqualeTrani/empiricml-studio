@@ -1,0 +1,25 @@
+severity:
+  - HIGH
+  - CRITICAL
+pkg:
+  include-dev-deps: true
+scan:
+  scanners:
+    - vuln
+  skip-dirs:
+    - '**/node_modules'
+    - '**/dist'
+    - '**/build'
+    - '**/coverage'
+    - '**/.git'
+    - '**/.codex'
+    - '**/.agents'
+    - '**/.aws'
+    - '**/.qlty'
+    - '**/.venv'
+    - '**/venv'
+    - '**/__pycache__'
+    - '**/.pytest_cache'
+    - '**/.ruff_cache'
+    - '**/.mypy_cache'
+    - '**/generated'

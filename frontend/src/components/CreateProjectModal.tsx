@@ -55,8 +55,8 @@ export function CreateProjectModal({
       description:
         description.trim() ||
         'Progetto di ricerca empirica creato con EmpiricML Studio.',
-      createdAt: new Date().toISOString().split('T')[0],
-      updatedAt: new Date().toISOString().split('T')[0],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       laboratories: [],
     };
 

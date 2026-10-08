@@ -2,7 +2,8 @@ export type ValidationMethodType =
   | 'StratifiedKFold'
   | 'KFold'
   | 'GroupKFold'
-  | 'RepeatedKFold'
+  | 'LeaveOneGroupOut'
+  | 'TrainTestSplit'
   | 'TimeSeriesSplit';
 export type ComparisonMode = 'statistical' | 'threshold';
 export interface Column {
@@ -31,6 +32,11 @@ export interface Transformer {
   parameters: Parameter[];
 }
 export interface Catalog {
+  validationMethods: {
+    name: string;
+    parameters: string[];
+    problems: string[];
+  }[];
   transformers: Transformer[];
   models: Record<string, Parameter[]>;
   metrics: { name: string; minimize: boolean; problem: string }[];
@@ -53,6 +59,7 @@ export interface Configuration {
   classificationThreshold: number;
 }
 export interface Preview {
+  blockedStep: { stepId: string; message: string } | null;
   steps: {
     stepId: string;
     columns: Column[];
@@ -107,6 +114,7 @@ export interface Laboratory {
   datasetFeatures?: number;
   validationMethod: ValidationMethodType;
   cvFolds: number;
+  partitionCount?: number;
   randomSeed?: number;
   metrics: string[];
   comparisonMode: ComparisonMode;

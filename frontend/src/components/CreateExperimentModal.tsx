@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { Experiment, Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
-import { FeaturePicker } from './EditorControls';
+import { FeaturePicker } from './FeaturePicker';
 import { PipelineSteps } from './PipelineSteps';
 import { ModelParameters, EarlyStoppingSettings } from './ModelSettings';
 export { emptyConfiguration } from '../hooks/usePipelineEditor';
@@ -113,6 +113,9 @@ export function CreateExperimentModal({
           catalog={catalog}
           steps={config.steps}
           available={available}
+          generated={editor.generated}
+          schemaStatus={editor.schemaStatus}
+          target={laboratory.targetVariable}
           preview={preview}
           onChange={(steps) => change({ steps })}
         />
@@ -121,6 +124,8 @@ export function CreateExperimentModal({
           label="Feature del modello"
           values={config.features}
           available={available(config.steps.length)}
+          generated={editor.generated(config.steps.length)}
+          status={editor.schemaStatus(config.steps.length)}
           onChange={(features) => change({ features })}
         />
         {!!preview?.invalidFeatures.length && (
@@ -162,7 +167,12 @@ export function CreateExperimentModal({
           </button>
           <button
             className="primary-action"
-            disabled={busy || !config.features.length}
+            disabled={
+              busy ||
+              !config.features.length ||
+              !editor.previewReady ||
+              !!preview?.invalidFeatures.length
+            }
           >
             Avvia esperimento
           </button>

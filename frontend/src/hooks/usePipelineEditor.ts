@@ -1,3 +1,4 @@
+import { schemaAccessors } from './previewSchema';
 import { useEffect, useState } from 'react';
 import { api, post } from '../api';
 import {
@@ -61,15 +62,6 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
   }, [isOpen, laboratory.id, laboratory.datasetId, laboratory.problem]);
   const change = (values: Partial<Configuration>) =>
     setConfig((c) => ({ ...c, ...values }));
-  const available = (index: number) => {
-    const columns =
-      index === 0
-        ? dataset?.columns
-        : previewState.preview?.steps[index - 1]?.columns;
-    return (columns || [])
-      .map((c) => c.name)
-      .filter((c) => c !== laboratory.targetVariable);
-  };
   const saveDraft = async () => {
     const saved = await post<Draft>(
       `/laboratories/${laboratory.id}/pipelines`,
@@ -89,7 +81,12 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
     change,
     catalog,
     drafts,
-    available,
+    ...schemaAccessors(
+      dataset,
+      previewState.preview,
+      laboratory.targetVariable,
+      previewState.previewStatus,
+    ),
     error,
     setError,
     busy,

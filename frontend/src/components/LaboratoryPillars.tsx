@@ -53,7 +53,7 @@ export function LaboratoryPillars({
     {
       icon: GitCompare,
       value: lab.validationMethod,
-      detail: <>K={lab.cvFolds} Fold</>,
+      detail: <>{lab.partitionCount ?? lab.cvFolds} partizioni</>,
       detailClass: style.detail,
       valueClass: style.value,
     },

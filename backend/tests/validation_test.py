@@ -35,18 +35,29 @@ def frame():
 
 @pytest.mark.parametrize(
     'method',
-    ['KFold', 'StratifiedKFold', 'GroupKFold', 'RepeatedKFold', 'TimeSeriesSplit'],
+    [
+        'KFold',
+        'StratifiedKFold',
+        'GroupKFold',
+        'LeaveOneGroupOut',
+        'TrainTestSplit',
+        'TimeSeriesSplit',
+    ],
 )
 def test_native_protocols_and_internal_early_stopping(method):
     data, lab = frame(), protocol(method)
     folds = splits(data, lab)
     assert len(folds) == (
-        4 if method == 'RepeatedKFold' else 1 if method == 'TimeSeriesSplit' else 2
+        10
+        if method == 'LeaveOneGroupOut'
+        else 1
+        if method in {'TimeSeriesSplit', 'TrainTestSplit'}
+        else 2
     )
     training = data[folds[0][0].tolist()]
     fit, validation = inner_split(training, lab, PipelineInput().model_dump())
     assert not set(fit[ROW_ID]) & set(validation[ROW_ID])
-    if method == 'GroupKFold':
+    if method in {'GroupKFold', 'LeaveOneGroupOut'}:
         assert not set(fit['group']) & set(validation['group'])
     if method == 'TimeSeriesSplit':
         assert fit['date'].max() < validation['date'].min()
@@ -135,3 +146,38 @@ def test_native_estimator_recreates_models_and_splits_before_transformers(
     assert models[0] is not models[1]
     assert first_transformer is not estimator.transformers[0]
     assert len(fit_rows[0]) < 20 and not fit_rows[0] & fit_rows[1]
+
+
+def test_preview_learns_data_dependent_columns_from_training_only(monkeypatch):
+    from studio.training import preview
+
+    data = pl.DataFrame(
+        {'category': ['a', 'b', 'held out'], 'y': [1, 2, 3]}
+    ).with_row_index(ROW_ID)
+    monkeypatch.setattr('studio.training.read_dataset', lambda _: data)
+    monkeypatch.setattr(
+        'studio.training.splits', lambda *_: [(np.array([0, 1]), np.array([2]))]
+    )
+    lab = {**protocol('KFold'), 'problem': 'regression'}
+    config = PipelineInput(
+        steps=[
+            {
+                'id': 'encode',
+                'transformer': 'DummyEncoder',
+                'parameters': {'features': ['category']},
+            },
+            {
+                'id': 'power',
+                'transformer': 'PowerFeatures',
+                'parameters': {'features': ['category_dummy_a'], 'suffix': '_squared'},
+            },
+        ]
+    ).model_dump()
+    result = preview({}, lab, config)
+    assert result['blockedStep'] is None
+    assert 'category_dummy_a_squared' in {
+        column['name'] for column in result['columns']
+    }
+    assert 'category_dummy_held out' not in {
+        column['name'] for column in result['columns']
+    }

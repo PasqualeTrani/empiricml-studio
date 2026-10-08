@@ -1,3 +1,4 @@
+import { formatTimestamp } from './formatTimestamp';
 import { cardInteraction } from './cardInteraction';
 import { DeleteButton } from './DeleteButton';
 import { LaboratoryPillars, cardPillars } from './LaboratoryPillars';
@@ -62,13 +63,15 @@ export function ProjectDetailView({
           <p className="text-xs text-[var(--text-muted)] leading-relaxed">
             {project.description}
           </p>
-          <div className="flex items-center gap-3 pt-1 text-[11px] font-mono text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-[var(--text-muted)]">
             <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" /> Creato il{' '}
-              {project.createdAt}
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" /> Creato
+              (UTC) il {formatTimestamp(project.createdAt)}
             </span>
             <span aria-hidden="true">·</span>
-            <span>Ultima modifica: {project.updatedAt}</span>
+            <span>
+              Ultima modifica (UTC): {formatTimestamp(project.updatedAt)}
+            </span>
             <span aria-hidden="true">·</span>
             <span className="font-semibold text-[var(--text-secondary)]">
               {project.laboratories.length}{' '}

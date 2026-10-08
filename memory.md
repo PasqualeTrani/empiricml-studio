@@ -32,7 +32,15 @@ Commitizen 4.19.2 manages SemVer through the npm provider. pre-commit migration 
 
 Keep a top-level heading in CHANGELOG.md. Markdownlint checks duplicate headings among siblings so Commitizen can repeat category headings under different versions.
 
+Only native EmpiricML metric and CV catalogs are supported. The backend owns metric problem/direction metadata and validation parameters. Removed saved protocols remain readable and must fail new execution explicitly. Preserve native undefined values as JSON null; unevaluable comparisons cannot pass.
+
+Display metadata timestamps as `YYYY-MM-DD HH:mm` in UTC with an explicit UTC label; keep full ISO precision in APIs and sorting, and never format dataset columns this way.
+
+Progressive preview returns completed schemas and `blockedStep` for an incomplete or failing step. Reuse only schemas from the unchanged pipeline prefix; ignore obsolete responses. Preview requests depend on steps and training partition settings, not model parameters or experiment metadata. Feature selectors preserve exact names, ordered selections and invalid choices for correction.
+
 # Errors to Avoid
+
+Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated data roots before creating containers.
 
 Qlty can run with a writable cache in an isolated container when home logs are read-only; pass new/moved file paths explicitly and retain the SARIF gate.
 

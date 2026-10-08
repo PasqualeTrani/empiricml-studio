@@ -8,7 +8,6 @@ import {
 import { expect, it, vi } from 'vitest';
 import { CreateLaboratoryModal } from './CreateLaboratoryModal';
 import { CreateProjectModal } from './CreateProjectModal';
-import { FeaturePicker } from './EditorControls';
 import { emptyConfiguration } from './CreateExperimentModal';
 
 it('validates the project name and submits trimmed input', () => {
@@ -33,40 +32,6 @@ it('new configurations have no steps, features or overridden native defaults', (
     features: [],
     hyperparameters: {},
   });
-});
-
-it('adds exact manual feature names and rejects duplicates', () => {
-  const onChange = vi.fn();
-  const { rerender } = render(
-    <FeaturePicker
-      label="Feature del modello"
-      values={[]}
-      available={['x']}
-      onChange={onChange}
-    />,
-  );
-  fireEvent.change(screen.getByLabelText('Feature del modello: nome'), {
-    target: { value: ' generated feature ' },
-  });
-  fireEvent.click(screen.getByText('Aggiungi feature'));
-  expect(onChange).toHaveBeenCalledWith([' generated feature ']);
-  rerender(
-    <FeaturePicker
-      label="Feature del modello"
-      values={[' generated feature ']}
-      available={['x']}
-      onChange={onChange}
-    />,
-  );
-  fireEvent.change(screen.getByLabelText('Feature del modello: nome'), {
-    target: { value: ' generated feature ' },
-  });
-  fireEvent.click(screen.getByText('Aggiungi feature'));
-  expect(screen.getByRole('alert').textContent).toContain('già selezionata');
-  fireEvent.click(
-    screen.getByRole('button', { name: /Rimuovi.*generated feature/ }),
-  );
-  expect(onChange).toHaveBeenLastCalledWith([]);
 });
 
 it('retains a dataset uploaded before the initial catalog finishes loading', async () => {
@@ -138,3 +103,89 @@ it('does not reset project inputs when workspace polling changes the close callb
     (screen.getByLabelText(/Nome del Progetto/) as HTMLInputElement).value,
   ).toBe('In progress');
 });
+
+it.each(['csv', 'parquet'])(
+  'announces pending %s upload and restores controls after failure and retry',
+  async (extension) => {
+    let complete: (value: unknown) => void = () => undefined;
+    const response = (body: unknown, ok = true) => ({
+      ok,
+      status: ok ? 200 : 422,
+      json: async () => body,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation((path: string, options: RequestInit) => {
+        if (options.method === 'POST')
+          return new Promise((resolve) => {
+            complete = resolve;
+          });
+        return Promise.resolve(
+          response(
+            path.endsWith('/catalogs')
+              ? { metrics: [], validationMethods: [] }
+              : [],
+          ),
+        );
+      }),
+    );
+    render(
+      <CreateLaboratoryModal
+        isOpen
+        projectId="project"
+        projectName="Research"
+        onClose={vi.fn()}
+        onCreateLab={vi.fn()}
+      />,
+    );
+    const input = screen.getByLabelText(
+      'Carica CSV o Parquet',
+    ) as HTMLInputElement;
+    const upload = () =>
+      fireEvent.change(input, {
+        target: { files: [new File(['x'], `dataset.${extension}`)] },
+      });
+    upload();
+    expect(screen.getByRole('status').textContent).toContain(
+      'Caricamento dataset',
+    );
+    expect(input.disabled).toBe(true);
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'Crea Laboratorio',
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+    upload();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, options]) => options?.method === 'POST'),
+    ).toHaveLength(1);
+    await act(async () =>
+      complete(response({ detail: 'Import failed' }, false)),
+    );
+    expect(screen.getByRole('alert').textContent).toContain('Import failed');
+    expect(input.disabled).toBe(false);
+    expect(screen.queryByRole('status')).toBeNull();
+    upload();
+    await act(async () =>
+      complete(
+        response({
+          id: 'retry',
+          name: `dataset.${extension}`,
+          rows: 2,
+          columns: [],
+          preview: [],
+        }),
+      ),
+    );
+    expect(input.disabled).toBe(false);
+    expect((screen.getByLabelText('Dataset') as HTMLSelectElement).value).toBe(
+      'retry',
+    );
+    expect(screen.queryByRole('status')).toBeNull();
+    vi.unstubAllGlobals();
+  },
+);

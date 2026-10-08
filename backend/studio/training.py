@@ -6,7 +6,7 @@ import polars as pl
 from studio.catalog import model_class
 from studio.context import FoldContext
 from studio.db import DATA_DIR
-from studio.pipeline import schema, transform_partitions
+from studio.pipeline import BlockedStep, schema, transform_partitions
 from studio.validation import ROW_ID, inner_split, splits
 
 
@@ -105,9 +105,21 @@ def preview(dataset, lab, config):
     train = frame[train_ids.tolist()]
     if config['earlyStopping']:
         train, _ = inner_split(train, lab, config)
-    train, _, reports, _ = transform_partitions(train, [], FoldContext(config, lab, 1))
+    blocked = None
+    try:
+        train, _, reports, _ = transform_partitions(
+            train, [], FoldContext(config, lab, 1)
+        )
+    except BlockedStep as error:
+        train, reports = error.frame, error.reports
+        blocked = {'stepId': error.step_id, 'message': str(error)}
     missing = [f for f in config['features'] if f not in train.columns]
-    return {'steps': reports, 'columns': schema(train), 'invalidFeatures': missing}
+    return {
+        'steps': reports,
+        'columns': schema(train),
+        'invalidFeatures': missing,
+        'blockedStep': blocked,
+    }
 
 
 def encode_target(frame, lab):

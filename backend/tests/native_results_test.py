@@ -20,7 +20,7 @@ def test_empty_laboratory_exposes_native_schema():
     ]
 
 
-@pytest.mark.parametrize('metrics', [['RMSE'], ['RMSE', 'MAE', 'R2']])
+@pytest.mark.parametrize('metrics', [['RMSE'], ['RMSE', 'MAE', 'MSE']])
 def test_api_matches_native_checkpoint(metrics):
     from studio.db import Record, session
     from studio.native_lab import restore_lab

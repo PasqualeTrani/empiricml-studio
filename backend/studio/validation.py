@@ -3,32 +3,61 @@
 import numpy as np
 import polars as pl
 from empml import cv
-from sklearn.model_selection import GroupShuffleSplit, RepeatedKFold, train_test_split
+from sklearn.model_selection import GroupShuffleSplit, train_test_split
 
 ROW_ID = '__studio_row_id__'
 
 
+PARAMETERS = {
+    'KFold': {'n_splits': 'cvFolds', 'random_state': 'randomSeed'},
+    'StratifiedKFold': {
+        'n_splits': 'cvFolds',
+        'random_state': 'randomSeed',
+        'target_col': 'targetVariable',
+    },
+    'GroupKFold': {
+        'n_splits': 'cvFolds',
+        'random_state': 'randomSeed',
+        'group_col': 'groupColumn',
+    },
+    'LeaveOneGroupOut': {'group_col': 'groupColumn'},
+    'TimeSeriesSplit': {'date_col': 'dateColumn', 'windows': 'windows'},
+    'TrainTestSplit': {'test_size': 'testSize', 'random_state': 'randomSeed'},
+}
+VALIDATION_CATALOG = [
+    {
+        'name': name,
+        'parameters': list(parameters.values()),
+        'problems': ['binary']
+        if name == 'StratifiedKFold'
+        else ['regression', 'binary'],
+    }
+    for name, parameters in PARAMETERS.items()
+]
+
+
+def supported_protocol(lab):
+    from studio.metrics import CLASSIFICATION, REGRESSION
+
+    allowed = REGRESSION if lab['problem'] == 'regression' else CLASSIFICATION
+    if lab['validationMethod'] not in PARAMETERS or not set(lab['metrics']) <= allowed:
+        raise ValueError(
+            'Saved protocol is no longer supported. Create a laboratory with native metrics and validation methods.'
+        )
+
+
 def splits(frame, lab):
+    supported_protocol(lab)
     method = lab['validationMethod']
-    common = {'n_splits': lab['cvFolds'], 'random_state': lab['randomSeed']}
-    if method == 'RepeatedKFold':
-        generator = RepeatedKFold(**common, n_repeats=lab['repetitions'])
-        result = list(generator.split(np.arange(frame.height)))
-    else:
-        extras = {
-            'StratifiedKFold': {'target_col': lab['targetVariable']},
-            'GroupKFold': {'group_col': lab['groupColumn']},
-        }
-        if method == 'TimeSeriesSplit':
-            generator = cv.TimeSeriesSplit(lab['windows'], lab['dateColumn'])
-        else:
-            generator = getattr(cv, method)(**common, **extras.get(method, {}))
-        result = native_splits(generator, frame)
+    arguments = {key: lab[value] for key, value in PARAMETERS[method].items()}
+    result = native_splits(getattr(cv, method)(**arguments), frame)
     validate_splits(frame, lab, result)
     return result
 
 
 def validate_splits(frame, lab, result):
+    if not result:
+        raise ValueError('Validation requires at least one partition')
     for fold, (train, valid) in enumerate(result, 1):
         if not len(train) or not len(valid) or set(train) & set(valid):
             raise ValueError(f'Fold {fold}: empty or overlapping partitions')
@@ -58,7 +87,7 @@ def inner_split(frame, lab, config):
         ].min()
         before = frame[lab['dateColumn']] < boundary
         train, valid = indices[before.to_numpy()], indices[(~before).to_numpy()]
-    elif lab['validationMethod'] == 'GroupKFold':
+    elif lab['validationMethod'] in {'GroupKFold', 'LeaveOneGroupOut'}:
         splitter = GroupShuffleSplit(
             n_splits=1, test_size=fraction, random_state=lab['randomSeed']
         )

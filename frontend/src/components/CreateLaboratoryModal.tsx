@@ -1,10 +1,11 @@
-import { FlaskConical } from 'lucide-react';
+import { useDatasetUpload } from '../hooks/useDatasetUpload';
+import { FlaskConical, LoaderCircle } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
 import { Catalog, Dataset, Laboratory } from '../types/empiric';
-import { ComparisonFields } from './ComparisonFields';
-import { ValidationFields } from './ValidationFields';
+import { ComparisonFields, comparisonPayload } from './ComparisonFields';
+import { ValidationFields, protocolPayload } from './ValidationFields';
 
 interface Props {
   isOpen: boolean;
@@ -42,27 +43,17 @@ export function CreateLaboratoryModal({
         })
         .catch((e) => setError(String(e)));
   }, [isOpen]);
-  if (!isOpen) return null;
-  const upload = async (file: File) => {
-    setBusy(true);
-    setError('');
-    try {
-      const form = new FormData();
-      form.append('file', file);
-      appendSeparator(form, separator);
-      const saved = await api<Dataset>('/datasets', {
-        method: 'POST',
-        body: form,
-      });
-      setDatasets([...datasets, saved]);
+  const { uploading, upload, uploadLock } = useDatasetUpload(
+    separator,
+    (saved) => {
+      setDatasets((current) => mergeDatasets(current, [saved]));
       setDatasetId(saved.id);
       setTarget('');
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    },
+    setError,
+  );
+  const pending = busy || uploading;
+  if (!isOpen) return null;
   return (
     <div
       role="dialog"
@@ -74,6 +65,7 @@ export function CreateLaboratoryModal({
         className="editor-panel"
         onSubmit={async (e) => {
           e.preventDefault();
+          if (uploadLock.current || busy) return;
           setBusy(true);
           setError('');
           const data = new FormData(e.currentTarget);
@@ -87,16 +79,11 @@ export function CreateLaboratoryModal({
                 targetVariable: target,
                 problem,
                 validationMethod: validation,
-                cvFolds: Number(data.get('folds')),
-                randomSeed: Number(data.get('seed')),
+                ...protocolPayload(data),
                 ...optionalProtocolFields(data),
-                windows: JSON.parse(windows),
+                ...windowPayload(validation, windows),
                 metrics,
-                comparisonMode: data.get('comparison'),
-                thresholdPercent: Number(data.get('threshold')),
-                alpha: Number(data.get('alpha')),
-                permutations: Number(data.get('permutations')),
-                allowedWorseFolds: Number(data.get('worseFolds')),
+                ...comparisonPayload(data),
               },
             );
             onCreateLab(lab);
@@ -140,12 +127,19 @@ export function CreateLaboratoryModal({
           <input
             type="file"
             accept=".csv,.parquet"
-            disabled={busy}
+            disabled={pending}
             onChange={(e) => {
               void uploadSelectedFile(e.target.files, upload);
+              e.target.value = '';
             }}
           />
         </label>
+        {uploading && (
+          <p role="status" className="upload-status">
+            <LoaderCircle className="spinner" aria-hidden="true" />
+            Caricamento dataset…
+          </p>
+        )}
         <label>
           Dataset
           <select
@@ -196,6 +190,7 @@ export function CreateLaboratoryModal({
           </select>
         </label>
         <ValidationFields
+          catalog={catalog}
           validation={validation}
           setValidation={setValidation}
           problem={problem}
@@ -228,7 +223,10 @@ export function CreateLaboratoryModal({
           <button type="button" onClick={onClose}>
             Annulla
           </button>
-          <button className="primary-action" disabled={busy || !metrics.length}>
+          <button
+            className="primary-action"
+            disabled={pending || !metrics.length}
+          >
             {busy ? 'Elaborazione…' : 'Crea Laboratorio'}
           </button>
         </footer>
@@ -241,11 +239,7 @@ function optionalProtocolFields(data: FormData) {
   return {
     groupColumn: data.get('group') || null,
     dateColumn: data.get('date') || null,
-    repetitions: Number(data.get('repetitions') || 2),
   };
-}
-function appendSeparator(form: FormData, separator: string) {
-  if (separator) form.append('separator', separator);
 }
 
 function DatasetPreview({ dataset }: { dataset: Dataset | undefined }) {
@@ -294,4 +288,10 @@ async function uploadSelectedFile(
 ) {
   const file = files?.[0];
   if (file) await upload(file);
+}
+
+function windowPayload(validation: string, windows: string) {
+  return validation === 'TimeSeriesSplit'
+    ? { windows: JSON.parse(windows) }
+    : {};
 }

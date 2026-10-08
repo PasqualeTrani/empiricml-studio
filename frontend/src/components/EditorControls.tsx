@@ -1,82 +1,55 @@
-import { useId, useState } from 'react';
+import { FeaturePicker } from './FeaturePicker';
+import { FeaturePairs } from './FeaturePairs';
+import { useState } from 'react';
 import { Parameter } from '../types/empiric';
-
-export function FeaturePicker({
-  label,
-  values,
-  available,
-  onChange,
-}: {
-  label: string;
-  values: string[];
-  available: string[];
-  onChange: (values: string[]) => void;
-}) {
-  const [entry, setEntry] = useState('');
-  const [error, setError] = useState('');
-  const add = () => {
-    if (!entry) return;
-    if (values.includes(entry)) {
-      setError('Questa feature è già selezionata.');
-      return;
-    }
-    onChange([...values, entry]);
-    setEntry('');
-    setError('');
-  };
-  const listId = useId();
-  return (
-    <fieldset>
-      <legend>{label}</legend>
-      <input
-        aria-label={`${label}: nome`}
-        list={listId}
-        value={entry}
-        onChange={(e) => setEntry(e.target.value)}
-      />
-      <datalist id={listId}>
-        {available.map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
-      <button type="button" onClick={add}>
-        Aggiungi feature
-      </button>
-      {error && <p role="alert">{error}</p>}
-      <ul>
-        {values.map((name, index) => (
-          <li key={name}>
-            {name}{' '}
-            <button
-              type="button"
-              aria-label={`Rimuovi ${name}`}
-              onClick={() => onChange(values.filter((_, i) => i !== index))}
-            >
-              Rimuovi
-            </button>
-          </li>
-        ))}
-      </ul>
-    </fieldset>
-  );
-}
 
 export function ParameterEditor({
   parameter,
   value,
   onChange,
   columns = [],
+  generated = [],
+  status,
+  target,
 }: {
   parameter: Parameter;
   value: unknown;
   onChange: (value: unknown) => void;
   columns?: string[];
+  generated?: string[];
+  status?: string;
+  target?: string;
 }) {
   const { name, type } = parameter;
-  if (name === 'features' && type.includes('list'))
+  if (['encoder_col', 'lag_col', 'date_col', 'ts_index'].includes(name))
+    return (
+      <FeaturePicker
+        label={name}
+        {...singleColumnSelection(name, value, columns, target)}
+        generated={generated}
+        status={status}
+        limit={1}
+        onChange={(values) => onChange(values[0])}
+      />
+    );
+
+  if (name === 'feature_pairs')
+    return (
+      <FeaturePairs
+        pairs={(value as string[][]) || []}
+        available={columns}
+        generated={generated}
+        status={status}
+        onChange={onChange}
+      />
+    );
+  if (name === 'features')
     return (
       <FeaturePicker
         label="Feature del passaggio"
+        limit={type.includes('tuple') ? 2 : undefined}
+        generated={generated}
+        status={status}
         values={(value as string[]) || []}
         available={columns}
         onChange={onChange}
@@ -222,4 +195,17 @@ function StringOverride({
       {value === '' && <small>Stringa vuota impostata esplicitamente</small>}
     </>
   );
+}
+
+function singleColumnSelection(
+  name: string,
+  value: unknown,
+  columns: string[],
+  target?: string,
+) {
+  return {
+    values: value ? [String(value)] : [],
+    available:
+      name === 'encoder_col' && target ? [...columns, target] : columns,
+  };
 }

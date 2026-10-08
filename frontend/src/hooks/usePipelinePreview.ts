@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Configuration, Preview } from '../types/empiric';
+import {
+  PreviewSnapshot,
+  previewConfiguration,
+  visiblePreview,
+  retainSnapshot,
+  isPreviewReady,
+} from './previewSchema';
 
 async function waitForJob(id: string, signal: AbortSignal): Promise<Preview> {
   while (!signal.aborted) {
@@ -34,30 +41,53 @@ export function usePipelinePreview(
   config: Configuration,
   enabled: boolean,
 ) {
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [status, setStatus] = useState('');
+  const requestKey = JSON.stringify({
+    steps: config.steps,
+    earlyStopping: config.earlyStopping,
+    validationFraction: config.earlyStopping ? config.validationFraction : 0.2,
+  });
+  const [snapshot, setSnapshot] = useState<PreviewSnapshot | null>(null);
+  const [state, setState] = useState({ key: '', status: '' });
   useEffect(() => {
-    setPreview(null);
-    setStatus('');
     if (!enabled) return;
+    setSnapshot((previous) =>
+      retainSnapshot(previous, { key: requestKey, labId }),
+    );
     const controller = new AbortController();
+    setState({ key: requestKey, status: 'Caricamento schema…' });
     const timer = setTimeout(() => {
-      setStatus('Anteprima in coda…');
-      requestPreview(labId, config, controller.signal)
+      const request = { ...previewConfiguration, ...JSON.parse(requestKey) };
+      requestPreview(labId, request, controller.signal)
         .then((result) => {
-          if (!controller.signal.aborted) {
-            setPreview(result);
-            setStatus('Anteprima pronta');
-          }
+          if (controller.signal.aborted) return;
+          setSnapshot({ key: requestKey, labId, result, complete: true });
+          setState({
+            key: requestKey,
+            status: result.blockedStep?.message || 'Anteprima pronta',
+          });
         })
         .catch((error) => {
-          if (!controller.signal.aborted) setStatus(String(error));
+          if (!controller.signal.aborted)
+            setState({
+              key: requestKey,
+              status: String(error),
+            });
         });
     }, 700);
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [config, enabled, labId]);
-  return { preview, previewStatus: status };
+  }, [requestKey, enabled, labId]);
+  const preview = visiblePreview(snapshot, {
+    key: requestKey,
+    labId,
+    features: config.features,
+  });
+  return {
+    preview,
+    previewStatus:
+      state.key === requestKey ? state.status : 'Caricamento schema…',
+    previewReady: isPreviewReady(snapshot, requestKey, labId),
+  };
 }

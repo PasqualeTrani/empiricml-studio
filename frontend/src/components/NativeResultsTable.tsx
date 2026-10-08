@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Experiment, NativeTable } from '../types/empiric';
-import { minimized, sortedRows } from './nativeResults';
+import { api } from '../api';
+import { useState, useEffect } from 'react';
+import { Catalog, Experiment, NativeTable } from '../types/empiric';
+import { sortedRows } from './nativeResults';
 import { ResultTableHead } from './ResultTableHead';
 import { ResultTableRow } from './ResultTableRow';
 
@@ -17,10 +18,28 @@ export function NativeResultsTable({
   query?: string;
   onInspect?: (experiment: Experiment) => void;
 }) {
-  const [sort, setSort] = useState({
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  useEffect(() => {
+    let active = true;
+    api<Catalog>('/catalogs')
+      .then((value) => {
+        if (active) setCatalog(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+  const [selection, setSort] = useState<{
+    field: string;
+    ascending: boolean;
+  } | null>(null);
+  const sort = selection || {
     field: metrics.length > 1 ? 'cv_mean_score_1' : 'cv_mean_score',
-    ascending: minimized.has(metrics[0]),
-  });
+    ascending:
+      catalog?.metrics.find((metric) => metric.name === metrics[0])?.minimize ??
+      false,
+  };
   const rows = sortedRows(table, sort.field, sort.ascending)
     .map((row) => ({
       row,

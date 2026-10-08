@@ -4,12 +4,18 @@ export function PipelineSteps({
   catalog,
   steps,
   available,
+  generated,
+  schemaStatus,
+  target,
   preview,
   onChange,
 }: {
   catalog: Catalog | null;
   steps: PipelineStep[];
   available: (index: number) => string[];
+  generated: (index: number) => string[];
+  schemaStatus: (index: number) => string | undefined;
+  target: string;
   preview: Preview | null;
   onChange: (steps: PipelineStep[]) => void;
 }) {
@@ -90,6 +96,9 @@ export function PipelineSteps({
                 key={parameter.name}
                 parameter={parameter}
                 columns={available(index)}
+                generated={generated(index)}
+                status={schemaStatus(index)}
+                target={target}
                 value={step.parameters[parameter.name]}
                 onChange={(value) => {
                   const parameters = { ...step.parameters };

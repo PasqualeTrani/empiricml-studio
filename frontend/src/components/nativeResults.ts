@@ -1,3 +1,4 @@
+import { formatTimestamp } from './formatTimestamp';
 import { Column, NativeTable, NativeValue } from '../types/empiric';
 
 const labels: Record<string, string> = {
@@ -17,7 +18,6 @@ const labels: Record<string, string> = {
   train_score: 'Score training',
   overfitting_pct: 'Overfitting (%)',
 };
-export const minimized = new Set(['RMSE', 'MAE', 'Brier Score', 'Log-Loss']);
 export function columnLabel(name: string) {
   return labels[name.replace(/_\d+$/, '')] || name;
 }
@@ -41,8 +41,7 @@ export function formatValue(value: NativeValue, column: Column) {
       ? String(value)
       : value.toLocaleString('it-IT', { maximumFractionDigits: 6 });
   }
-  if (column.name === 'timestamp_utc')
-    return value.replace('T', ' ').replace('+00:00', ' UTC');
+  if (column.name === 'timestamp_utc') return formatTimestamp(value);
   return value;
 }
 export function sortedRows(

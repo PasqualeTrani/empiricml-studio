@@ -19,13 +19,18 @@ class LaboratoryInput(ProjectInput):
     targetVariable: str
     problem: Literal['regression', 'binary']
     validationMethod: Literal[
-        'KFold', 'StratifiedKFold', 'GroupKFold', 'RepeatedKFold', 'TimeSeriesSplit'
+        'KFold',
+        'StratifiedKFold',
+        'GroupKFold',
+        'LeaveOneGroupOut',
+        'TrainTestSplit',
+        'TimeSeriesSplit',
     ]
     cvFolds: int = Field(default=5, ge=2, le=30)
     randomSeed: int = 42
     groupColumn: str | None = None
     dateColumn: str | None = None
-    repetitions: int = Field(default=2, ge=1, le=20)
+    testSize: float = Field(default=0.2, gt=0, lt=1)
     windows: list[tuple[str, str, str, str]] = Field(default_factory=list)
     metrics: list[str] = Field(min_length=1)
     comparisonMode: Literal['statistical', 'threshold'] = 'threshold'
@@ -36,8 +41,11 @@ class LaboratoryInput(ProjectInput):
 
     @model_validator(mode='after')
     def validate_protocol(self):
-        if self.validationMethod == 'GroupKFold' and not self.groupColumn:
-            raise ValueError('GroupKFold requires a group column')
+        if (
+            self.validationMethod in {'GroupKFold', 'LeaveOneGroupOut'}
+            and not self.groupColumn
+        ):
+            raise ValueError('Group validation requires a group column')
         if self.validationMethod == 'TimeSeriesSplit' and not (
             self.dateColumn and self.windows
         ):

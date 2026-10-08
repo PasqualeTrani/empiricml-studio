@@ -38,9 +38,9 @@ def setup_lab(problem='regression', algorithm='XGBoost', comparison_mode='thresh
         'problem': problem,
         'validationMethod': 'StratifiedKFold' if problem == 'binary' else 'KFold',
         'cvFolds': 2,
-        'metrics': ['ROC-AUC', 'Accuracy', 'Log-Loss']
+        'metrics': ['ROCAUC', 'Accuracy', 'Specificity']
         if problem == 'binary'
-        else ['RMSE', 'MAE', 'R2'],
+        else ['RMSE', 'MAE', 'MSE'],
     }
     response = client.post(
         f'/api/v1/projects/{project["id"]}/laboratories', json=protocol
@@ -211,8 +211,7 @@ def test_metrics_match_sklearn_and_native_permutation_adapter():
     truth = np.array([0, 1, 0, 1])
     probs = np.array([0.1, 0.7, 0.6, 0.9])
     assert score('Accuracy', truth, probs) == sk.accuracy_score(truth, probs >= 0.5)
-    assert score('ROC-AUC', truth, probs) == sk.roc_auc_score(truth, probs)
-    assert score('Brier Score', truth, probs) == sk.brier_score_loss(truth, probs)
+    assert score('ROCAUC', truth, probs) == sk.roc_auc_score(truth, probs)
     adapter = MetricAdapter('Accuracy')
     assert (
         adapter.compute_metric(pl.DataFrame({'y': truth, 'p': probs}).lazy(), 'y', 'p')
@@ -301,3 +300,89 @@ def test_fold_dependent_generated_schema_fails_with_context(monkeypatch):
     assert failed['status'] == 'failed'
     assert 'Fold 2, model: missing features' in failed['error']
     assert 'category_dummy_rare' in failed['error']
+
+
+def test_preview_keeps_completed_prefix_when_later_step_is_incomplete():
+    _, _, lab, config = setup_lab()
+    config['steps'] = [
+        {
+            'id': 'first',
+            'transformer': 'PowerFeatures',
+            'parameters': {'features': ['x'], 'suffix': '_square'},
+        },
+        {
+            'id': 'blocked',
+            'transformer': 'PowerFeatures',
+            'parameters': {'features': []},
+        },
+    ]
+    job = result(enqueue(lab, config, 'previews'))
+    assert job['status'] == 'completed', job['error']
+    preview = job['result']
+    assert [step['stepId'] for step in preview['steps']] == ['first']
+    assert 'x_square' in {column['name'] for column in preview['columns']}
+    assert preview['blockedStep']['stepId'] == 'blocked'
+    response = client.post(f'/api/v1/laboratories/{lab["id"]}/experiments', json=config)
+    assert response.status_code == 422
+    config['steps'][1]['parameters'] = {'features': ['missing']}
+    preview = result(enqueue(lab, config, 'previews'))['result']
+    assert len(preview['steps']) == 1
+    assert 'missing' in preview['blockedStep']['message']
+
+
+@pytest.mark.parametrize(
+    'field,value', [('metrics', ['R2']), ('validationMethod', 'RepeatedKFold')]
+)
+def test_legacy_protocol_is_readable_but_cannot_run(field, value):
+    _, _, lab, config = setup_lab()
+    with session() as db:
+        record = db.get(Record, lab['id'])
+        record.data = {**record.data, field: value}
+    assert client.get(f'/api/v1/laboratories/{lab["id"]}').json()[field] == value
+    response = client.post(f'/api/v1/laboratories/{lab["id"]}/experiments', json=config)
+    assert response.status_code == 422
+    assert 'no longer supported' in response.text
+
+
+def test_undefined_comparison_cannot_pass():
+    _, _, lab, config = setup_lab(problem='binary')
+    with session() as db:
+        record = db.get(Record, lab['id'])
+        record.data = {**record.data, 'metrics': ['Precision']}
+    config['classificationThreshold'] = 0.999
+    first = result(enqueue(lab, config))
+    second = result(enqueue(lab, config))
+    assert first['status'] == second['status'] == 'completed'
+    assert first['result']['details']['rows'][0]['validation_score'] is None
+    response = client.post(
+        f'/api/v1/laboratories/{lab["id"]}/comparisons',
+        json={'referenceId': first['id'], 'candidateId': second['id']},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()['passed'] is False
+
+
+@pytest.mark.parametrize(
+    'method,count', [('TrainTestSplit', 1), ('LeaveOneGroupOut', 7)]
+)
+def test_actual_partition_counts_and_native_single_split_results(method, count):
+    project, dataset, _, config = setup_lab()
+    response = client.post(
+        f'/api/v1/projects/{project["id"]}/laboratories',
+        json={
+            'name': 'Native partitions',
+            'datasetId': dataset['id'],
+            'targetVariable': 'y',
+            'problem': 'regression',
+            'validationMethod': method,
+            'groupColumn': 'z',
+            'cvFolds': 30,
+            'metrics': ['RMSE'],
+        },
+    )
+    assert response.status_code == 201, response.text
+    lab = response.json()
+    assert lab['partitionCount'] == count
+    job = result(enqueue(lab, config))
+    assert job['status'] == 'completed', job['error']
+    assert len(job['result']['details']['rows']) == count

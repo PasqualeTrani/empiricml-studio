@@ -22,6 +22,8 @@ test('empty workspace through upload, generated feature, real training and reloa
       createdDatasets.push((await response.json()).id);
   });
   page.on('pageerror', (error) => console.error(error.message));
+  // External font availability must not block application checks.
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.goto('/');
   await expect(
     page.getByRole('heading', { name: 'Progetti di Machine Learning' }),
@@ -56,7 +58,7 @@ test('empty workspace through upload, generated feature, real training and reloa
   await expect(page.getByLabel('Dataset', { exact: true })).not.toHaveValue('');
   await page.getByLabel('Target', { exact: true }).selectOption('y');
   await page.getByLabel('Problema', { exact: true }).selectOption('regression');
-  await page.getByLabel('Folds', { exact: true }).fill('2');
+  await page.getByLabel('Fold', { exact: true }).fill('2');
   await page.getByLabel('RMSE', { exact: true }).check();
   await page
     .getByRole('button', { name: 'Crea Laboratorio', exact: true })
@@ -70,22 +72,46 @@ test('empty workspace through upload, generated feature, real training and reloa
   await page
     .getByLabel('Aggiungi trasformatore', { exact: true })
     .selectOption('PowerFeatures');
-  await page.getByLabel('Feature del passaggio: nome').fill('x');
-  await page
-    .getByRole('group', { name: 'Feature del passaggio', exact: true })
-    .getByRole('button', { name: 'Aggiungi feature' })
-    .click();
+  const stepPicker = page.getByRole('group', {
+    name: 'Feature del passaggio',
+    exact: true,
+  });
+  await stepPicker.getByRole('button', { name: /Seleziona feature/ }).click();
+  await stepPicker.getByRole('checkbox', { name: 'x', exact: true }).check();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByLabel('suffix', { exact: true }).fill('_squared');
   await expect(page.getByText('Anteprima pronta', { exact: true })).toBeVisible(
     {
       timeout: 30000,
     },
   );
-  await page.getByLabel('Feature del modello: nome').fill('x_squared');
   await page
-    .getByRole('group', { name: 'Feature del modello', exact: true })
-    .getByRole('button', { name: 'Aggiungi feature' })
-    .click();
+    .getByLabel('Aggiungi trasformatore', { exact: true })
+    .selectOption('StandardScaler');
+  const secondStep = page.getByRole('group', {
+    name: '2. StandardScaler',
+    exact: true,
+  });
+  await secondStep.getByRole('button', { name: /Seleziona feature/ }).click();
+  await secondStep
+    .getByRole('checkbox', { name: 'x_squared Generata', exact: true })
+    .check();
+  await page.keyboard.press('Escape');
+  await secondStep.getByLabel('suffix', { exact: true }).fill('_scaled');
+  await expect(page.getByText('Anteprima pronta', { exact: true })).toBeVisible(
+    { timeout: 30000 },
+  );
+  const modelPicker = page.getByRole('group', {
+    name: 'Feature del modello',
+    exact: true,
+  });
+  await modelPicker.getByRole('button', { name: /Seleziona feature/ }).click();
+  await modelPicker.getByRole('searchbox').fill('x_squared_scaled');
+  await modelPicker
+    .getByRole('checkbox', { name: 'x_squared_scaled Generata', exact: true })
+    .check();
+  await page.keyboard.press('Escape');
   await page.getByLabel('n_estimators', { exact: true }).fill('5');
   await page
     .getByRole('textbox', { name: 'Nome esperimento', exact: true })
@@ -169,10 +195,27 @@ test('empty workspace through upload, generated feature, real training and reloa
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();
+      await page
+        .getByLabel('Bozze salvate')
+        .selectOption({ label: 'Generated feature model' });
+      await expect(
+        page.getByText('Anteprima pronta', { exact: true }),
+      ).toBeVisible({ timeout: 30000 });
+      await page
+        .getByRole('group', { name: 'Feature del modello', exact: true })
+        .getByRole('button', { name: /Seleziona feature/ })
+        .click();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
       await page.screenshot({
         path: testInfo.outputPath(`editor-${theme}-${width}.png`),
         fullPage: true,
       });
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeVisible();
       await page.keyboard.press('Escape');
     }
   }

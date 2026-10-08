@@ -1,5 +1,7 @@
 """Compare paired persisted predictions using the native permutation test."""
 
+import math
+
 import polars as pl
 from empml.comparison import permutation_pvalue, relative_performance
 from studio.metrics import CLASS_METRICS, MINIMIZE, MetricAdapter
@@ -37,6 +39,23 @@ def compare(reference, candidate, lab):
             pl.col('experiment_id') == candidate['nativeExperimentId']
         )[column][0]
         fold_column = columns.name('validation_score', index)
+        values = [
+            mean_a,
+            mean_b,
+            *[
+                row[fold_column]
+                for experiment in (reference, candidate)
+                for row in experiment['result']['details']['rows']
+            ],
+        ]
+        if not all(value is not None and math.isfinite(value) for value in values):
+            results[metric] = {
+                'improvementPercent': None,
+                'worseFolds': None,
+                'pValue': None,
+                'passed': False,
+            }
+            continue
         improvement = relative_performance(metric in MINIMIZE, mean_a, mean_b)
         worse = sum(
             (fb[fold_column] > fa[fold_column])
@@ -62,12 +81,13 @@ def compare(reference, candidate, lab):
             )
         passed = (
             improvement is not None
+            and math.isfinite(improvement)
             and improvement > 0
             and worse <= lab['allowedWorseFolds']
         )
         passed = passed and (
-            pvalue < lab['alpha']
-            if pvalue is not None
+            pvalue is not None and math.isfinite(pvalue) and pvalue < lab['alpha']
+            if lab['comparisonMode'] == 'statistical'
             else improvement >= lab['thresholdPercent']
         )
         results[metric] = {

@@ -29,13 +29,19 @@ Removing the volume permanently deletes those data.
 2. Select a target, regression or binary classification, a validation strategy,
    and compatible metrics. The laboratory protocol and dataset are immutable.
    Group validation requires a group column; time validation requires explicit
-   date windows; repeated K-fold accepts a repetition count.
+   date windows. Native methods are KFold, StratifiedKFold (binary only),
+   GroupKFold, LeaveOneGroupOut, TimeSeriesSplit and TrainTestSplit (default test
+   fraction 0.2). Summaries show the actual partition count.
 3. Create an experiment. Add, configure and reorder native transformer steps.
-   Repeated instances are supported. Structured parameters accept JSON arrays,
-   feature pairs or labels. Required parameters must be supplied.
-4. Add individual model features from the suggestions or enter exact names,
-   including generated columns. All feature selections start empty. Preview runs
-   asynchronously and displays schemas, created/replaced columns and errors.
+   Repeated instances are supported. Searchable feature selectors support lists,
+   ordered two-column tuples and explicit pairs; output names remain text fields.
+   Other structured parameters accept JSON. Required parameters must be supplied.
+4. Select model features with the searchable multi-select, including generated
+   columns. Bulk selection affects only search results. Names and selection order
+   are preserved; all feature selections start empty. Preview runs asynchronously
+   and keeps completed step schemas when a later step is incomplete or fails.
+   Editing or reordering a step invalidates downstream schemas. Model settings
+   and experiment metadata do not rerun transformers.
    Invalid selections remain visible. Save a draft at any time, including with
    no model features. Starting training requires at least one model feature.
 5. Choose a CPU model and override only the desired native parameters. Advanced
@@ -67,13 +73,22 @@ Each laboratory uses EmpiricML 0.2.2 `Lab.run_experiment` with a native `Pipelin
 and rows; `Experiment.result.details` serializes the corresponding rows of
 `lab.results_details`. Scores, sample standard deviations, overfitting and mean
 timings come exclusively from EmpiricML. Timestamps are UTC and nonfinite values
-are JSON null. Queue entries and failures are shown separately from result rows.
+are JSON null. Metadata timestamps display as `YYYY-MM-DD HH:mm` with a UTC
+label, regardless of browser timezone; API timestamps retain full precision.
+Queue entries and failures are shown separately from result rows.
 
 The model adapter recreates models and native transformers on every `fit`.
 Early stopping splits the outer training partition before fitting transformations.
 Native evaluation retains its definition of training score, including all rows
 of the outer training partition. Predictions remain probabilities for binary
 models; metric adapters route class metrics using each experiment's threshold.
+
+The backend catalog is the source of metric names, problem types, optimization
+ordering and validation parameters. Native regression metrics are MSE, RMSE, MAE,
+MSLE, RMSLE, MAPE and WMAE; binary metrics are Accuracy, Precision, Recall, F1Score,
+Specificity, BalancedAccuracy and ROCAUC. Evaluation and permutation testing use
+the same native implementations. Undefined comparisons cannot pass. Saved
+protocols with removed options remain readable but cannot start new runs.
 
 Native numeric experiment IDs map to application UUIDs. Artifacts live under
 `/data/artifacts/<laboratory UUID>/<experiment UUID>/`; versioned checkpoints live

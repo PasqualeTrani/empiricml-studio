@@ -8,13 +8,14 @@ from studio.catalog import build_transformer, model_catalog, transformer_catalog
 from studio.comparison import compare
 from studio.datasets import upload_dataset
 from studio.db import DATA_DIR, Record, insert, session, update
-from studio.metrics import CLASSIFICATION, MINIMIZE, REGRESSION
+from studio.metrics import CLASSIFICATION, METRIC_CATALOG, REGRESSION
 from studio.native_lab import empty_results, forget_experiment
 from studio.pipeline import check_inputs
 from studio.records import records, require
 from studio.schemas import ComparisonInput, LaboratoryInput, PipelineInput, ProjectInput
+from studio.serialization import json_safe
 from studio.training import create_model, read_dataset
-from studio.validation import ROW_ID, splits
+from studio.validation import ROW_ID, VALIDATION_CATALOG, splits, supported_protocol
 
 app = FastAPI(
     title='EmpiricML Studio',
@@ -42,14 +43,8 @@ def catalogs(problem: str = 'regression'):
     return {
         'transformers': transformer_catalog(),
         'models': model_catalog(problem),
-        'metrics': [
-            {
-                'name': m,
-                'minimize': m in MINIMIZE,
-                'problem': 'regression' if m in REGRESSION else 'binary',
-            }
-            for m in sorted(REGRESSION | CLASSIFICATION)
-        ],
+        'metrics': METRIC_CATALOG,
+        'validationMethods': VALIDATION_CATALOG,
     }
 
 
@@ -124,7 +119,7 @@ def create_lab(identifier: str, body: LaboratoryInput):
             raise ValueError('Group column must not contain missing values')
         if body.problem == 'regression' and not target.dtype.is_numeric():
             raise ValueError('Regression requires a numeric target')
-        splits(frame, lab)
+        lab['partitionCount'] = len(splits(frame, lab))
         return {
             **insert(
                 db,
@@ -182,11 +177,12 @@ def enqueue(identifier, body, kind):
     config = body.model_dump()
     with session() as db:
         lab = require(db, identifier, 'laboratory').data
+        supported_protocol(lab)
         if kind == 'experiment' and not config['features']:
             raise ValueError('Select at least one model feature before starting')
         if {ROW_ID, lab['targetVariable']} & set(config['features']):
             raise ValueError('Target and technical identifiers are protected')
-        for step in config['steps']:
+        for step in config['steps'] if kind == 'experiment' else []:
             if kind == 'experiment' and any(
                 value == []
                 for key, value in step['parameters'].items()
@@ -197,7 +193,8 @@ def enqueue(identifier, body, kind):
                 )
             build_transformer(step)
             check_inputs(step['parameters'], {ROW_ID, lab['targetVariable']})
-        create_model(config, lab)
+        if kind == 'experiment':
+            create_model(config, lab)
         return insert(
             db,
             kind,
@@ -245,7 +242,7 @@ def comparison(identifier: str, body: ComparisonInput):
             raise ValueError('Compare experiments from the same immutable laboratory')
         if any(r.data['status'] != 'completed' for r in [reference, candidate]):
             raise ValueError('Both experiments must be completed')
-        return compare(reference.data, candidate.data, lab)
+        return json_safe(compare(reference.data, candidate.data, lab))
 
 
 def descendants(db, identifier):

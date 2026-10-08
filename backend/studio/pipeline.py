@@ -46,12 +46,28 @@ def check_inputs(parameters, protected):
         raise ValueError('Cannot overwrite a protected column')
 
 
+class BlockedStep(ValueError):
+    """Preserve the successfully transformed prefix for preview consumers."""
+
+    def __init__(self, message, step_id, frame, reports):
+        super().__init__(message)
+        self.step_id = step_id
+        self.frame = frame
+        self.reports = reports
+
+
 def transform_partitions(train, others, context: FoldContext):
     config, lab, fold = context.configuration, context.laboratory, context.fold
     reports, fitted = [], []
     protected = {ROW_ID, lab['targetVariable']}
     for index, step in enumerate(config['steps'], 1):
+        completed = train
         try:
+            if any(
+                step['parameters'].get(key) == []
+                for key in ('features', 'feature_pairs')
+            ):
+                raise ValueError('Select input features for this step')
             check_inputs(step['parameters'], protected)
             transformer = build_transformer(step)
             expected = generated_names(transformer)
@@ -87,8 +103,11 @@ def transform_partitions(train, others, context: FoldContext):
             )
             fitted.append(transformer)
         except Exception as error:
-            raise ValueError(
-                f'Fold {fold}, step {index} ({step["transformer"]}): {error}'
+            raise BlockedStep(
+                f'Fold {fold}, step {index} ({step["transformer"]}): {error}',
+                step['id'],
+                completed,
+                reports,
             ) from error
     return train, others, reports, fitted
 

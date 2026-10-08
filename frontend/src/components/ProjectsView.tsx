@@ -1,3 +1,4 @@
+import { formatTimestamp } from './formatTimestamp';
 import { SearchField, projectSearch } from './SearchField';
 import { cardInteraction } from './cardInteraction';
 import { DeleteButton } from './DeleteButton';
@@ -174,7 +175,9 @@ function ProjectCards({
               <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
                 <div className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
                   <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Aggiornato: {project.updatedAt}</span>
+                  <span>
+                    Aggiornato (UTC): {formatTimestamp(project.updatedAt)}
+                  </span>
                 </div>
 
                 <DeleteButton

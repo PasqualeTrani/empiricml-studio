@@ -1,25 +1,39 @@
 # Codebase Goal
 
-EmpiricML Studio is a React interface for managing machine learning projects, laboratories, and experiments.
+EmpiricML Studio runs persistent, individual tabular regression and binary classification experiments on CPU.
 
 # Instructions
 
-Follow AGENTS.md. Keep repository content in English, preserve the existing Italian product interface, and leave task changes uncommitted unless explicitly requested otherwise. The initial release uses main.
+Follow AGENTS.md. Write repository content in English; preserve the existing Italian product interface. Leave changes uncommitted unless explicitly requested otherwise.
+
+Development and user review take place in GitHub Codespaces. Leave the application running, verify port forwarding, and provide the forwarded HTTPS preview URL.
+
+Start with `docker compose up`; no local Node/Python installation, environment file, or manual database initialization is required. Keep forwarded ports private. `docker compose down` preserves user data.
 
 # Technical Decisions and Rationale
 
-React, TypeScript, Vite, and Tailwind use browser localStorage and static seed records in src/data/projects.json. No backend is present.
+Nginx serves the Vite build and proxies relative `/api/v1` requests to FastAPI. API and frontend containers share a loopback network namespace because inter-container bridge traffic can be unavailable in Codespaces. Only the Nginx port 3000 is published. SQLAlchemy/SQLite WAL, Alembic and a named volume persist the workspace, datasets and artifacts.
 
-Commitizen 4.19.2 manages SemVer 2 through the npm provider from 0.0.1. The initial release is tagged v0.0.1; subsequent releases use explicit commands. pre-commit 4.6.2 installs three stages in migration mode to preserve Git LFS.
+One separately locked worker handles a persistent sequential queue. Restarts mark running jobs interrupted without retrying; queued jobs survive. Active jobs block deletion. Laboratory dataset and evaluation protocol are immutable.
 
-Qlty 0.651.0 isolates pinned plugins. ESLint uses a supported TypeScript compiler independently of the app compiler. JSON belongs to official hooks. Ruff uses single quotes. Trivy includes development dependencies and disables result caching.
+No demo records or simulated scores are shipped. The legacy browser workspace key is removed while the theme is preserved. Baselines remain disabled.
 
-The maintainability gate parses full-repository SARIF and fails on findings or scanner errors. Qlty smells alone does not fail for violations. Thresholds are inclusive.
+Pipelines contain ordered, repeatable native EmpiricML transformers and explicit parameters. Each new model and transformer feature list starts empty. Model features may reference generated columns; they are selected after transformations. Preview fits temporary transformers only on the first training partition. Training recreates them per fold and validates schema, protected target and row identity at every step.
+
+EmpiricML 0.2.2, XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10 are pinned with a hashed Python lockfile. Native defaults apply unless explicitly overridden; CPU and thread limits are enforced. Optional early stopping uses an internal training partition, respecting classes, groups or time. The outer fold is reserved for evaluation. Probability and class metrics have explicit routing; paired permutation tests use EmpiricML.
+
+Commitizen 4.19.2 manages SemVer through the npm provider. pre-commit migration mode preserves Git LFS hooks. Qlty 0.651.0 uses pinned plugins; maintainability thresholds remain unchanged and the SARIF gate rejects findings and scanner errors.
+
+Keep a top-level heading in CHANGELOG.md. Markdownlint checks duplicate headings among siblings so Commitizen can repeat category headings under different versions.
 
 # Errors to Avoid
 
-Do not restore direct esbuild: it conflicts with Vite's peer range. npm ci works with the lockfile without legacy peer resolution.
+Providing only localhost does not make the application available for user review; verify and provide the forwarded HTTPS URL.
 
-Do not overwrite Git LFS hooks, sort arbitrary code/configuration with generic line sorters, exclude src/data, or assume Qlty --all includes untracked files.
+Do not reuse preview-fitted transformers during training, select model features automatically, trim feature names, fabricate missing columns, or fit transformations on evaluation rows. Native model defaults may include NaN; convert nonfinite metadata to JSON null.
 
-Do not verify a real version bump in the main working tree; use isolated fixtures.
+Do not assume the prototype's transformer names match EmpiricML. Derive the catalog from the pinned public constructors. Preserve types and categorical columns at model boundaries.
+
+Do not overwrite Git LFS hooks, exclude source data from quality checks, or assume Qlty --all includes untracked files. Use explicit file paths for new files. Git metadata and home caches may be read-only in managed sessions; report blocked checks accurately.
+
+Do not restore direct esbuild: it conflicts with Vite's peer range. npm ci works without legacy peer resolution. Verify version bumps in isolated fixtures.

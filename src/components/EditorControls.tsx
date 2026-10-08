@@ -1,0 +1,223 @@
+import { useId, useState } from 'react';
+import { Parameter } from '../types/empiric';
+
+export function FeaturePicker({
+  label,
+  values,
+  available,
+  onChange,
+}: {
+  label: string;
+  values: string[];
+  available: string[];
+  onChange: (values: string[]) => void;
+}) {
+  const [entry, setEntry] = useState('');
+  const [error, setError] = useState('');
+  const add = () => {
+    if (!entry) return;
+    if (values.includes(entry)) {
+      setError('This feature is already selected.');
+      return;
+    }
+    onChange([...values, entry]);
+    setEntry('');
+    setError('');
+  };
+  const listId = useId();
+  return (
+    <fieldset>
+      <legend>{label}</legend>
+      <input
+        aria-label={`${label} name`}
+        list={listId}
+        value={entry}
+        onChange={(e) => setEntry(e.target.value)}
+      />
+      <datalist id={listId}>
+        {available.map((name) => (
+          <option key={name} value={name} />
+        ))}
+      </datalist>
+      <button type="button" onClick={add}>
+        Add feature
+      </button>
+      {error && <p role="alert">{error}</p>}
+      <ul>
+        {values.map((name, index) => (
+          <li key={name}>
+            {name}{' '}
+            <button
+              type="button"
+              aria-label={`Remove ${name}`}
+              onClick={() => onChange(values.filter((_, i) => i !== index))}
+            >
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+    </fieldset>
+  );
+}
+
+export function ParameterEditor({
+  parameter,
+  value,
+  onChange,
+  columns = [],
+}: {
+  parameter: Parameter;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  columns?: string[];
+}) {
+  const { name, type } = parameter;
+  if (name === 'features' && type.includes('list'))
+    return (
+      <FeaturePicker
+        label="Step features"
+        values={(value as string[]) || []}
+        available={columns}
+        onChange={onChange}
+      />
+    );
+  if (type.includes('bool'))
+    return (
+      <label>
+        {name}
+        <select
+          value={value === undefined ? '' : String(value)}
+          onChange={(e) =>
+            onChange(
+              e.target.value === '' ? undefined : e.target.value === 'true',
+            )
+          }
+        >
+          <option value="">Automatic ({String(parameter.default)})</option>
+          <option>true</option>
+          <option>false</option>
+        </select>
+      </label>
+    );
+  const structured = /list|tuple|dict/.test(type) || type === 'JSON';
+  return (
+    <ParameterInput
+      parameter={parameter}
+      value={value}
+      structured={structured}
+      onChange={onChange}
+    />
+  );
+}
+
+function ParameterInput({
+  parameter,
+  value,
+  structured,
+  onChange,
+}: {
+  parameter: Parameter;
+  value: unknown;
+  structured: boolean;
+  onChange: (value: unknown) => void;
+}) {
+  const textValue =
+    value === undefined
+      ? ''
+      : structured
+        ? JSON.stringify(value)
+        : String(value);
+  const [text, setText] = useState(textValue);
+  const [invalid, setInvalid] = useState(false);
+  const [previousValue, setPreviousValue] = useState(textValue);
+  if (previousValue !== textValue) {
+    setText(textValue);
+    setPreviousValue(textValue);
+  }
+  return (
+    <label title={parameter.description}>
+      {parameter.name}
+      {parameter.required ? ' *' : ''}
+      <input
+        required={parameter.required}
+        aria-label={parameter.name}
+        aria-invalid={invalid}
+        placeholder={
+          parameter.default == null
+            ? 'Automatic'
+            : JSON.stringify(parameter.default)
+        }
+        value={text}
+        onChange={(e) => {
+          const raw = e.target.value;
+          e.currentTarget.setCustomValidity('');
+          setText(raw);
+          if (raw === '') {
+            setInvalid(false);
+            onChange(undefined);
+            return;
+          }
+          try {
+            const parsed = parseParameter(raw, parameter.type, structured);
+            setInvalid(false);
+            onChange(parsed);
+          } catch {
+            e.currentTarget.setCustomValidity('Enter valid JSON.');
+            setInvalid(true);
+          }
+        }}
+      />
+      <StringOverride type={parameter.type} value={value} onChange={onChange} />
+      {structured && (
+        <small>JSON: arrays, pairs, labels, numbers or quoted strings</small>
+      )}
+      {invalid && <small role="alert">Enter valid JSON.</small>}
+    </label>
+  );
+}
+
+export function JsonField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (text: string) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </label>
+  );
+}
+
+function parseParameter(text: string, type: string, structured: boolean) {
+  if (structured) return JSON.parse(text);
+  return /int|float/.test(type) ? Number(text) : text;
+}
+
+function StringOverride({
+  type,
+  value,
+  onChange,
+}: {
+  type: string;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  if (!type.includes('str') || /list|tuple|dict/.test(type)) return null;
+  return (
+    <>
+      <button type="button" onClick={() => onChange('')}>
+        Use empty string
+      </button>
+      {value === '' && <small>Explicit empty string override</small>}
+    </>
+  );
+}

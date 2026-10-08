@@ -1,0 +1,12 @@
+fastapi==0.135.1
+uvicorn==0.41.0
+sqlalchemy==2.0.48
+alembic==1.18.4
+python-multipart==0.0.32
+empiricml==0.2.2
+xgboost==3.4.1
+lightgbm==4.7.0
+catboost==1.2.10
+pyarrow==23.0.1
+pytest==9.0.2
+httpx==0.28.1

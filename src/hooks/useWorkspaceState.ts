@@ -1,22 +1,28 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Project, Experiment } from '../types/empiric';
-import { INITIAL_PROJECTS } from '../data/mockData';
+import { api } from '../api';
 import { ToastMessage } from '../components/Toast';
 const LOCAL_STORAGE_KEY = 'empiricml_studio_v3';
 export function useWorkspaceState() {
-  // Projects state
-  const [projects, setProjects] = useState<Project[]>(() => {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const refresh = useCallback(async () => {
     try {
-      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignore
+      setProjects(await api<Project[]>('/projects'));
+      setLoadError('');
+    } catch (error) {
+      setLoadError(String(error));
+    } finally {
+      setLoading(false);
     }
-    return INITIAL_PROJECTS;
-  });
+  }, []);
+  useEffect(() => {
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+    void refresh();
+    const timer = setInterval(() => void refresh(), 2000);
+    return () => clearInterval(timer);
+  }, [refresh]);
 
   const [currentView, setCurrentView] = useState<
     'projects' | 'project-detail' | 'lab-detail'
@@ -59,14 +65,6 @@ export function useWorkspaceState() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(projects));
-    } catch {
-      // ignore
-    }
-  }, [projects]);
-
   const selectedProject =
     projects.find((p) => p.id === selectedProjectId) || null;
   const selectedLab =
@@ -75,6 +73,9 @@ export function useWorkspaceState() {
   return {
     projects,
     setProjects,
+    refresh,
+    loading,
+    loadError,
     currentView,
     setCurrentView,
     selectedProjectId,

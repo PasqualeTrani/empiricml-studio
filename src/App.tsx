@@ -56,6 +56,8 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        {workspace.loading && <p role="status">Loading workspace…</p>}
+        {workspace.loadError && <p role="alert">{workspace.loadError}</p>}
         {currentView === 'projects' && (
           <ProjectsView
             projects={projects}
@@ -113,7 +115,11 @@ export default function App() {
       )}
 
       <ModelDetailModal
-        experiment={inspectedExperiment}
+        experiment={
+          selectedLab?.experiments.find(
+            (e) => e.id === inspectedExperiment?.id,
+          ) || inspectedExperiment
+        }
         laboratory={selectedLab}
         onClose={() => setInspectedExperiment(null)}
       />

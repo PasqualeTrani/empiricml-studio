@@ -1,10 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { CreateProjectModal } from './CreateProjectModal';
 import { CreateLaboratoryModal } from './CreateLaboratoryModal';
-import { CreateExperimentModal } from './CreateExperimentModal';
-import { LaboratoryDetailView } from './LaboratoryDetailView';
-import { INITIAL_PROJECTS } from '../data/mockData';
+import { CreateProjectModal } from './CreateProjectModal';
+import { FeaturePicker } from './EditorControls';
+import { emptyConfiguration } from './CreateExperimentModal';
 
 it('validates the project name and submits trimmed input', () => {
   const onCreate = vi.fn();
@@ -22,73 +27,114 @@ it('validates the project name and submits trimmed input', () => {
   );
 });
 
-it('creates a laboratory with the selected protocol and five starter experiments', () => {
-  const onCreate = vi.fn();
+it('new configurations have no steps, features or overridden native defaults', () => {
+  expect(emptyConfiguration()).toMatchObject({
+    steps: [],
+    features: [],
+    hyperparameters: {},
+  });
+});
+
+it('adds exact manual feature names and rejects duplicates', () => {
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <FeaturePicker
+      label="Model features"
+      values={[]}
+      available={['x']}
+      onChange={onChange}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText('Model features name'), {
+    target: { value: ' generated feature ' },
+  });
+  fireEvent.click(screen.getByText('Add feature'));
+  expect(onChange).toHaveBeenCalledWith([' generated feature ']);
+  rerender(
+    <FeaturePicker
+      label="Model features"
+      values={[' generated feature ']}
+      available={['x']}
+      onChange={onChange}
+    />,
+  );
+  fireEvent.change(screen.getByLabelText('Model features name'), {
+    target: { value: ' generated feature ' },
+  });
+  fireEvent.click(screen.getByText('Add feature'));
+  expect(screen.getByRole('alert').textContent).toContain('already selected');
+  fireEvent.click(
+    screen.getByRole('button', { name: /Remove.*generated feature/ }),
+  );
+  expect(onChange).toHaveBeenLastCalledWith([]);
+});
+
+it('retains a dataset uploaded before the initial catalog finishes loading', async () => {
+  let completeCatalog: (value: unknown) => void = () => undefined;
+  const pendingCatalog = new Promise((resolve) => {
+    completeCatalog = resolve;
+  });
+  const dataset = {
+    id: 'uploaded',
+    name: 'user.csv',
+    rows: 2,
+    columns: [{ name: 'x', type: 'Int64' }],
+    preview: [],
+  };
+  const response = (data: unknown) => ({
+    ok: true,
+    status: 200,
+    json: async () => data,
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation((path: string, options: RequestInit) => {
+      if (path.endsWith('/catalogs')) return pendingCatalog;
+      return Promise.resolve(
+        response(options.method === 'POST' ? dataset : []),
+      );
+    }),
+  );
   render(
     <CreateLaboratoryModal
       isOpen
-      projectId="p"
+      projectId="project"
       projectName="Research"
       onClose={vi.fn()}
-      onCreateLab={onCreate}
+      onCreateLab={vi.fn()}
     />,
   );
-  const name = screen.getByLabelText(/Nome del Laboratorio/);
-  fireEvent.change(name, { target: { value: 'Validation' } });
-  fireEvent.submit(name.closest('form')!);
-  expect(onCreate).toHaveBeenCalledWith(
-    expect.objectContaining({
-      name: 'Validation',
-      validationMethod: 'StratifiedKFold',
-      experiments: expect.any(Array),
-    }),
-  );
-  expect(onCreate.mock.calls[0][0].experiments).toHaveLength(5);
-});
-
-it('validates experiment parameters and preserves the selected preprocessing preset', () => {
-  const onAdd = vi.fn();
-  const laboratory = INITIAL_PROJECTS[0].laboratories[0];
-  render(
-    <CreateExperimentModal
-      isOpen
-      laboratory={laboratory}
-      onClose={vi.fn()}
-      onAddExperiment={onAdd}
-    />,
-  );
-  const rate = screen.getByLabelText(/Learning Rate/);
-  fireEvent.change(rate, { target: { value: '2' } });
-  fireEvent.submit(rate.closest('form')!);
-  expect(screen.getByRole('alert').textContent).toContain('learning rate');
-  expect(onAdd).not.toHaveBeenCalled();
-  fireEvent.change(rate, { target: { value: '0.1' } });
-  fireEvent.submit(rate.closest('form')!);
-  expect(onAdd).toHaveBeenCalledWith(
-    expect.objectContaining({
-      labId: laboratory.id,
-      preprocessing: ['RobustScaler', 'SimpleImputer', 'TargetEncoder'],
-      hyperparameters: expect.objectContaining({ learning_rate: 0.1 }),
-    }),
-  );
-});
-
-it('filters laboratory experiments and keeps the highest score first', () => {
-  const project = INITIAL_PROJECTS[0];
-  const laboratory = project.laboratories[0];
-  render(
-    <LaboratoryDetailView
-      project={project}
-      laboratory={laboratory}
-      onBack={vi.fn()}
-      onOpenNewExperiment={vi.fn()}
-      onInspectExperiment={vi.fn()}
-    />,
-  );
-  const best = [...laboratory.experiments].sort((a, b) => b.score - a.score)[0];
-  expect(screen.getAllByRole('row')[1].textContent).toContain(best.name);
-  fireEvent.change(screen.getByLabelText('Filtra esperimenti'), {
-    target: { value: best.name },
+  fireEvent.change(screen.getByLabelText('Upload CSV or Parquet'), {
+    target: { files: [new File(['x\n1\n2'], 'user.csv')] },
   });
-  expect(screen.getAllByRole('row')).toHaveLength(2);
+  await waitFor(() =>
+    expect((screen.getByLabelText('Dataset') as HTMLSelectElement).value).toBe(
+      'uploaded',
+    ),
+  );
+  await act(async () => {
+    completeCatalog(response({ transformers: [], models: {}, metrics: [] }));
+  });
+  expect((screen.getByLabelText('Dataset') as HTMLSelectElement).value).toBe(
+    'uploaded',
+  );
+  expect(
+    screen.getByRole('option', { name: 'user.csv (2 rows)' }),
+  ).toBeTruthy();
+  vi.unstubAllGlobals();
+});
+
+it('does not reset project inputs when workspace polling changes the close callback', () => {
+  const { rerender } = render(
+    <CreateProjectModal isOpen onClose={vi.fn()} onCreateProject={vi.fn()} />,
+  );
+  fireEvent.change(screen.getByLabelText(/Nome del Progetto/), {
+    target: { value: 'In progress' },
+  });
+  rerender(
+    <CreateProjectModal isOpen onClose={vi.fn()} onCreateProject={vi.fn()} />,
+  );
+  expect(
+    (screen.getByLabelText(/Nome del Progetto/) as HTMLInputElement).value,
+  ).toBe('In progress');
 });

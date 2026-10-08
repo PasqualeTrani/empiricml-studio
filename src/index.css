@@ -107,3 +107,83 @@ html.dark {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-primary);
 }
+
+.editor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000a;
+  padding: 1rem;
+}
+
+.editor-panel {
+  width: min(100%, 850px);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: var(--bg-surface-elevated);
+  color: var(--text-primary);
+}
+
+.editor-panel label,
+.workspace-results label {
+  display: block;
+  margin-block: 0.75rem;
+}
+
+.editor-panel select,
+.editor-panel textarea,
+.workspace-results input,
+.workspace-results select,
+.editor-panel input:not([type='checkbox']) {
+  display: block;
+  width: 100%;
+  padding: 0.5rem;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.4rem;
+}
+
+.editor-panel button,
+.workspace-results button {
+  padding: 0.5rem 0.75rem;
+  margin: 0.3rem;
+  border: 1px solid var(--accent-border);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.editor-panel button:disabled,
+.workspace-results button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.editor-panel fieldset,
+.workspace-results fieldset {
+  border: 1px solid var(--border-strong);
+  padding: 0.75rem;
+  margin-block: 1rem;
+}
+
+.editor-panel pre,
+.workspace-results pre {
+  overflow: auto;
+  max-height: 25rem;
+  font-size: 0.75rem;
+}
+
+.workspace-results table {
+  width: 100%;
+  text-align: left;
+}
+
+.workspace-results th,
+.workspace-results td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}

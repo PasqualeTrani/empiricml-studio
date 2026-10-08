@@ -1,0 +1,8 @@
+.git
+node_modules
+dist
+.qlty
+.codex
+.agents
+.aws
+.empiric-inspect

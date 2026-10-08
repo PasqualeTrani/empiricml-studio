@@ -1,22 +1,99 @@
 # EmpiricML Studio
 
-React, TypeScript, Vite, and Tailwind interface for machine learning projects,
-laboratories, and experiments. The existing product interface is in Italian.
-Projects use static seed records and browser localStorage; no backend is present.
+A private, individual workspace for real tabular regression and binary classification
+experiments using EmpiricML, XGBoost, LightGBM and CatBoost on CPU.
 
-[Original AI Studio app](https://ai.studio/apps/fed5c95f-2cc0-4fc0-a83c-ba56c894ecd7).
-
-## Run locally
-
-Use Node.js 24 and npm:
+## Start in GitHub Codespaces
 
 ```sh
-npm ci
-npm run dev
+docker compose up
 ```
 
-Open <http://localhost:3000>. Optional AI Studio placeholders are in
-[.env.example](.env.example); current browser-only flows do not call Gemini.
+The first build installs everything in containers. No `.env`, local Node/Python,
+or manual migration command is needed. Open port **3000** from the Codespaces
+Ports panel and keep its visibility **Private**. Its HTTPS URL has the form
+`https://<codespace>-3000.<forwarding-domain>`; obtain the current values from
+`CODESPACE_NAME` and `GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN`.
+
+See [Codespaces port forwarding](https://docs.github.com/en/codespaces/developing-in-a-codespace/forwarding-ports-in-your-codespace).
+
+`make up` starts the services in the background and waits for health checks.
+`make down` stops services while keeping the named `workspace` volume. Database,
+uploaded datasets, pipeline drafts, fold models and predictions survive restarts.
+Removing the volume permanently deletes those data.
+
+## Run an experiment
+
+1. Create a project and a laboratory. Upload CSV or Parquet; CSV delimiters are
+   detected automatically, with an explicit separator override available.
+2. Select a target, regression or binary classification, a validation strategy,
+   and compatible metrics. The laboratory protocol and dataset are immutable.
+   Group validation requires a group column; time validation requires explicit
+   date windows; repeated K-fold accepts a repetition count.
+3. Create an experiment. Add, configure and reorder native transformer steps.
+   Repeated instances are supported. Structured parameters accept JSON arrays,
+   feature pairs or labels. Required parameters must be supplied.
+4. Add individual model features from the suggestions or enter exact names,
+   including generated columns. All feature selections start empty. Preview runs
+   asynchronously and displays schemas, created/replaced columns and errors.
+   Invalid selections remain visible. Save a draft at any time, including with
+   no model features. Starting training requires at least one model feature.
+5. Choose a CPU model and override only the desired native parameters. Advanced
+   parameters are searchable. Optional early stopping uses an internal 20% split,
+   keeping the outer validation fold untouched. LightGBM `subsample_freq=0`
+   disables row sampling. CatBoost has no L1 parameter. GPU, ranking and Python
+   callbacks are outside the supported scope.
+6. Inspect real fold metrics, training/inference times, effective parameters,
+   requested configuration and package versions. Select the leaderboard metric;
+   its direction determines the ranking. Compare completed experiments with a
+   percentage threshold or the native paired permutation test. All laboratory
+   metrics must pass; defaults are alpha 0.05, 200 permutations and one worse fold.
+
+There are no starter projects, experiments or synthetic scores. The old browser
+workspace is removed; the browser theme preference survives. Baselines are disabled.
+
+## Architecture and operations
+
+Nginx serves the compiled React app and proxies `/api/v1` to FastAPI. API and
+frontend are separate containers sharing a loopback network namespace, so only
+Nginx port 3000 is published and Codespaces bridge firewall rules do not interfere.
+The separately locked worker processes the SQLite queue sequentially. Jobs are
+queued, running, completed, failed or interrupted. Worker restart marks running
+jobs interrupted without automatically rerunning them; pending jobs remain queued.
+Deletion is blocked while descendant jobs are active.
+
+OpenAPI and interactive API documentation are available under `/api/v1/openapi.json`
+and `/api/v1/docs`. Uploads default to a 256 MiB limit, configurable with
+`MAX_UPLOAD_BYTES`. Nginx has a 257 MiB request-body ceiling; raise its
+`client_max_body_size` as well if increasing the backend limit. Uploaded filenames
+are display metadata only; internal UUIDs determine paths. CSV/Parquet data are
+normalized into immutable Parquet snapshots, preserving column names and types.
+
+Each fold fits fresh native transformers on its training partition. Preview uses
+fresh instances on the first training partition and never supplies fitted state
+to experiments. Row identity and the protected target are checked after every
+step. Missing features fail with fold and step context. Fold models and keyed
+predictions are persisted in the volume. Binary classes are recorded in sorted
+string order; the second class is positive. Class metrics use threshold 0.5;
+probability metrics receive probabilities.
+
+Python dependencies are pinned in `backend/requirements.txt` with hashes.
+Regenerate in Python 3.12 with `uv pip compile backend/requirements.in
+--generate-hashes -o backend/requirements.txt`. Avoid adding custom executable
+objects to configurations or loading untrusted model artifacts.
+
+| Command                   | Purpose                                                     |
+| ------------------------- | ----------------------------------------------------------- |
+| `make up`, `make down`    | Start/stop while preserving workspace data                  |
+| `make build`, `make logs` | Build images / stream service logs                          |
+| `make test`               | Frontend, toolchain and backend suites                      |
+| `make test-e2e`           | Chromium workflow in an isolated Compose project and volume |
+| `make check`              | Quality, types, build, security and Compose checks          |
+
+Backend tests use a temporary filesystem. Browser tests publish port 3001 and
+remove only their isolated volume on completion; the review workspace stays empty.
+For frontend development, `npm ci && npm run dev` starts Vite; production and user
+review use Docker Compose.
 
 ## Install quality tools
 
@@ -40,7 +117,7 @@ npm run hooks:install
 
 Restart your shell after changing PATH. Qlty installs pinned plugins in isolated
 environments. ESLint uses TypeScript 5.9.3 there; the app compiler remains unchanged.
-Python tooling imposes neither a framework nor a Python target version. Ruff
+The backend runs on Python 3.12. Ruff
 formats single quotes to match the official Python quote fixer.
 
 Hook installation uses pre-commit migration mode. Existing Git LFS hooks are
@@ -92,8 +169,7 @@ The Node SARIF gate rejects findings, invalid reports, and scanner failures;
 `mode = "block"` alone does not make `qlty smells` fail.
 
 Tests are classified separately. Dependencies, caches, virtual environments,
-and generated output are excluded. `src/data` remains in scope: seed records in
-`projects.json` are validated/formatted by the official JSON hooks.
+and generated output are excluded. Source data remains in scope; production demo records have been removed.
 
 Commitizen reads `package.json` and synchronizes `package-lock.json`. `fix`/`perf` bump
 patch, `feat` bumps minor, and breaking changes (`!` or `BREAKING CHANGE:` footer)

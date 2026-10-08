@@ -1,0 +1,120 @@
+import { Catalog, PipelineStep, Preview, Transformer } from '../types/empiric';
+import { ParameterEditor } from './EditorControls';
+export function PipelineSteps({
+  catalog,
+  steps,
+  available,
+  preview,
+  onChange,
+}: {
+  catalog: Catalog | null;
+  steps: PipelineStep[];
+  available: (index: number) => string[];
+  preview: Preview | null;
+  onChange: (steps: PipelineStep[]) => void;
+}) {
+  const change = (value: { steps: PipelineStep[] }) => onChange(value.steps);
+  const updateStep = (index: number, step: PipelineStep) =>
+    onChange(steps.map((s, i) => (i === index ? step : s)));
+  const move = (index: number, offset: number) => {
+    const updated = [...steps];
+    [updated[index], updated[index + offset]] = [
+      updated[index + offset],
+      updated[index],
+    ];
+    onChange(updated);
+  };
+  return (
+    <fieldset>
+      <legend>Ordered transformation steps</legend>
+      <label>
+        Add transformer
+        <select
+          aria-label="Add transformer"
+          value=""
+          onChange={(e) => {
+            const transformer = catalog?.transformers.find(
+              (t) => t.name === e.target.value,
+            );
+            if (!transformer) return;
+            const parameters = initialParameters(transformer);
+            change({
+              steps: [
+                ...steps,
+                {
+                  id: crypto.randomUUID(),
+                  transformer: transformer.name,
+                  parameters,
+                },
+              ],
+            });
+          }}
+        >
+          <option value="">Choose transformer</option>
+          {catalog?.transformers.map((t) => (
+            <option key={t.name}>{t.name}</option>
+          ))}
+        </select>
+      </label>
+      {steps.map((step, index) => (
+        <fieldset key={step.id}>
+          <legend>
+            {index + 1}. {step.transformer}
+          </legend>
+          <button
+            type="button"
+            disabled={index === 0}
+            onClick={() => move(index, -1)}
+          >
+            Move up
+          </button>
+          <button
+            type="button"
+            disabled={index === steps.length - 1}
+            onClick={() => move(index, 1)}
+          >
+            Move down
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              change({ steps: steps.filter((_, i) => i !== index) })
+            }
+          >
+            Remove step
+          </button>
+          {catalog?.transformers
+            .find((t) => t.name === step.transformer)
+            ?.parameters.map((parameter) => (
+              <ParameterEditor
+                key={parameter.name}
+                parameter={parameter}
+                columns={available(index)}
+                value={step.parameters[parameter.name]}
+                onChange={(value) => {
+                  const parameters = { ...step.parameters };
+                  if (value === undefined) delete parameters[parameter.name];
+                  else parameters[parameter.name] = value;
+                  updateStep(index, { ...step, parameters });
+                }}
+              />
+            ))}
+          {preview?.steps[index] && (
+            <details>
+              <summary>Output schema, created and replaced columns</summary>
+              <pre>{JSON.stringify(preview.steps[index], null, 2)}</pre>
+            </details>
+          )}
+        </fieldset>
+      ))}
+    </fieldset>
+  );
+}
+
+function initialParameters(transformer: Transformer): Record<string, unknown> {
+  return Object.fromEntries(
+    transformer.parameters
+      .filter((p) => ['features', 'feature_pairs'].includes(p.name))
+      .map((p) => [p.name, []]),
+  );
+}

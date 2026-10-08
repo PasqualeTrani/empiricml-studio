@@ -28,7 +28,7 @@ export function CreateProjectModal({
       setDescription('');
       setErrorMessage('');
     }
-  }, [isOpen, onClose]);
+  }, [isOpen]);
   useModalFocus(isOpen, onClose, inputRef);
 
   if (!isOpen) return null;

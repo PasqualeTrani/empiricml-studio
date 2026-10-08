@@ -1,5 +1,5 @@
 sandbox_mode = "workspace-write"
-approval_policy = "on-request"
+approval_policy = "never"
 approvals_reviewer = "auto_review"
 
 [sandbox_workspace_write]

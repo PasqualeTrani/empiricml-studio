@@ -1,0 +1,14 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({
+  testDir: './tests/e2e',
+  timeout: 90000,
+  use: {
+    baseURL: process.env.E2E_BASE_URL || 'http://localhost:3001',
+    headless: true,
+    extraHTTPHeaders: process.env.E2E_GITHUB_TOKEN
+      ? { 'X-Github-Token': process.env.E2E_GITHUB_TOKEN }
+      : {},
+  },
+  outputDir: 'test-results',
+  reporter: 'list',
+});

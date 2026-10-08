@@ -1,0 +1,87 @@
+"""Public camelCase request contracts; drafts deliberately allow no features."""
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+
+class ProjectInput(Contract):
+    name: str = Field(min_length=3, max_length=200)
+    description: str = ''
+
+
+class LaboratoryInput(ProjectInput):
+    datasetId: str
+    targetVariable: str
+    problem: Literal['regression', 'binary']
+    validationMethod: Literal[
+        'KFold', 'StratifiedKFold', 'GroupKFold', 'RepeatedKFold', 'TimeSeriesSplit'
+    ]
+    cvFolds: int = Field(default=5, ge=2, le=30)
+    randomSeed: int = 42
+    groupColumn: str | None = None
+    dateColumn: str | None = None
+    repetitions: int = Field(default=2, ge=1, le=20)
+    windows: list[tuple[str, str, str, str]] = Field(default_factory=list)
+    metrics: list[str] = Field(min_length=1)
+    comparisonMode: Literal['statistical', 'threshold'] = 'threshold'
+    thresholdPercent: float = Field(default=1.5, ge=0)
+    alpha: float = Field(default=0.05, gt=0, lt=1)
+    permutations: int = Field(default=200, ge=20, le=10000)
+    allowedWorseFolds: int = Field(default=1, ge=0)
+
+    @model_validator(mode='after')
+    def validate_protocol(self):
+        if self.validationMethod == 'GroupKFold' and not self.groupColumn:
+            raise ValueError('GroupKFold requires a group column')
+        if self.validationMethod == 'TimeSeriesSplit' and not (
+            self.dateColumn and self.windows
+        ):
+            raise ValueError(
+                'TimeSeriesSplit requires a date column and explicit windows'
+            )
+        if self.problem == 'regression' and self.validationMethod == 'StratifiedKFold':
+            raise ValueError(
+                'StratifiedKFold is only available for binary classification'
+            )
+        return self
+
+
+class Step(Contract):
+    id: str
+    transformer: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
+class PipelineInput(Contract):
+    name: str = Field(default='Untitled experiment', min_length=1, max_length=200)
+    description: str = ''
+    modelAlgorithm: Literal['XGBoost', 'LightGBM', 'CatBoost'] = 'XGBoost'
+    steps: list[Step] = Field(default_factory=list)
+    features: list[str] = Field(default_factory=list)
+    hyperparameters: dict[str, Any] = Field(default_factory=dict)
+    earlyStopping: bool = False
+    earlyStoppingRounds: int = Field(default=20, ge=1)
+    validationFraction: float = Field(default=0.2, gt=0, lt=0.5)
+    classificationThreshold: float = Field(default=0.5, gt=0, lt=1)
+
+    @model_validator(mode='after')
+    def unique_features(self):
+        if len(set(self.features)) != len(self.features) or any(
+            not f for f in self.features
+        ):
+            raise ValueError(
+                'Feature names must be nonempty and unique; names are preserved exactly'
+            )
+        if len({step.id for step in self.steps}) != len(self.steps):
+            raise ValueError('Step IDs must be unique')
+        return self
+
+
+class ComparisonInput(Contract):
+    referenceId: str
+    candidateId: str

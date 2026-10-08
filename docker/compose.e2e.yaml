@@ -1,0 +1,11 @@
+services:
+  browser-tests:
+    profiles: [e2e]
+    image: mcr.microsoft.com/playwright:v1.64.0-noble
+    network_mode: service:api
+    working_dir: /app
+    volumes:
+      - ./:/app
+    environment:
+      E2E_BASE_URL: http://127.0.0.1:3000
+    command: [npx, playwright, test]

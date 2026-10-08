@@ -6,7 +6,8 @@ import time
 
 from sqlalchemy import select
 from studio.db import DATA_DIR, Record, now, session, update
-from studio.training import preview, train
+from studio.experiments import train
+from studio.training import preview
 
 logger = logging.getLogger(__name__)
 
@@ -47,8 +48,13 @@ def process_one():
             else train(dataset, lab, config, identifier)
         )
         with session() as db:
+            native_id = None
+            if kind == 'experiment':
+                result, native_id, lab_values = result
+                update(db.get(Record, lab['id']), **lab_values)
             update(
                 db.get(Record, identifier),
+                nativeExperimentId=native_id,
                 status='completed',
                 result=result,
                 finishedAt=now(),

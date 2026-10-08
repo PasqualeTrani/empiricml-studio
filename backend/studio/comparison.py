@@ -2,18 +2,24 @@
 
 import polars as pl
 from empml.comparison import permutation_pvalue, relative_performance
-from studio.db import DATA_DIR
 from studio.metrics import CLASS_METRICS, MINIMIZE, MetricAdapter
+from studio.native_lab import metric_columns, restore_lab
 from studio.validation import ROW_ID
 
 
-def predictions(identifier):
-    files = sorted((DATA_DIR / 'artifacts' / identifier).glob('fold-*.parquet'))
-    return pl.concat([pl.read_parquet(path) for path in files])
+def predictions(native, experiment):
+    identifier = experiment['nativeExperimentId']
+    return (
+        native.retrieve_predictions([identifier])
+        .collect()
+        .rename({f'preds_{identifier}': 'prediction', 'fold_number': 'fold'})
+    )
 
 
 def compare(reference, candidate, lab):
-    a, b = predictions(reference['id']), predictions(candidate['id'])
+    native = restore_lab(lab)
+    columns = metric_columns(lab)
+    a, b = predictions(native, reference), predictions(native, candidate)
     paired = a.rename({'prediction': 'a'}).join(
         b.select(ROW_ID, 'fold', pl.col('prediction').alias('b')),
         on=[ROW_ID, 'fold'],
@@ -22,16 +28,24 @@ def compare(reference, candidate, lab):
     if paired.height != a.height or paired.height != b.height:
         raise ValueError('Experiments do not have matching evaluation rows')
     results = {}
-    for metric in lab['metrics']:
-        mean_a = reference['result']['summary'][metric]['mean']
-        mean_b = candidate['result']['summary'][metric]['mean']
+    for index, metric in enumerate(lab['metrics'], 1):
+        column = columns.name('cv_mean_score', index)
+        mean_a = native.results.filter(
+            pl.col('experiment_id') == reference['nativeExperimentId']
+        )[column][0]
+        mean_b = native.results.filter(
+            pl.col('experiment_id') == candidate['nativeExperimentId']
+        )[column][0]
+        fold_column = columns.name('validation_score', index)
         improvement = relative_performance(metric in MINIMIZE, mean_a, mean_b)
         worse = sum(
-            (fb['metrics'][metric] > fa['metrics'][metric])
+            (fb[fold_column] > fa[fold_column])
             if metric in MINIMIZE
-            else (fb['metrics'][metric] < fa['metrics'][metric])
+            else (fb[fold_column] < fa[fold_column])
             for fa, fb in zip(
-                reference['result']['folds'], candidate['result']['folds'], strict=True
+                reference['result']['details']['rows'],
+                candidate['result']['details']['rows'],
+                strict=True,
             )
         )
         pvalue = None

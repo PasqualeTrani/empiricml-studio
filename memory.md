@@ -12,21 +12,29 @@ Start with `docker compose up`; no local Node/Python installation, environment f
 
 # Technical Decisions and Rationale
 
+Frontend sources/assets are in `frontend/src/`, with frontend configs and browser tests in `frontend/`. Build output is `frontend/dist/`. Keep one root npm manifest/lockfile and existing npm/Make entry points.
+
+EmpiricML 0.2.2 `Lab.run_experiment` owns evaluation. `Laboratory.results` preserves the ordered schema and rows of `lab.results`; experiment details come from `lab.results_details`. Never recompute native aggregates in the API or UI. Encode nonfinite values as null and timestamps as UTC.
+
+`WorkspaceLab` customizes artifact storage only. UUID paths map native numeric experiment IDs to application jobs. Atomic versioned checkpoint files are published with result tables and completed jobs in one SQLite transaction. Restore only the committed checkpoint; failed/interrupted runs publish no rows. Deletions checkpoint filtered native tables without reusing IDs.
+
 Nginx serves the Vite build and proxies relative `/api/v1` requests to FastAPI. API and frontend containers share a loopback network namespace because inter-container bridge traffic can be unavailable in Codespaces. Only the Nginx port 3000 is published. SQLAlchemy/SQLite WAL, Alembic and a named volume persist the workspace, datasets and artifacts.
 
 One separately locked worker handles a persistent sequential queue. Restarts mark running jobs interrupted without retrying; queued jobs survive. Active jobs block deletion. Laboratory dataset and evaluation protocol are immutable.
 
 No demo records or simulated scores are shipped. The legacy browser workspace key is removed while the theme is preserved. Baselines remain disabled.
 
-Pipelines contain ordered, repeatable native EmpiricML transformers and explicit parameters. Each new model and transformer feature list starts empty. Model features may reference generated columns; they are selected after transformations. Preview fits temporary transformers only on the first training partition. Training recreates them per fold and validates schema, protected target and row identity at every step.
+Pipelines contain ordered, repeatable native EmpiricML transformers and explicit parameters. Each new model and transformer feature list starts empty. Model features may reference generated columns; they are selected after transformations. Preview fits temporary transformers only on the first training partition. The native Pipeline estimator recreates them per fit and validates schema, protected target and row identity at every step.
 
-EmpiricML 0.2.2, XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10 are pinned with a hashed Python lockfile. Native defaults apply unless explicitly overridden; CPU and thread limits are enforced. Optional early stopping uses an internal training partition, respecting classes, groups or time. The outer fold is reserved for evaluation. Probability and class metrics have explicit routing; paired permutation tests use EmpiricML.
+EmpiricML 0.2.2, XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10 are pinned with a hashed Python lockfile. Native defaults apply unless explicitly overridden; CPU and thread limits are enforced. Optional early stopping uses an internal training partition, respecting classes, groups or time. The outer fold is reserved for evaluation; native training scores evaluate the complete outer training partition. Probability and class metrics have explicit routing; paired permutation tests use EmpiricML.
 
 Commitizen 4.19.2 manages SemVer through the npm provider. pre-commit migration mode preserves Git LFS hooks. Qlty 0.651.0 uses pinned plugins; maintainability thresholds remain unchanged and the SARIF gate rejects findings and scanner errors.
 
 Keep a top-level heading in CHANGELOG.md. Markdownlint checks duplicate headings among siblings so Commitizen can repeat category headings under different versions.
 
 # Errors to Avoid
+
+Qlty can run with a writable cache in an isolated container when home logs are read-only; pass new/moved file paths explicitly and retain the SARIF gate.
 
 Providing only localhost does not make the application available for user review; verify and provide the forwarded HTTPS URL.
 

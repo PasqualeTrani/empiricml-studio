@@ -44,8 +44,10 @@ Removing the volume permanently deletes those data.
    disables row sampling. CatBoost has no L1 parameter. GPU, ranking and Python
    callbacks are outside the supported scope.
 6. Inspect real fold metrics, training/inference times, effective parameters,
-   requested configuration and package versions. Select the leaderboard metric;
-   its direction determines the ranking. Compare completed experiments with a
+   requested configuration and package versions. The table preserves every native
+   result column, groups metric columns and initially ranks by the first metric
+   in its expected direction, with missing values last. Search and column
+   sorting never recalculate native values. Compare completed experiments with a
    percentage threshold or the native paired permutation test. All laboratory
    metrics must pass; defaults are alpha 0.05, 200 permutations and one worse fold.
 
@@ -53,6 +55,33 @@ There are no starter projects, experiments or synthetic scores. The old browser
 workspace is removed; the browser theme preference survives. Baselines are disabled.
 
 ## Architecture and operations
+
+Frontend application code and assets live in `frontend/src/`; HTML, Vite,
+TypeScript, Vitest and Playwright configuration and browser tests live in
+`frontend/`. The production bundle is `frontend/dist/`. Backend source, migrations
+and tests live in `backend/`. The single npm manifest and lockfile, Makefile,
+Compose, shared scripts and quality/release configuration remain at the root.
+
+Each laboratory uses EmpiricML 0.2.2 `Lab.run_experiment` with a native `Pipeline`.
+`Laboratory.results` serializes `lab.results` as ordered columns (name and type)
+and rows; `Experiment.result.details` serializes the corresponding rows of
+`lab.results_details`. Scores, sample standard deviations, overfitting and mean
+timings come exclusively from EmpiricML. Timestamps are UTC and nonfinite values
+are JSON null. Queue entries and failures are shown separately from result rows.
+
+The model adapter recreates models and native transformers on every `fit`.
+Early stopping splits the outer training partition before fitting transformations.
+Native evaluation retains its definition of training score, including all rows
+of the outer training partition. Predictions remain probabilities for binary
+models; metric adapters route class metrics using each experiment's threshold.
+
+Native numeric experiment IDs map to application UUIDs. Artifacts live under
+`/data/artifacts/<laboratory UUID>/<experiment UUID>/`; versioned checkpoints live
+in the laboratory's `checkpoints/` directory. Files are written before a single
+SQLite transaction publishes the completed experiment, native result table and
+checkpoint reference. Restarts load only that committed checkpoint, ignoring
+unpublished files. Failed or interrupted runs do not publish result rows.
+Deletion writes a new checkpoint without deleted rows and preserves the next ID.
 
 Nginx serves the compiled React app and proxies `/api/v1` to FastAPI. API and
 frontend are separate containers sharing a loopback network namespace, so only
@@ -74,7 +103,7 @@ fresh instances on the first training partition and never supplies fitted state
 to experiments. Row identity and the protected target are checked after every
 step. Missing features fail with fold and step context. Fold models and keyed
 predictions are persisted in the volume. Binary classes are recorded in sorted
-string order; the second class is positive. Class metrics use threshold 0.5;
+string order; the second class is positive. Class metrics use the configured threshold (default 0.5);
 probability metrics receive probabilities.
 
 Python dependencies are pinned in `backend/requirements.txt` with hashes.
@@ -92,8 +121,9 @@ objects to configurations or loading untrusted model artifacts.
 
 Backend tests use a temporary filesystem. Browser tests publish port 3001 and
 remove only their isolated volume on completion; the review workspace stays empty.
-For frontend development, `npm ci && npm run dev` starts Vite; production and user
-review use Docker Compose.
+For frontend development, `npm ci && npm run dev` starts Vite and proxies `/api`
+to port 8000. Production and user review use Docker Compose. Browser screenshots
+are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 
 ## Install quality tools
 

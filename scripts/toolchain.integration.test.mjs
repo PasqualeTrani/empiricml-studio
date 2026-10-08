@@ -61,6 +61,13 @@ for (const [message, expected] of [
     try {
       for (const file of ['.cz.toml', 'package.json', 'package-lock.json'])
         copy(directory, file);
+      for (const file of ['package.json', 'package-lock.json']) {
+        const path = join(directory, file);
+        const data = JSON.parse(readFileSync(path, 'utf8'));
+        data.version = '0.0.1';
+        if (data.packages) data.packages[''].version = '0.0.1';
+        writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+      }
       succeed(directory, 'git', ['add', '.']);
       succeed(directory, 'git', ['commit', '-m', 'chore: initialize fixture']);
       succeed(directory, 'git', [

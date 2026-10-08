@@ -89,3 +89,49 @@ def test_learned_scaler_uses_training_only():
         data, [], FoldContext(config, protocol('KFold'), 1)
     )
     assert fresh[0] is not fitted[0]
+
+
+def test_native_estimator_recreates_models_and_splits_before_transformers(
+    tmp_path, monkeypatch
+):
+    from studio.estimator import PipelineEstimator
+    from studio.training import create_model
+    from studio.validation import ROW_ID
+
+    data = frame()
+    lab = protocol('KFold')
+    config = PipelineInput(
+        features=['x_scaled'],
+        earlyStopping=True,
+        hyperparameters={'n_estimators': 3},
+        steps=[
+            {
+                'id': 'scale',
+                'transformer': 'StandardScaler',
+                'parameters': {'features': ['x'], 'suffix': '_scaled'},
+            }
+        ],
+    ).model_dump()
+    models, fit_rows = [], []
+    original = transform_partitions
+
+    def capture_model(config, lab):
+        model = create_model(config, lab)
+        models.append(model)
+        return model
+
+    def capture_transform(train, others, context):
+        fit_rows.append(set(train[ROW_ID]))
+        assert not set(train[ROW_ID]) & set(others[0][ROW_ID])
+        return original(train, others, context)
+
+    monkeypatch.setattr('studio.estimator.create_model', capture_model)
+    monkeypatch.setattr('studio.estimator.transform_partitions', capture_transform)
+    estimator = PipelineEstimator(config, lab, tmp_path)
+    estimator.fit(data[:20].lazy())
+    first_transformer = estimator.transformers[0]
+    estimator.predict(data[20:].lazy())
+    estimator.fit(data[20:].lazy())
+    assert models[0] is not models[1]
+    assert first_transformer is not estimator.transformers[0]
+    assert len(fit_rows[0]) < 20 and not fit_rows[0] & fit_rows[1]

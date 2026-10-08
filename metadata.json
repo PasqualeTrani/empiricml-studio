@@ -1,8 +1,0 @@
-{
-  "name": "EmpiricML Studio",
-  "description": "Frontend interattivo per la libreria EmpiricML: gestione progetti di machine learning empirico, laboratori di benchmark e validazione statistica avanzata.",
-  "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
-}

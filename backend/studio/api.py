@@ -9,7 +9,9 @@ from studio.comparison import compare
 from studio.datasets import upload_dataset
 from studio.db import DATA_DIR, Record, insert, session, update
 from studio.metrics import CLASSIFICATION, MINIMIZE, REGRESSION
+from studio.native_lab import empty_results, forget_experiment
 from studio.pipeline import check_inputs
+from studio.records import records, require
 from studio.schemas import ComparisonInput, LaboratoryInput, PipelineInput, ProjectInput
 from studio.training import create_model, read_dataset
 from studio.validation import ROW_ID, splits
@@ -26,20 +28,6 @@ PREFIX = '/api/v1'
 @app.exception_handler(ValueError)
 async def value_error_handler(_, error):
     return JSONResponse(status_code=422, content={'detail': str(error)})
-
-
-def require(db, identifier, kind=None):
-    record = db.get(Record, identifier)
-    if record is None or (kind and record.kind != kind):
-        raise HTTPException(404, 'Record not found')
-    return record
-
-
-def records(db, kind, parent=None):
-    query = select(Record).where(Record.kind == kind)
-    if parent:
-        query = query.where(Record.parent_id == parent)
-    return list(db.scalars(query))
 
 
 @app.get(PREFIX + '/health')
@@ -75,6 +63,7 @@ def projects():
                 labs.append(
                     {
                         **lab.data,
+                        'results': lab.data.get('results', empty_results(lab.data)),
                         'experiments': [
                             r.data for r in records(db, 'experiment', lab.id)
                         ],
@@ -146,9 +135,11 @@ def create_lab(identifier: str, body: LaboratoryInput):
                     'datasetName': dataset['name'],
                     'datasetRows': dataset['rows'],
                     'datasetFeatures': len(columns),
-                    'comparisonDetail': 'Native permutation test'
+                    'results': empty_results(lab),
+                    'checkpoint': None,
+                    'comparisonDetail': 'Test di permutazione'
                     if body.comparisonMode == 'statistical'
-                    else 'Percentage threshold',
+                    else 'Soglia percentuale',
                 },
                 identifier,
             ),
@@ -219,6 +210,7 @@ def enqueue(identifier, body, kind):
                 'status': 'queued',
                 'error': None,
                 'result': None,
+                'nativeExperimentId': None,
             },
             identifier,
         )
@@ -275,9 +267,19 @@ def delete_record(identifier: str):
             r.data['datasetId'] == identifier for r in records(db, 'laboratory')
         ):
             raise HTTPException(409, 'Dataset is referenced by an immutable laboratory')
+        if record.kind == 'experiment' and record.data.get('nativeExperimentId'):
+            lab = require(db, record.parent_id, 'laboratory')
+            if any(
+                r.data['status'] in {'queued', 'running'}
+                for r in records(db, 'experiment', lab.id)
+            ):
+                raise HTTPException(409, 'Laboratory has active jobs')
+            update(lab, **forget_experiment(lab.data, record.data))
         for child in reversed(children):
-            if child.kind == 'experiment':
+            if child.kind == 'laboratory':
                 remove_artifacts(child.id)
+            elif child.kind == 'experiment':
+                remove_artifacts(f'{child.parent_id}/{child.id}')
             db.delete(child)
         if record.kind == 'dataset':
             (DATA_DIR / 'datasets' / f'{identifier}.parquet').unlink(missing_ok=True)

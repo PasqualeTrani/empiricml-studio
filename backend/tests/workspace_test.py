@@ -86,7 +86,8 @@ def test_real_training(problem, algorithm):
     assert completed['status'] == 'completed', completed.get('error')
     assert len(completed['result']['folds']) == 2
     assert completed['result']['versions']['empiricml'] == '0.2.2'
-    assert all(f['trainingSeconds'] > 0 for f in completed['result']['folds'])
+    table = client.get(f'/api/v1/laboratories/{lab["id"]}').json()['results']
+    assert table['rows'][0]['mean_train_time_s'] > 0
 
 
 def test_drafts_and_protected_features():
@@ -280,7 +281,7 @@ def test_fold_dependent_generated_schema_fails_with_context(monkeypatch):
     )
     frame.write_parquet(path)
     monkeypatch.setattr(
-        'studio.training.splits',
+        'studio.experiments.splits',
         lambda frame, lab: [
             (np.arange(40), np.arange(40, 80)),
             (np.arange(40, 80), np.arange(40)),

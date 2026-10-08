@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.0 (2026-10-08)
+
+### Feat
+
+- add native catalogs and progressive feature selection
+
 ## v0.2.0 (2026-10-08)
 
 ### Feat

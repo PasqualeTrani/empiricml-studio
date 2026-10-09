@@ -72,15 +72,12 @@ export function useWorkspaceState() {
 
   return {
     projects,
-    setProjects,
     refresh,
     loading,
     loadError,
     currentView,
     setCurrentView,
-    selectedProjectId,
     setSelectedProjectId,
-    selectedLabId,
     setSelectedLabId,
     isCreateProjectOpen,
     setIsCreateProjectOpen,

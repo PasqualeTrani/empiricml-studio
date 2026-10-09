@@ -14,21 +14,6 @@ export const projectSearch = {
   clearLabel: 'Cancella testo di ricerca',
   clearIconClass: 'w-3.5 h-3.5',
 };
-export const experimentSearch = {
-  id: 'filter-experiments',
-  label: 'Filtra esperimenti',
-  type: 'text',
-  placeholder: 'Filtra esperimenti...',
-  containerClass: 'relative',
-  iconClass:
-    'absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-muted)] pointer-events-none',
-  inputClass:
-    'w-48 sm:w-60 min-h-[36px] pl-8 pr-7 py-1.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors',
-  clearClass:
-    'absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)] cursor-pointer',
-  clearLabel: 'Cancella filtro',
-  clearIconClass: 'w-3 h-3',
-};
 
 interface Props {
   presentation: typeof projectSearch;

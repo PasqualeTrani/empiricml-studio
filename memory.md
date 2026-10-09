@@ -14,6 +14,8 @@ Before creating any plan, check the [EmpiricML repository](https://github.com/Pa
 
 # Technical Decisions and Rationale
 
+Unused AI Studio/Gemini environment setup, metadata, dependencies and the researcher avatar are retired. The application requires no AI Studio credentials.
+
 Frontend sources/assets are in `frontend/src/`, with frontend configs and browser tests in `frontend/`. Build output is `frontend/dist/`. Keep one root npm manifest/lockfile and existing npm/Make entry points.
 
 EmpiricML 0.2.2 `Lab.run_experiment` owns evaluation. `Laboratory.results` preserves the ordered schema and rows of `lab.results`; experiment details come from `lab.results_details`. Never recompute native aggregates in the API or UI. Encode nonfinite values as null and timestamps as UTC.
@@ -46,11 +48,11 @@ SVC requires probability=True (extra calibration cost, deprecated in pinned scik
 
 # Errors to Avoid
 
-Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated data roots before creating containers.
+Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated build/data roots before creating containers; grant read and directory traversal access to generated assets mounted into Nginx.
 
-If Docker builds cannot write to the home Buildx directory, set `BUILDX_CONFIG=/tmp/empiricml-buildx` for the build command.
+Use `PRE_COMMIT_HOME=/tmp/empiricml-pre-commit` for a writable host hook cache and `BUILDX_CONFIG=/tmp/empiricml-buildx` for Buildx client state. Neither resolves full workspace/Docker image storage; use `/tmp` for isolated validation and never prune unrelated images or user volumes.
 
-Qlty can run with a writable cache in an isolated container when home logs are read-only; pass new/moved file paths explicitly and retain the SARIF gate.
+Qlty 0.651.0 stores logs, caches and temporary files beneath its user home. With a read-only home or dangling cache symlink, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
 
 Providing only localhost does not make the application available for user review; verify and provide the forwarded HTTPS URL.
 

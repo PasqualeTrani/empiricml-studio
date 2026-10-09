@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Project, Experiment } from '../types/empiric';
 import { api } from '../api';
 import { ToastMessage } from '../components/Toast';
@@ -7,21 +7,31 @@ export function useWorkspaceState() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const nextRequest = useRef(0);
+  const lastApplied = useRef(0);
   const refresh = useCallback(async () => {
+    const request = ++nextRequest.current;
     try {
-      setProjects(await api<Project[]>('/projects'));
+      const projects = await api<Project[]>('/projects');
+      if (request <= lastApplied.current) return;
+      lastApplied.current = request;
+      setProjects(projects);
       setLoadError('');
     } catch (error) {
+      if (request <= lastApplied.current) return;
+      lastApplied.current = request;
       setLoadError(String(error));
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, []);
   useEffect(() => {
     localStorage.removeItem(LOCAL_STORAGE_KEY);
     void refresh();
     const timer = setInterval(() => void refresh(), 2000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      lastApplied.current = ++nextRequest.current;
+    };
   }, [refresh]);
 
   const [currentView, setCurrentView] = useState<

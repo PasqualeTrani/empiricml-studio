@@ -113,6 +113,12 @@ Queue entries and failures are shown separately from result rows.
 
 The model adapter recreates models and native transformers on every `fit`.
 Early stopping splits the outer training partition before fitting transformations.
+Time validation and internal early stopping compare parsed timestamps, including
+non-padded string dates, while preserving dataset values and row order. Equal
+timestamps stay together in the internal split. Previously affected time-based
+experiments must be rerun; historical results and checkpoints are not rewritten.
+Binary class metadata preserves label order and serializes dates as ISO strings
+and datetimes as UTC ISO strings.
 Native evaluation retains its definition of training score, including all rows
 of the outer training partition. Predictions remain probabilities for binary
 models; metric adapters route class metrics using each experiment's threshold.

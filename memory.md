@@ -46,6 +46,12 @@ The backend catalog exposes all ten EmpiricML baseline families per problem, nat
 
 SVC requires probability=True (extra calibration cost, deprecated in pinned scikit-learn 1.9.1). Binary class_weight dictionaries refer to encoded 0/1 labels. Precomputed kernels/distances are unsupported. Only the four boosting families support application early stopping; HistGradientBoosting uses external X_val/y_val after the inner split, never a native random split. MLP validation stopping is disabled; convergence settings remain configurable. Fitted iteration metadata is nullable; never synthesize a best iteration.
 
+Temporal comparisons must use Polars `str.to_datetime()` for string dates, matching pinned EmpiricML. Preserve original rows/values and keep equal timestamps together in early stopping. Historical time-based results require rerunning, not rewriting.
+
+Serialize experiment class metadata through `json_safe` before publishing jobs and checkpoints; binary labels can be native dates or datetimes.
+
+Workspace refreshes accept completions newer than the last applied completion, allowing progress while another poll is pending. Comparison requests belong to their selections and laboratory; invalidate on changes and cleanup, and guard results, errors and busy state together.
+
 # Errors to Avoid
 
 Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated build/data roots before creating containers; grant read and directory traversal access to generated assets mounted into Nginx.

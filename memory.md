@@ -14,6 +14,8 @@ Before creating any plan, check the [EmpiricML repository](https://github.com/Pa
 
 # Technical Decisions and Rationale
 
+`studio/api.py` owns HTTP routes and transaction boundaries. Laboratory creation, experiment/preview submission and record deletion live in `laboratories.py`, `jobs.py` and `deletion.py`; they use the caller's session without committing. Experiment submission validates and normalizes constructors before insertion; previews allow incomplete steps.
+
 Unused AI Studio/Gemini environment setup, metadata, dependencies and the researcher avatar are retired. The application requires no AI Studio credentials.
 
 Frontend sources/assets are in `frontend/src/`, with frontend configs and browser tests in `frontend/`. Build output is `frontend/dist/`. Keep one root npm manifest/lockfile and existing npm/Make entry points.
@@ -58,7 +60,7 @@ Temporary Docker storage can inherit default ACLs that remove directory traversa
 
 Use `PRE_COMMIT_HOME=/tmp/empiricml-pre-commit` for a writable host hook cache and `BUILDX_CONFIG=/tmp/empiricml-buildx` for Buildx client state. Neither resolves full workspace/Docker image storage; use `/tmp` for isolated validation and never prune unrelated images or user volumes.
 
-Qlty 0.651.0 stores logs, caches and temporary files beneath its user home. With a read-only home or dangling cache symlink, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
+Qlty 0.651.0 stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
 
 Providing only localhost does not make the application available for user review; verify and provide the forwarded HTTPS URL.
 
@@ -69,3 +71,5 @@ Do not assume the prototype's transformer names match EmpiricML. Derive the cata
 Do not overwrite Git LFS hooks, exclude source data from quality checks, or assume Qlty --all includes untracked files. Use explicit file paths for new files. Git metadata and home caches may be read-only in managed sessions; report blocked checks accurately.
 
 Do not restore direct esbuild: it conflicts with Vite's peer range. npm ci works without legacy peer resolution. Verify version bumps in isolated fixtures.
+
+For tag-free version bumps, use Commitizen with a temporary config that disables automatic/incremental changelog updates. Generate the new changelog section from the previous release commit and preserve existing entries; a missing version tag makes the default bump prompt and incremental changelog fail.

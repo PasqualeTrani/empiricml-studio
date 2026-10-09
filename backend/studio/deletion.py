@@ -1,0 +1,43 @@
+"""Record deletion and artifact cleanup within the caller's transaction."""
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from studio.artifacts import remove_artifacts
+from studio.db import DATA_DIR, Record, update
+from studio.native_lab import forget_experiment
+from studio.records import records, require
+
+
+def descendants(db, identifier):
+    result = [require(db, identifier)]
+    for record in list(db.scalars(select(Record))):
+        if record.parent_id == identifier:
+            result.extend(descendants(db, record.id))
+    return result
+
+
+def delete_record(db, identifier):
+    record = require(db, identifier)
+    children = descendants(db, identifier)
+    if any(r.data.get('status') in {'queued', 'running'} for r in children):
+        raise HTTPException(409, 'Deletion blocked while jobs are active')
+    if record.kind == 'dataset' and any(
+        r.data['datasetId'] == identifier for r in records(db, 'laboratory')
+    ):
+        raise HTTPException(409, 'Dataset is referenced by an immutable laboratory')
+    if record.kind == 'experiment' and record.data.get('nativeExperimentId'):
+        lab = require(db, record.parent_id, 'laboratory')
+        if any(
+            r.data['status'] in {'queued', 'running'}
+            for r in records(db, 'experiment', lab.id)
+        ):
+            raise HTTPException(409, 'Laboratory has active jobs')
+        update(lab, **forget_experiment(lab.data, record.data))
+    for child in reversed(children):
+        if child.kind == 'laboratory':
+            remove_artifacts(child.id)
+        elif child.kind == 'experiment':
+            remove_artifacts(f'{child.parent_id}/{child.id}')
+        db.delete(child)
+    if record.kind == 'dataset':
+        (DATA_DIR / 'datasets' / f'{identifier}.parquet').unlink(missing_ok=True)

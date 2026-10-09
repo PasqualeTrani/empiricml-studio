@@ -1,0 +1,54 @@
+"""Laboratory validation and creation within the caller's transaction."""
+
+from studio.db import insert
+from studio.metrics import CLASSIFICATION, REGRESSION
+from studio.native_lab import empty_results
+from studio.records import require
+from studio.training import read_dataset
+from studio.validation import splits
+
+
+def create_laboratory(db, project_id, body):
+    require(db, project_id, 'project')
+    dataset = require(db, body.datasetId, 'dataset').data
+    columns = {c['name'] for c in dataset['columns']}
+    for name in [body.targetVariable, body.groupColumn, body.dateColumn]:
+        if name is not None and name not in columns:
+            raise ValueError(f'Column does not exist: {name}')
+    allowed = REGRESSION if body.problem == 'regression' else CLASSIFICATION
+    if not set(body.metrics) <= allowed or len(set(body.metrics)) != len(body.metrics):
+        raise ValueError('Select unique metrics applicable to the problem')
+    lab = body.model_dump()
+    frame = read_dataset(dataset)
+    target = frame[body.targetVariable]
+    if target.null_count() or (body.problem == 'binary' and target.n_unique() != 2):
+        raise ValueError(
+            'Target must have no missing values and binary targets exactly two classes'
+        )
+    if target.dtype.is_float() and not target.is_finite().all():
+        raise ValueError('Target must contain finite values')
+    if body.groupColumn and frame[body.groupColumn].null_count():
+        raise ValueError('Group column must not contain missing values')
+    if body.problem == 'regression' and not target.dtype.is_numeric():
+        raise ValueError('Regression requires a numeric target')
+    lab['partitionCount'] = len(splits(frame, lab))
+    return {
+        **insert(
+            db,
+            'laboratory',
+            {
+                **lab,
+                'projectId': project_id,
+                'datasetName': dataset['name'],
+                'datasetRows': dataset['rows'],
+                'datasetFeatures': len(columns),
+                'results': empty_results(lab),
+                'checkpoint': None,
+                'comparisonDetail': 'Test di permutazione'
+                if body.comparisonMode == 'statistical'
+                else 'Soglia percentuale',
+            },
+            project_id,
+        ),
+        'experiments': [],
+    }

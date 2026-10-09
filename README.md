@@ -102,6 +102,12 @@ TypeScript, Vitest and Playwright configuration and browser tests live in
 and tests live in `backend/`. The single npm manifest and lockfile, Makefile,
 Compose, shared scripts and quality/release configuration remain at the root.
 
+Backend workflow ownership is split between `studio/laboratories.py` (laboratory
+validation and creation), `studio/jobs.py` (experiment and preview submission),
+and `studio/deletion.py` (deletion guards, checkpoints and artifact cleanup).
+`studio/api.py` owns routes and transactions; workflows receive its existing
+database session and never commit independently.
+
 Each laboratory uses EmpiricML 0.2.2 `Lab.run_experiment` with a native `Pipeline`.
 `Laboratory.results` serializes `lab.results` as ordered columns (name and type)
 and rows; `Experiment.result.details` serializes the corresponding rows of

@@ -93,7 +93,7 @@ export function ModelDetailModal({
                     {experiment.result.folds.map((f) => (
                       <tr key={f.fold}>
                         <td>{f.fold}</td>
-                        <td>{f.fittedIterations}</td>
+                        <td>{f.fittedIterations ?? '—'}</td>
                         <td>{f.bestIteration ?? '—'}</td>
                       </tr>
                     ))}

@@ -25,6 +25,8 @@ export interface Parameter {
   default: unknown;
   description: string;
   advanced?: boolean;
+  editable?: boolean;
+  reason?: string | null;
 }
 export interface Transformer {
   name: string;
@@ -39,6 +41,12 @@ export interface Catalog {
   }[];
   transformers: Transformer[];
   models: Record<string, Parameter[]>;
+  modelMetadata?: Record<
+    string,
+    {
+      earlyStopping: boolean;
+    }
+  >;
   metrics: { name: string; minimize: boolean; problem: string }[];
 }
 export interface PipelineStep {
@@ -80,7 +88,7 @@ export interface Result {
   folds: {
     fold: number;
     effectiveParameters: Record<string, unknown>;
-    fittedIterations: number;
+    fittedIterations: number | null;
     bestIteration: number | null;
   }[];
   versions: Record<string, string>;

@@ -31,8 +31,8 @@ export function PipelineSteps({
     onChange(updated);
   };
   return (
-    <fieldset>
-      <legend>Trasformazioni ordinate</legend>
+    <section aria-labelledby="pipeline-transformers-heading">
+      <h3 id="pipeline-transformers-heading">Trasformazioni ordinate</h3>
       <label>
         Aggiungi trasformatore
         <select
@@ -111,7 +111,7 @@ export function PipelineSteps({
           <StepSchema step={preview?.steps[index]} />
         </fieldset>
       ))}
-    </fieldset>
+    </section>
   );
 }
 

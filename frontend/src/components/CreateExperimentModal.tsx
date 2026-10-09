@@ -5,6 +5,7 @@ import { Experiment, Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
 import { FeaturePicker } from './FeaturePicker';
 import { PipelineSteps } from './PipelineSteps';
+import { ModelChoice } from './ModelChoice';
 import { ModelParameters, EarlyStoppingSettings } from './ModelSettings';
 export { emptyConfiguration } from '../hooks/usePipelineEditor';
 
@@ -109,51 +110,54 @@ export function CreateExperimentModal({
             onChange={(e) => change({ description: e.target.value })}
           />
         </label>
-        <PipelineSteps
-          catalog={catalog}
-          steps={config.steps}
-          available={available}
-          generated={editor.generated}
-          schemaStatus={editor.schemaStatus}
-          target={laboratory.targetVariable}
-          preview={preview}
-          onChange={(steps) => change({ steps })}
-        />
-        <p role="status">{previewStatus}</p>
-        <FeaturePicker
-          label="Feature del modello"
-          values={config.features}
-          available={available(config.steps.length)}
-          generated={editor.generated(config.steps.length)}
-          status={editor.schemaStatus(config.steps.length)}
-          onChange={(features) => change({ features })}
-        />
-        {!!preview?.invalidFeatures.length && (
-          <p role="alert">
-            Feature del modello non disponibili:{' '}
-            {preview.invalidFeatures.join(', ')}. Le selezioni sono state
-            conservate.
-          </p>
-        )}
-        <label>
-          Modello
-          <select
-            value={config.modelAlgorithm}
-            onChange={(e) =>
-              change({ modelAlgorithm: e.target.value, hyperparameters: {} })
-            }
+        <fieldset className="pipeline-card">
+          <legend>Pipeline</legend>
+          <PipelineSteps
+            catalog={catalog}
+            steps={config.steps}
+            available={available}
+            generated={editor.generated}
+            schemaStatus={editor.schemaStatus}
+            target={laboratory.targetVariable}
+            preview={preview}
+            onChange={(steps) => change({ steps })}
+          />
+          <p role="status">{previewStatus}</p>
+          <section
+            className="pipeline-model"
+            aria-labelledby="pipeline-model-heading"
           >
-            {['XGBoost', 'LightGBM', 'CatBoost'].map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-        </label>
-        <p>
-          I campi vuoti usano i valori predefiniti nativi. In LightGBM,
-          subsample_freq=0 disattiva il campionamento delle righe.
-        </p>
-        <ModelParameters catalog={catalog} config={config} change={change} />
-        <EarlyStoppingSettings config={config} change={change} />
+            <h3 id="pipeline-model-heading">Modello</h3>
+            <ModelChoice catalog={catalog} config={config} change={change} />
+            <FeaturePicker
+              label="Feature del modello"
+              values={config.features}
+              available={available(config.steps.length)}
+              generated={editor.generated(config.steps.length)}
+              status={editor.schemaStatus(config.steps.length)}
+              onChange={(features) => change({ features })}
+            />
+            {!!preview?.invalidFeatures.length && (
+              <p role="alert">
+                Feature del modello non disponibili:{' '}
+                {preview.invalidFeatures.join(', ')}. Le selezioni sono state
+                conservate.
+              </p>
+            )}
+            <ModelParameters
+              catalog={catalog}
+              config={config}
+              change={change}
+            />
+            <EarlyStoppingSettings
+              config={config}
+              change={change}
+              enabled={
+                !!catalog?.modelMetadata?.[config.modelAlgorithm]?.earlyStopping
+              }
+            />
+          </section>
+        </fieldset>
         <footer className="modal-actions">
           <button type="button" onClick={onClose}>
             Annulla

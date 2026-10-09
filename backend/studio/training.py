@@ -3,11 +3,13 @@
 import inspect
 
 import polars as pl
-from studio.catalog import model_class
+from studio.catalog import MODELS, model_class
 from studio.context import FoldContext
 from studio.db import DATA_DIR
+from studio.model_parameters import validate_model_parameters
 from studio.pipeline import BlockedStep, schema, transform_partitions
 from studio.validation import ROW_ID, inner_split, splits
+from threadpoolctl import threadpool_limits
 
 
 def read_dataset(dataset):
@@ -31,37 +33,27 @@ def create_model(config, lab):
     params = dict(config['hyperparameters'])
     cls = model_class(algorithm, lab['problem'])
     allowed = set(cls().get_params()) | set(inspect.signature(cls).parameters)
-    unknown = set(params) - allowed
-    if unknown:
-        raise ValueError(f'Unknown model parameters: {sorted(unknown)}')
-    forbidden = {
-        'device',
-        'gpu_id',
-        'devices',
-        'task_type',
-        'objective',
-        'loss_function',
-        'callbacks',
-        'custom_metric',
-        'custom_loss',
-        'cat_features',
-        'early_stopping_rounds',
-        'use_best_model',
-    }
-    if forbidden & params.keys():
-        raise ValueError(
-            f'Unsupported CPU/tabular parameters: {sorted(forbidden & params.keys())}'
-        )
+    validate_model_parameters(algorithm, lab['problem'], params, allowed)
+    if config['earlyStopping'] and not MODELS[algorithm].early_stopping:
+        raise ValueError(f'{algorithm}: application early stopping is unsupported')
     if algorithm == 'CatBoost':
         params.update(
             task_type='CPU', thread_count=2, verbose=False, allow_writing_files=False
         )
-    else:
+    elif 'n_jobs' in allowed:
         params['n_jobs'] = 2
     if algorithm == 'XGBoost':
         params.update(device='cpu', enable_categorical=True)
         if config['earlyStopping']:
             params['early_stopping_rounds'] = config['earlyStoppingRounds']
+    if algorithm == 'SVM' and lab['problem'] == 'binary':
+        params['probability'] = True
+    if algorithm == 'MLP':
+        params['early_stopping'] = False
+    if algorithm == 'HistGradientBoosting':
+        params.update(early_stopping=config['earlyStopping'], validation_fraction=None)
+        if config['earlyStopping']:
+            params['n_iter_no_change'] = config['earlyStoppingRounds']
     return cls(**params)
 
 
@@ -72,7 +64,10 @@ def fit_model(model, train, inner, context: FoldContext):
     kwargs = {}
     if config['modelAlgorithm'] == 'CatBoost':
         kwargs['cat_features'] = [c for c in X if str(X[c].dtype) == 'category']
-    if inner is not None:
+    if inner is not None and config['modelAlgorithm'] == 'HistGradientBoosting':
+        kwargs['X_val'] = model_frame(inner, config['features'])
+        kwargs['y_val'] = inner[lab['targetVariable']].to_numpy()
+    elif inner is not None:
         kwargs['eval_set'] = [
             (
                 model_frame(inner, config['features']),
@@ -89,14 +84,21 @@ def fit_model(model, train, inner, context: FoldContext):
             ]
         else:
             kwargs['verbose'] = False
-    model.fit(X, y, **kwargs)
+    try:
+        with threadpool_limits(limits=2):
+            model.fit(X, y, **kwargs)
+    except Exception as error:
+        raise ValueError(
+            f'Fold {context.fold}, model {config["modelAlgorithm"]}: {error}'
+        ) from error
 
 
 def predict(model, frame, config, lab):
     X = model_frame(frame, config['features'])
-    if lab['problem'] == 'binary':
-        return model.predict_proba(X)[:, 1]
-    return model.predict(X)
+    with threadpool_limits(limits=2):
+        if lab['problem'] == 'binary':
+            return model.predict_proba(X)[:, 1]
+        return model.predict(X)
 
 
 def preview(dataset, lab, config):

@@ -1,7 +1,7 @@
 # EmpiricML Studio
 
 A private, individual workspace for real tabular regression and binary classification
-experiments using EmpiricML, XGBoost, LightGBM and CatBoost on CPU.
+experiments using EmpiricML, scikit-learn, XGBoost, LightGBM and CatBoost on CPU.
 
 ## Start in GitHub Codespaces
 
@@ -32,7 +32,7 @@ Removing the volume permanently deletes those data.
    date windows. Native methods are KFold, StratifiedKFold (binary only),
    GroupKFold, LeaveOneGroupOut, TimeSeriesSplit and TrainTestSplit (default test
    fraction 0.2). Summaries show the actual partition count.
-3. Create an experiment. Add, configure and reorder native transformer steps.
+3. Create an experiment and choose a model. Add, configure and reorder native transformer steps.
    Repeated instances are supported. Searchable feature selectors support lists,
    ordered two-column tuples and explicit pairs; output names remain text fields.
    Other structured parameters accept JSON. Required parameters must be supplied.
@@ -58,7 +58,41 @@ Removing the volume permanently deletes those data.
    metrics must pass; defaults are alpha 0.05, 200 permutations and one worse fold.
 
 There are no starter projects, experiments or synthetic scores. The old browser
-workspace is removed; the browser theme preference survives. Baselines are disabled.
+workspace is removed; the browser theme preference survives. Each run is an individual
+experiment; automatically running the entire baseline battery is outside scope.
+
+### Standard estimator catalog
+
+Each problem offers ten model families: Linear Regression (regression) or Logistic
+Regression (binary), KNN, SVM (SVR/SVC), Random Forest, Decision Tree,
+HistGradientBoosting, MLP, XGBoost, LightGBM and CatBoost. The backend catalog
+provides ordered main parameters, constructor-derived searchable advanced parameters,
+locked parameter reasons and early stopping capabilities.
+Empty fields use native defaults; lists and dictionaries accept JSON.
+
+The Pipeline card contains ordered transformers and their preview, followed by the
+model selector, features, parameters and early stopping settings. Transformers,
+including `SimpleImputer` and `StandardScaler`, are added and configured manually.
+Changing models preserves existing steps and never proposes or inserts transformers.
+Saved drafts retain their step IDs, parameters and features, including steps accepted
+from earlier preparation suggestions. EmpiricML transformers do not promise numerical
+equivalence with scikit-learn.
+
+No hidden imputation, encoding or scaling is performed. `precomputed` kernels and
+distances are unsupported. Binary `class_weight` dictionaries use encoded classes
+`0` and `1` (JSON keys are normalized); the second label in sorted string order is
+positive. SVC always uses `probability=True` for the binary probability contract.
+This adds calibration training cost; the parameter is deprecated in the pinned
+scikit-learn 1.9.1 and is retained without a dependency upgrade in this change.
+
+Application early stopping is available only for the four boosting families.
+HistGradientBoosting receives the transformed internal partition via `X_val` and
+`y_val`, respecting groups/time and fitting transformers only on inner training.
+Its native automatic split is disabled. MLP uses `early_stopping=False`; its normal
+convergence criteria remain configurable. CPU/thread limits apply by capability.
+Fold metadata reports forest tree counts or native iteration counts when available,
+and null (shown as `—`) otherwise. A best iteration is reported only when supplied
+by the native estimator.
 
 ## Architecture and operations
 

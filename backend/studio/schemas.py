@@ -68,7 +68,19 @@ class Step(Contract):
 class PipelineInput(Contract):
     name: str = Field(default='Untitled experiment', min_length=1, max_length=200)
     description: str = ''
-    modelAlgorithm: Literal['XGBoost', 'LightGBM', 'CatBoost'] = 'XGBoost'
+    modelAlgorithm: Literal[
+        'XGBoost',
+        'LightGBM',
+        'CatBoost',
+        'LinearRegression',
+        'LogisticRegression',
+        'KNN',
+        'SVM',
+        'RandomForest',
+        'DecisionTree',
+        'HistGradientBoosting',
+        'MLP',
+    ] = 'XGBoost'
     steps: list[Step] = Field(default_factory=list)
     features: list[str] = Field(default_factory=list)
     hyperparameters: dict[str, Any] = Field(default_factory=dict)

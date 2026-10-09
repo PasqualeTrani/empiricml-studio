@@ -4,7 +4,12 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from studio.artifacts import remove_artifacts
-from studio.catalog import build_transformer, model_catalog, transformer_catalog
+from studio.catalog import (
+    build_transformer,
+    model_catalog,
+    model_metadata,
+    transformer_catalog,
+)
 from studio.comparison import compare
 from studio.datasets import upload_dataset
 from studio.db import DATA_DIR, Record, insert, session, update
@@ -43,6 +48,7 @@ def catalogs(problem: str = 'regression'):
     return {
         'transformers': transformer_catalog(),
         'models': model_catalog(problem),
+        'modelMetadata': model_metadata(problem),
         'metrics': METRIC_CATALOG,
         'validationMethods': VALIDATION_CATALOG,
     }

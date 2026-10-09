@@ -168,6 +168,44 @@ test('empty workspace through upload, generated feature, real training and reloa
   await expect(
     page.getByRole('table', { name: 'Confronto delle metriche' }),
   ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
+    .click();
+  await page
+    .getByRole('combobox', { name: 'Modello', exact: true })
+    .selectOption('LinearRegression');
+  for (const name of ['1. SimpleImputer', '2. StandardScaler']) {
+    await page
+      .getByLabel('Aggiungi trasformatore', { exact: true })
+      .selectOption(name.split('. ')[1]);
+    const step = page.getByRole('group', { name, exact: true });
+    await step.getByRole('button', { name: /Seleziona feature/ }).click();
+    await step.getByRole('checkbox', { name: 'x', exact: true }).check();
+    await page.keyboard.press('Escape');
+    await expect(
+      step.getByText('Schema di output e colonne generate', { exact: true }),
+    ).toBeVisible({ timeout: 30000 });
+  }
+  const manualFeatures = page.getByRole('group', {
+    name: 'Feature del modello',
+    exact: true,
+  });
+  await manualFeatures
+    .getByRole('button', { name: /Seleziona feature/ })
+    .click();
+  await manualFeatures
+    .getByRole('checkbox', { name: 'x', exact: true })
+    .check();
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('textbox', { name: 'Nome esperimento', exact: true })
+    .fill('Manual linear model');
+  await page.getByRole('button', { name: 'Avvia esperimento' }).click();
+  await expect(
+    page.getByRole('row', {
+      name: 'Dettagli esperimento Manual linear model',
+    }),
+  ).toBeVisible({ timeout: 60000 });
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => {
       document.documentElement.classList.toggle('dark', value === 'dark');
@@ -210,6 +248,23 @@ test('empty workspace through upload, generated feature, real training and reloa
           () => document.documentElement.scrollWidth <= window.innerWidth,
         ),
       ).toBe(true);
+      const pipeline = page.getByRole('group', {
+        name: 'Pipeline',
+        exact: true,
+      });
+      await expect(pipeline).toHaveCount(1);
+      expect(
+        await page
+          .locator('.editor-panel')
+          .evaluate((panel) => panel.scrollWidth <= panel.clientWidth),
+      ).toBe(true);
+      const transformers = await pipeline
+        .getByLabel('Aggiungi trasformatore')
+        .boundingBox();
+      const model = await pipeline
+        .getByRole('combobox', { name: 'Modello', exact: true })
+        .boundingBox();
+      expect(transformers!.y).toBeLessThan(model!.y);
       await page.screenshot({
         path: testInfo.outputPath(`editor-${theme}-${width}.png`),
         fullPage: true,
@@ -224,5 +279,8 @@ test('empty workspace through upload, generated feature, real training and reloa
   await page.getByText('Real regression', { exact: true }).click();
   await expect(
     page.getByRole('cell', { name: 'Generated feature model' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Manual linear model' }),
   ).toBeVisible();
 });

@@ -13,19 +13,30 @@ export function ModelParameters({
 }) {
   const [search, setSearch] = useState('');
   const parameters = catalog?.models[config.modelAlgorithm] || [];
-  const render = (p: (typeof parameters)[number]) => (
-    <ParameterEditor
-      key={p.name}
-      parameter={p}
-      value={config.hyperparameters[p.name]}
-      onChange={(value) => {
-        const hyperparameters = { ...config.hyperparameters };
-        if (value === undefined) delete hyperparameters[p.name];
-        else hyperparameters[p.name] = value;
-        change({ hyperparameters });
-      }}
-    />
-  );
+  const render = (p: (typeof parameters)[number]) =>
+    p.editable === false ? (
+      <label key={p.name}>
+        {p.name}
+        <input
+          aria-label={p.name}
+          disabled
+          value={p.reason || 'Controlled by the application'}
+        />
+        <small>{p.reason}</small>
+      </label>
+    ) : (
+      <ParameterEditor
+        key={p.name}
+        parameter={p}
+        value={config.hyperparameters[p.name]}
+        onChange={(value) => {
+          const hyperparameters = { ...config.hyperparameters };
+          if (value === undefined) delete hyperparameters[p.name];
+          else hyperparameters[p.name] = value;
+          change({ hyperparameters });
+        }}
+      />
+    );
   return (
     <fieldset>
       <legend>Parametri del modello</legend>
@@ -45,11 +56,13 @@ export function ModelParameters({
 }
 
 export function EarlyStoppingSettings({
+  enabled,
   config,
   change,
 }: {
   config: Configuration;
   change: (values: Partial<Configuration>) => void;
+  enabled: boolean;
 }) {
   return (
     <>
@@ -64,16 +77,18 @@ export function EarlyStoppingSettings({
           change({ classificationThreshold })
         }
       />
-      <label>
-        <input
-          type="checkbox"
-          checked={config.earlyStopping}
-          onChange={(e) => change({ earlyStopping: e.target.checked })}
-        />
-        Early stopping (partizione interna al training; fold esterno riservato
-        alla valutazione)
-      </label>
-      {config.earlyStopping && (
+      {enabled && (
+        <label>
+          <input
+            type="checkbox"
+            checked={config.earlyStopping}
+            onChange={(e) => change({ earlyStopping: e.target.checked })}
+          />
+          Early stopping (partizione interna al training; fold esterno riservato
+          alla valutazione)
+        </label>
+      )}
+      {enabled && config.earlyStopping && (
         <>
           <NumberField
             id="validation-fraction"

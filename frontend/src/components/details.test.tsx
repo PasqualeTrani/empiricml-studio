@@ -51,3 +51,40 @@ it('traps keyboard focus, closes on Escape and restores the opener', async () =>
   expect(document.activeElement).toBe(opener);
   expect(document.body.style.overflow).toBe('');
 });
+
+it('shows dashes when fitted and best iterations are not applicable', () => {
+  render(
+    <ModelDetailModal
+      laboratory={null}
+      onClose={vi.fn()}
+      experiment={
+        {
+          id: 'linear',
+          labId: 'lab',
+          nativeExperimentId: 1,
+          description: '',
+          error: null,
+          createdAt: '2026-10-08T00:00:00Z',
+          name: 'Linear model',
+          modelAlgorithm: 'LinearRegression',
+          status: 'completed',
+          configuration: emptyConfiguration(),
+          result: {
+            details: { columns: [], rows: [] },
+            versions: {},
+            classes: null,
+            folds: [
+              {
+                fold: 1,
+                fittedIterations: null,
+                bestIteration: null,
+                effectiveParameters: {},
+              },
+            ],
+          },
+        } as Experiment
+      }
+    />,
+  );
+  expect(screen.getAllByRole('cell', { name: '—' })).toHaveLength(2);
+});

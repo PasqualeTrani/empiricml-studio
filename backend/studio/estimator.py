@@ -62,4 +62,9 @@ class PipelineEstimator(BaseEstimator):
             verify_rows(frame, transformed, self.lab['targetVariable'])
             frame = transformed
         check_model_features(frame, self.config, self.lab, len(self.folds))
-        return predict(self.model, frame, self.config, self.lab)
+        try:
+            return predict(self.model, frame, self.config, self.lab)
+        except Exception as error:
+            raise ValueError(
+                f'Fold {len(self.folds)}, model {self.config["modelAlgorithm"]}: {error}'
+            ) from error

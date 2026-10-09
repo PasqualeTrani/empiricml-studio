@@ -5,6 +5,7 @@ import { Experiment, Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
 import { FeaturePicker } from './FeaturePicker';
 import { PipelineSteps } from './PipelineSteps';
+import { ModelChoice } from './ModelChoice';
 import { ModelParameters, EarlyStoppingSettings } from './ModelSettings';
 export { emptyConfiguration } from '../hooks/usePipelineEditor';
 
@@ -109,6 +110,23 @@ export function CreateExperimentModal({
             onChange={(e) => change({ description: e.target.value })}
           />
         </label>
+        <ModelChoice
+          catalog={catalog}
+          config={config}
+          change={change}
+          dismissed={editor.dismissedSuggestions.includes(
+            config.modelAlgorithm,
+          )}
+          onDismiss={editor.dismissSuggestion}
+        />
+        <ModelParameters catalog={catalog} config={config} change={change} />
+        <EarlyStoppingSettings
+          config={config}
+          change={change}
+          enabled={
+            !!catalog?.modelMetadata?.[config.modelAlgorithm]?.earlyStopping
+          }
+        />
         <PipelineSteps
           catalog={catalog}
           steps={config.steps}
@@ -135,25 +153,6 @@ export function CreateExperimentModal({
             conservate.
           </p>
         )}
-        <label>
-          Modello
-          <select
-            value={config.modelAlgorithm}
-            onChange={(e) =>
-              change({ modelAlgorithm: e.target.value, hyperparameters: {} })
-            }
-          >
-            {['XGBoost', 'LightGBM', 'CatBoost'].map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
-        </label>
-        <p>
-          I campi vuoti usano i valori predefiniti nativi. In LightGBM,
-          subsample_freq=0 disattiva il campionamento delle righe.
-        </p>
-        <ModelParameters catalog={catalog} config={config} change={change} />
-        <EarlyStoppingSettings config={config} change={change} />
         <footer className="modal-actions">
           <button type="button" onClick={onClose}>
             Annulla

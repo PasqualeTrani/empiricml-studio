@@ -168,6 +168,44 @@ test('empty workspace through upload, generated feature, real training and reloa
   await expect(
     page.getByRole('table', { name: 'Confronto delle metriche' }),
   ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
+    .click();
+  await page
+    .getByRole('combobox', { name: 'Modello', exact: true })
+    .selectOption('LinearRegression');
+  await page
+    .getByRole('button', { name: 'Inserisci passaggi suggeriti' })
+    .click();
+  for (const name of ['1. SimpleImputer', '2. StandardScaler']) {
+    const step = page.getByRole('group', { name, exact: true });
+    await step.getByRole('button', { name: /Seleziona feature/ }).click();
+    await step.getByRole('checkbox', { name: 'x', exact: true }).check();
+    await page.keyboard.press('Escape');
+    await expect(
+      step.getByText('Schema di output e colonne generate', { exact: true }),
+    ).toBeVisible({ timeout: 30000 });
+  }
+  const suggestedFeatures = page.getByRole('group', {
+    name: 'Feature del modello',
+    exact: true,
+  });
+  await suggestedFeatures
+    .getByRole('button', { name: /Seleziona feature/ })
+    .click();
+  await suggestedFeatures
+    .getByRole('checkbox', { name: 'x', exact: true })
+    .check();
+  await page.keyboard.press('Escape');
+  await page
+    .getByRole('textbox', { name: 'Nome esperimento', exact: true })
+    .fill('Suggested linear model');
+  await page.getByRole('button', { name: 'Avvia esperimento' }).click();
+  await expect(
+    page.getByRole('row', {
+      name: 'Dettagli esperimento Suggested linear model',
+    }),
+  ).toBeVisible({ timeout: 60000 });
   for (const theme of ['light', 'dark']) {
     await page.evaluate((value) => {
       document.documentElement.classList.toggle('dark', value === 'dark');
@@ -224,5 +262,8 @@ test('empty workspace through upload, generated feature, real training and reloa
   await page.getByText('Real regression', { exact: true }).click();
   await expect(
     page.getByRole('cell', { name: 'Generated feature model' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('cell', { name: 'Suggested linear model' }),
   ).toBeVisible();
 });

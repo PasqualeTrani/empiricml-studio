@@ -40,24 +40,19 @@ class ModelSpec:
     regression: type | None
     binary: type | None
     early_stopping: bool = False
-    preparation: str = ''
 
 
 MODELS = {
-    'LinearRegression': ModelSpec(LinearRegression, None, preparation='scale'),
-    'LogisticRegression': ModelSpec(None, LogisticRegression, preparation='scale'),
-    'KNN': ModelSpec(KNeighborsRegressor, KNeighborsClassifier, preparation='scale'),
-    'SVM': ModelSpec(SVR, SVC, preparation='scale'),
-    'RandomForest': ModelSpec(
-        RandomForestRegressor, RandomForestClassifier, preparation='impute'
-    ),
-    'DecisionTree': ModelSpec(
-        DecisionTreeRegressor, DecisionTreeClassifier, preparation='impute'
-    ),
+    'LinearRegression': ModelSpec(LinearRegression, None),
+    'LogisticRegression': ModelSpec(None, LogisticRegression),
+    'KNN': ModelSpec(KNeighborsRegressor, KNeighborsClassifier),
+    'SVM': ModelSpec(SVR, SVC),
+    'RandomForest': ModelSpec(RandomForestRegressor, RandomForestClassifier),
+    'DecisionTree': ModelSpec(DecisionTreeRegressor, DecisionTreeClassifier),
     'HistGradientBoosting': ModelSpec(
         HistGradientBoostingRegressor, HistGradientBoostingClassifier, True
     ),
-    'MLP': ModelSpec(MLPRegressor, MLPClassifier, preparation='scale'),
+    'MLP': ModelSpec(MLPRegressor, MLPClassifier),
     'XGBoost': ModelSpec(XGBRegressor, XGBClassifier, True),
     'LightGBM': ModelSpec(LGBMRegressor, LGBMClassifier, True),
     'CatBoost': ModelSpec(CatBoostRegressor, CatBoostClassifier, True),
@@ -214,31 +209,9 @@ def core_parameters(algorithm, problem):
     return core
 
 
-def suggested_steps(preparation):
-    steps = []
-    if preparation:
-        steps.append(
-            {
-                'transformer': 'SimpleImputer',
-                'parameters': {'features': [], 'strategy': 'mean'},
-            }
-        )
-    if preparation == 'scale':
-        steps.append(
-            {
-                'transformer': 'StandardScaler',
-                'parameters': {'features': [], 'suffix': ''},
-            }
-        )
-    return steps
-
-
 def model_metadata(problem):
     return {
-        name: {
-            'earlyStopping': spec.early_stopping,
-            'suggestedSteps': suggested_steps(spec.preparation),
-        }
+        name: {'earlyStopping': spec.early_stopping}
         for name, spec in MODELS.items()
         if getattr(spec, problem) is not None
     }

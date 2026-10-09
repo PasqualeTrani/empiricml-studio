@@ -45,7 +45,6 @@ export interface Catalog {
     string,
     {
       earlyStopping: boolean;
-      suggestedSteps: Omit<PipelineStep, 'id'>[];
     }
   >;
   metrics: { name: string; minimize: boolean; problem: string }[];

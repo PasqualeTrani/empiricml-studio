@@ -67,18 +67,16 @@ Each problem offers ten model families: Linear Regression (regression) or Logist
 Regression (binary), KNN, SVM (SVR/SVC), Random Forest, Decision Tree,
 HistGradientBoosting, MLP, XGBoost, LightGBM and CatBoost. The backend catalog
 provides ordered main parameters, constructor-derived searchable advanced parameters,
-locked parameter reasons, early stopping capabilities and optional preparation steps.
+locked parameter reasons and early stopping capabilities.
 Empty fields use native defaults; lists and dictionaries accept JSON.
 
-Linear/Logistic Regression, KNN, SVM and MLP suggest native
-`SimpleImputer(strategy="mean")` followed by `StandardScaler(suffix="")`.
-Random Forest and Decision Tree suggest only the imputer; the four boosting
-families suggest no steps. This follows the baseline preparation sequence, but
-EmpiricML transformers do not promise numerical equivalence with scikit-learn.
-Suggestions are offered only for an empty pipeline. Accepting inserts ordinary,
-editable, removable steps with new IDs and empty feature lists. Declining is
-remembered per model only for the editor session. Model changes preserve existing
-steps, and drafts store only the ordinary pipeline configuration.
+The Pipeline card contains ordered transformers and their preview, followed by the
+model selector, features, parameters and early stopping settings. Transformers,
+including `SimpleImputer` and `StandardScaler`, are added and configured manually.
+Changing models preserves existing steps and never proposes or inserts transformers.
+Saved drafts retain their step IDs, parameters and features, including steps accepted
+from earlier preparation suggestions. EmpiricML transformers do not promise numerical
+equivalence with scikit-learn.
 
 No hidden imputation, encoding or scaling is performed. `precomputed` kernels and
 distances are unsupported. Binary `class_weight` dictionaries use encoded classes

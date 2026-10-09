@@ -51,8 +51,12 @@ def test_model_catalog_matches_installed_baselines(problem):
         'HistGradientBoosting',
     }
     for value in metadata.values():
-        for step in value['suggestedSteps']:
-            assert step['parameters']['features'] == []
+        assert set(value) == {'earlyStopping'}
+    response = client.get(f'/api/v1/catalogs?problem={problem}')
+    assert response.status_code == 200
+    assert response.json()['modelMetadata'] == metadata
+    transformers = {item['name'] for item in response.json()['transformers']}
+    assert {'SimpleImputer', 'StandardScaler'} <= transformers
 
 
 def native_parameters(algorithm):

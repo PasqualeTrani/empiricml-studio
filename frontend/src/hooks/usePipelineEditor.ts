@@ -30,9 +30,6 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [dismissedSuggestions, setDismissedSuggestions] = useState<string[]>(
-    [],
-  );
   const previewState = usePipelinePreview(
     laboratory.id,
     config,
@@ -42,7 +39,6 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
     if (!isOpen) return;
     let disposed = false;
     setConfig(emptyConfiguration());
-    setDismissedSuggestions([]);
     setError('');
     setDataset(null);
     Promise.all([
@@ -85,9 +81,6 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
     change,
     catalog,
     drafts,
-    dismissedSuggestions,
-    dismissSuggestion: () =>
-      setDismissedSuggestions((current) => [...current, config.modelAlgorithm]),
     ...schemaAccessors(
       dataset,
       previewState.preview,

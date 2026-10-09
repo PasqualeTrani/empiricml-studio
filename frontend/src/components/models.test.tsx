@@ -11,14 +11,6 @@ import { ModelParameters } from './ModelSettings';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
 import { Catalog, Configuration, Laboratory } from '../types/empiric';
 
-const imputer = {
-  transformer: 'SimpleImputer',
-  parameters: { features: [], strategy: 'mean' },
-};
-const scaler = {
-  transformer: 'StandardScaler',
-  parameters: { features: [], suffix: '' },
-};
 const catalog: Catalog = {
   models: {
     XGBoost: [],
@@ -27,13 +19,12 @@ const catalog: Catalog = {
     HistGradientBoosting: [],
   },
   modelMetadata: {
-    XGBoost: { earlyStopping: true, suggestedSteps: [] },
+    XGBoost: { earlyStopping: true },
     LinearRegression: {
       earlyStopping: false,
-      suggestedSteps: [imputer, scaler],
     },
-    KNN: { earlyStopping: false, suggestedSteps: [imputer, scaler] },
-    HistGradientBoosting: { earlyStopping: true, suggestedSteps: [] },
+    KNN: { earlyStopping: false },
+    HistGradientBoosting: { earlyStopping: true },
   },
   transformers: ['SimpleImputer', 'StandardScaler'].map((name) => ({
     name,
@@ -60,8 +51,9 @@ const laboratory = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function editor() {
-  const drafts: { id: string; configuration: Configuration }[] = [];
+async function editor(
+  drafts: { id: string; configuration: Configuration }[] = [],
+) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string, options: RequestInit) => {
@@ -72,7 +64,7 @@ async function editor() {
       if (path.endsWith('/pipelines')) {
         if (options.method === 'POST') {
           data = {
-            id: 'draft',
+            id: `draft-${drafts.length + 1}`,
             configuration: JSON.parse(String(options.body)),
           };
           drafts.push(data as (typeof drafts)[number]);
@@ -90,81 +82,161 @@ async function editor() {
   const view = render(<CreateExperimentModal {...props} />);
   await screen.findByRole('option', { name: 'LinearRegression' });
   const select = (model: string) =>
-    fireEvent.change(screen.getByLabelText('Modello'), {
+    fireEvent.change(screen.getByRole('combobox', { name: 'Modello' }), {
       target: { value: model },
     });
   return { ...view, select, drafts, props };
 }
 
-it('inserts ordered steps with empty features, preserves model changes and reloads drafts', async () => {
-  const view = await editor();
-  view.select('LinearRegression');
-  expect(
-    screen.queryByRole('option', { name: 'LogisticRegression' }),
-  ).toBeNull();
-  expect(screen.queryByLabelText(/Early stopping \(/)).toBeNull();
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Inserisci passaggi suggeriti' }),
-  );
-  expect(screen.getByRole('group', { name: '1. SimpleImputer' })).toBeTruthy();
-  expect(screen.getByRole('group', { name: '2. StandardScaler' })).toBeTruthy();
-  expect(
-    screen.queryByRole('button', { name: 'Inserisci passaggi suggeriti' }),
-  ).toBeNull();
-  view.select('KNN');
+function addTransformer(name: string) {
+  fireEvent.change(screen.getByLabelText('Aggiungi trasformatore'), {
+    target: { value: name },
+  });
+}
+
+async function saveDraft() {
   fireEvent.click(screen.getByRole('button', { name: 'Salva bozza' }));
   await screen.findByText('Bozza salvata.');
-  const config = view.drafts[0].configuration;
-  expect(config.features).toEqual([]);
+}
+
+it('groups transformers, preview and model in one Pipeline card in execution order', async () => {
+  await editor();
+  expect(screen.getAllByRole('group', { name: 'Pipeline' })).toHaveLength(1);
+  const card = screen.getByRole('group', { name: 'Pipeline' });
+  const transformers = within(card).getByLabelText('Aggiungi trasformatore');
+  const model = within(card).getByRole('combobox', {
+    name: 'Modello',
+  });
+  const status = within(card).getByRole('status');
+  const features = within(card).getByRole('group', {
+    name: 'Feature del modello',
+  });
+  const parameters = within(card).getByRole('group', {
+    name: 'Parametri del modello',
+  });
+  const earlyStopping = within(card).getByLabelText(/Early stopping \(/);
+  const ordered = [
+    transformers,
+    status,
+    model,
+    features,
+    parameters,
+    earlyStopping,
+  ];
+  ordered.slice(1).forEach((element, index) => {
+    expect(
+      ordered[index].compareDocumentPosition(element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+  for (const label of ['Bozze salvate', 'Nome esperimento', 'Descrizione']) {
+    expect(card.contains(screen.getByLabelText(label))).toBe(false);
+  }
   expect(
-    config.steps.map((step) => ({
-      transformer: step.transformer,
-      parameters: step.parameters,
-    })),
-  ).toEqual([imputer, scaler]);
-  expect(new Set(config.steps.map((step) => step.id)).size).toBe(2);
-  expect(Object.keys(config)).toEqual(Object.keys(emptyConfiguration()));
+    card.contains(screen.getByRole('button', { name: 'Salva bozza' })),
+  ).toBe(false);
+});
+
+it('changes models without proposals or automatic steps in an empty pipeline', async () => {
+  const view = await editor();
+  for (const model of Object.keys(catalog.models)) {
+    view.select(model);
+    expect(screen.queryByLabelText('Preparazione suggerita')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Inserisci passaggi suggeriti' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Configuro manualmente' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Rimuovi passaggio' }),
+    ).toBeNull();
+  }
+  await saveDraft();
+  expect(view.drafts[0].configuration.steps).toEqual([]);
+});
+
+it('adds manual steps, preserves them across model changes, reorders, reloads and removes them', async () => {
+  const view = await editor();
+  addTransformer('SimpleImputer');
+  addTransformer('StandardScaler');
+  const step = screen.getByRole('group', { name: '1. SimpleImputer' });
+  fireEvent.click(
+    within(step).getByRole('button', { name: /Seleziona feature/ }),
+  );
+  fireEvent.click(within(step).getByRole('checkbox', { name: 'x' }));
+  fireEvent.keyDown(document, { key: 'Escape' });
+  await saveDraft();
+  const original = view.drafts[0].configuration;
+  expect(original.steps.map((item) => item.parameters.features)).toEqual([
+    ['x'],
+    [],
+  ]);
+  expect(new Set(original.steps.map((item) => item.id)).size).toBe(2);
+  view.select('LinearRegression');
+  view.select('KNN');
+  expect(screen.queryByLabelText('Preparazione suggerita')).toBeNull();
+  fireEvent.click(within(step).getByRole('button', { name: 'Sposta giù' }));
+  await saveDraft();
+  await waitFor(() => expect(view.drafts).toHaveLength(2));
+  expect(view.drafts[1].configuration.steps).toEqual(
+    [...original.steps].reverse(),
+  );
   view.rerender(<CreateExperimentModal {...view.props} isOpen={false} />);
   view.rerender(<CreateExperimentModal {...view.props} />);
   await waitFor(() =>
-    expect(screen.getByLabelText('Modello')).toHaveProperty('value', 'XGBoost'),
+    expect(screen.getByRole('combobox', { name: 'Modello' })).toHaveProperty(
+      'value',
+      'XGBoost',
+    ),
   );
   fireEvent.change(screen.getByLabelText('Bozze salvate'), {
-    target: { value: 'draft' },
+    target: { value: 'draft-2' },
   });
-  expect(screen.getByLabelText('Modello')).toHaveProperty('value', 'KNN');
+  expect(screen.getByRole('combobox', { name: 'Modello' })).toHaveProperty(
+    'value',
+    'KNN',
+  );
+  await saveDraft();
+  await waitFor(() => expect(view.drafts).toHaveLength(3));
+  expect(view.drafts[2].configuration).toEqual(view.drafts[1].configuration);
   fireEvent.click(
-    within(screen.getByRole('group', { name: '1. SimpleImputer' })).getByRole(
+    within(screen.getByRole('group', { name: '1. StandardScaler' })).getByRole(
       'button',
       { name: 'Rimuovi passaggio' },
     ),
   );
-  expect(screen.getByRole('group', { name: '1. StandardScaler' })).toBeTruthy();
+  expect(screen.getByRole('group', { name: '1. SimpleImputer' })).toBeTruthy();
+  expect(screen.queryByRole('group', { name: /StandardScaler/ })).toBeNull();
 });
 
-it('remembers refusal per model for the session and shows only a note for existing steps', async () => {
-  const view = await editor();
-  view.select('LinearRegression');
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Configuro manualmente' }),
-  );
-  view.select('KNN');
-  expect(
-    screen.getByRole('button', { name: 'Inserisci passaggi suggeriti' }),
-  ).toBeTruthy();
-  view.select('LinearRegression');
-  expect(
-    screen.queryByRole('button', { name: 'Inserisci passaggi suggeriti' }),
-  ).toBeNull();
-  fireEvent.change(screen.getByLabelText('Aggiungi trasformatore'), {
-    target: { value: 'StandardScaler' },
+it('preserves legacy accepted preparation steps, IDs, parameters and features when loading drafts', async () => {
+  const configuration: Configuration = {
+    ...emptyConfiguration(),
+    name: 'Legacy draft',
+    modelAlgorithm: 'LinearRegression',
+    features: ['x'],
+    steps: [
+      {
+        id: 'legacy-imputer',
+        transformer: 'SimpleImputer',
+        parameters: { features: ['x'], strategy: 'mean' },
+      },
+      {
+        id: 'legacy-scaler',
+        transformer: 'StandardScaler',
+        parameters: { features: ['x'], suffix: '' },
+      },
+    ],
+  };
+  const view = await editor([{ id: 'legacy', configuration }]);
+  fireEvent.change(screen.getByLabelText('Bozze salvate'), {
+    target: { value: 'legacy' },
   });
-  view.select('KNN');
-  expect(screen.getByText(/La pipeline contiene già passaggi/)).toBeTruthy();
-  expect(
-    screen.queryByRole('button', { name: 'Inserisci passaggi suggeriti' }),
-  ).toBeNull();
-  expect(screen.getByRole('group', { name: '1. StandardScaler' })).toBeTruthy();
+  expect(screen.getByRole('group', { name: '1. SimpleImputer' })).toBeTruthy();
+  expect(screen.getByRole('group', { name: '2. StandardScaler' })).toBeTruthy();
+  await saveDraft();
+  expect(view.drafts[1].configuration).toEqual(configuration);
 });
 
 it('disables early stopping when switching to an unsupported model', async () => {

@@ -4,17 +4,11 @@ export function ModelChoice({
   catalog,
   config,
   change,
-  dismissed,
-  onDismiss,
 }: {
   catalog: Catalog | null;
   config: Configuration;
   change: (values: Partial<Configuration>) => void;
-  dismissed: boolean;
-  onDismiss: () => void;
 }) {
-  const suggestions =
-    catalog?.modelMetadata?.[config.modelAlgorithm]?.suggestedSteps || [];
   return (
     <>
       <label>
@@ -58,43 +52,6 @@ export function ModelChoice({
           MLP usa early_stopping=False. Sono configurabili i criteri nativi di
           convergenza, senza validazione interna.
         </p>
-      )}
-      {!!suggestions.length && (
-        <aside aria-label="Preparazione suggerita">
-          <p>
-            Sequenza delle baseline:{' '}
-            {suggestions.map((step) => step.transformer).join(' → ')}. I
-            transformer nativi EmpiricML non garantiscono equivalenza numerica
-            con scikit-learn. Seleziona le feature di ogni passaggio.
-          </p>
-          {config.steps.length > 0 ? (
-            <p>
-              La pipeline contiene già passaggi: puoi configurare manualmente
-              questa sequenza.
-            </p>
-          ) : (
-            !dismissed && (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    change({
-                      steps: suggestions.map((step) => ({
-                        ...structuredClone(step),
-                        id: crypto.randomUUID(),
-                      })),
-                    })
-                  }
-                >
-                  Inserisci passaggi suggeriti
-                </button>
-                <button type="button" onClick={onDismiss}>
-                  Configuro manualmente
-                </button>
-              </>
-            )
-          )}
-        </aside>
       )}
     </>
   );

@@ -10,6 +10,8 @@ Development and user review take place in GitHub Codespaces. Leave the applicati
 
 Start with `docker compose up`; no local Node/Python installation, environment file, or manual database initialization is required. Keep forwarded ports private. `docker compose down` preserves user data.
 
+Before creating any plan, check the [EmpiricML repository](https://github.com/PasqualeTrani/EmpiricML) - used by the backend. Say to the user you're checking the official repo.
+
 # Technical Decisions and Rationale
 
 Frontend sources/assets are in `frontend/src/`, with frontend configs and browser tests in `frontend/`. Build output is `frontend/dist/`. Keep one root npm manifest/lockfile and existing npm/Make entry points.
@@ -38,7 +40,7 @@ Display metadata timestamps as `YYYY-MM-DD HH:mm` in UTC with an explicit UTC la
 
 Progressive preview returns completed schemas and `blockedStep` for an incomplete or failing step. Reuse only schemas from the unchanged pipeline prefix; ignore obsolete responses. Preview requests depend on steps and training partition settings, not model parameters or experiment metadata. Feature selectors preserve exact names, ordered selections and invalid choices for correction.
 
-The backend catalog exposes all ten EmpiricML baseline families per problem, native constructor parameters, locked controls and preparation suggestions. Linear/Logistic Regression, KNN, SVM and MLP suggest native mean imputation then scaling; forests/trees suggest imputation only. Suggestions insert ordinary steps with empty features only on acceptance into an empty pipeline. Refusal is editor-session state; drafts store ordinary steps. Native EmpiricML preprocessing need not numerically match scikit-learn baselines.
+The backend catalog exposes all ten EmpiricML baseline families per problem, native constructor parameters, locked controls and early stopping metadata. Transformers are configured manually; changing models preserves steps without proposing or inserting any. One Pipeline card orders transformers and preview before model selection, features, parameters and early stopping. Existing drafts retain ordinary steps, including those accepted from former suggestions. Native EmpiricML preprocessing need not numerically match scikit-learn baselines.
 
 SVC requires probability=True (extra calibration cost, deprecated in pinned scikit-learn 1.9.1). Binary class_weight dictionaries refer to encoded 0/1 labels. Precomputed kernels/distances are unsupported. Only the four boosting families support application early stopping; HistGradientBoosting uses external X_val/y_val after the inner split, never a native random split. MLP validation stopping is disabled; convergence settings remain configurable. Fitted iteration metadata is nullable; never synthesize a best iteration.
 

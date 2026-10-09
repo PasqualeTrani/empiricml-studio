@@ -110,49 +110,54 @@ export function CreateExperimentModal({
             onChange={(e) => change({ description: e.target.value })}
           />
         </label>
-        <ModelChoice
-          catalog={catalog}
-          config={config}
-          change={change}
-          dismissed={editor.dismissedSuggestions.includes(
-            config.modelAlgorithm,
-          )}
-          onDismiss={editor.dismissSuggestion}
-        />
-        <ModelParameters catalog={catalog} config={config} change={change} />
-        <EarlyStoppingSettings
-          config={config}
-          change={change}
-          enabled={
-            !!catalog?.modelMetadata?.[config.modelAlgorithm]?.earlyStopping
-          }
-        />
-        <PipelineSteps
-          catalog={catalog}
-          steps={config.steps}
-          available={available}
-          generated={editor.generated}
-          schemaStatus={editor.schemaStatus}
-          target={laboratory.targetVariable}
-          preview={preview}
-          onChange={(steps) => change({ steps })}
-        />
-        <p role="status">{previewStatus}</p>
-        <FeaturePicker
-          label="Feature del modello"
-          values={config.features}
-          available={available(config.steps.length)}
-          generated={editor.generated(config.steps.length)}
-          status={editor.schemaStatus(config.steps.length)}
-          onChange={(features) => change({ features })}
-        />
-        {!!preview?.invalidFeatures.length && (
-          <p role="alert">
-            Feature del modello non disponibili:{' '}
-            {preview.invalidFeatures.join(', ')}. Le selezioni sono state
-            conservate.
-          </p>
-        )}
+        <fieldset className="pipeline-card">
+          <legend>Pipeline</legend>
+          <PipelineSteps
+            catalog={catalog}
+            steps={config.steps}
+            available={available}
+            generated={editor.generated}
+            schemaStatus={editor.schemaStatus}
+            target={laboratory.targetVariable}
+            preview={preview}
+            onChange={(steps) => change({ steps })}
+          />
+          <p role="status">{previewStatus}</p>
+          <section
+            className="pipeline-model"
+            aria-labelledby="pipeline-model-heading"
+          >
+            <h3 id="pipeline-model-heading">Modello</h3>
+            <ModelChoice catalog={catalog} config={config} change={change} />
+            <FeaturePicker
+              label="Feature del modello"
+              values={config.features}
+              available={available(config.steps.length)}
+              generated={editor.generated(config.steps.length)}
+              status={editor.schemaStatus(config.steps.length)}
+              onChange={(features) => change({ features })}
+            />
+            {!!preview?.invalidFeatures.length && (
+              <p role="alert">
+                Feature del modello non disponibili:{' '}
+                {preview.invalidFeatures.join(', ')}. Le selezioni sono state
+                conservate.
+              </p>
+            )}
+            <ModelParameters
+              catalog={catalog}
+              config={config}
+              change={change}
+            />
+            <EarlyStoppingSettings
+              config={config}
+              change={change}
+              enabled={
+                !!catalog?.modelMetadata?.[config.modelAlgorithm]?.earlyStopping
+              }
+            />
+          </section>
+        </fieldset>
         <footer className="modal-actions">
           <button type="button" onClick={onClose}>
             Annulla

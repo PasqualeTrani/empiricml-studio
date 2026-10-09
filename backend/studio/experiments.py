@@ -5,7 +5,7 @@ import importlib.metadata
 from empml.pipeline import Pipeline
 from studio.estimator import PipelineEstimator
 from studio.native_lab import checkpoint_values, create_lab, restore_lab
-from studio.serialization import dataframe_table
+from studio.serialization import dataframe_table, json_safe
 from studio.training import encode_target, read_dataset, splits
 
 
@@ -42,6 +42,6 @@ def train(dataset, lab, config, job_id):
                 'polars',
             ]
         },
-        'classes': classes,
+        'classes': json_safe(classes),
     }
     return result, identifier, checkpoint_values(native)

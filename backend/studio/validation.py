@@ -62,7 +62,7 @@ def validate_splits(frame, lab, result):
         if not len(train) or not len(valid) or set(train) & set(valid):
             raise ValueError(f'Fold {fold}: empty or overlapping partitions')
         if lab['validationMethod'] == 'TimeSeriesSplit':
-            dates = frame[lab['dateColumn']]
+            dates = temporal_values(frame, lab)
             if dates[train.tolist()].max() >= dates[valid.tolist()].min():
                 raise ValueError(f'Fold {fold}: time validation must follow training')
         validate_binary_partitions(frame, lab, (train, valid), fold)
@@ -80,12 +80,10 @@ def inner_split(frame, lab, config):
     indices = np.arange(frame.height)
     fraction = config['validationFraction']
     if lab['validationMethod'] == 'TimeSeriesSplit':
-        ordered = frame.sort(lab['dateColumn'])[ROW_ID].to_list()
-        count = max(1, int(len(ordered) * fraction))
-        boundary = frame.filter(pl.col(ROW_ID).is_in(ordered[-count:]))[
-            lab['dateColumn']
-        ].min()
-        before = frame[lab['dateColumn']] < boundary
+        dates = temporal_values(frame, lab)
+        count = max(1, int(frame.height * fraction))
+        boundary = dates.sort()[-count]
+        before = dates < boundary
         train, valid = indices[before.to_numpy()], indices[(~before).to_numpy()]
     elif lab['validationMethod'] in {'GroupKFold', 'LeaveOneGroupOut'}:
         splitter = GroupShuffleSplit(
@@ -109,6 +107,15 @@ def inner_split(frame, lab, config):
     if not len(train) or not len(valid):
         raise ValueError('Internal early stopping partition is empty')
     return frame[train.tolist()], frame[valid.tolist()]
+
+
+def temporal_values(frame, lab):
+    dates = frame[lab['dateColumn']]
+    # Match EmpiricML's parsing without changing dataset values or row order.
+    try:
+        return dates.str.to_datetime() if dates.dtype == pl.String else dates
+    except pl.exceptions.PolarsError as error:
+        raise ValueError(f'Invalid validation protocol: {error}') from error
 
 
 def native_splits(generator, frame):

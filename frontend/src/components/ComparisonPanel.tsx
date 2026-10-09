@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { GitCompare } from 'lucide-react';
 import { post } from '../api';
 import { Laboratory } from '../types/empiric';
@@ -15,33 +15,58 @@ interface Comparison {
     }
   >;
 }
-export function ComparisonPanel({ laboratory }: { laboratory: Laboratory }) {
-  const [reference, setReference] = useState('');
-  const [candidate, setCandidate] = useState('');
+function useComparison(
+  laboratoryId: string,
+  reference: string,
+  candidate: string,
+) {
   const [result, setResult] = useState<Comparison | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const completed = laboratory.experiments.filter(
-    (e) => e.status === 'completed',
-  );
-  if (completed.length < 2) return null;
+  const currentRequest = useRef(0);
+  useEffect(() => {
+    setResult(null);
+    setError('');
+    setBusy(false);
+    return () => {
+      currentRequest.current += 1;
+    };
+  }, [reference, candidate, laboratoryId]);
   const compare = async () => {
+    const request = ++currentRequest.current;
     setBusy(true);
     setError('');
     setResult(null);
     try {
-      setResult(
-        await post(`/laboratories/${laboratory.id}/comparisons`, {
+      const comparison = await post<Comparison>(
+        `/laboratories/${laboratoryId}/comparisons`,
+        {
           referenceId: reference,
           candidateId: candidate,
-        }),
+        },
       );
+      if (request === currentRequest.current) setResult(comparison);
     } catch (e) {
-      setError(String(e));
+      if (request === currentRequest.current) setError(String(e));
     } finally {
-      setBusy(false);
+      if (request === currentRequest.current) setBusy(false);
     }
   };
+  return { result, error, busy, compare };
+}
+
+export function ComparisonPanel({ laboratory }: { laboratory: Laboratory }) {
+  const [reference, setReference] = useState('');
+  const [candidate, setCandidate] = useState('');
+  const { result, error, busy, compare } = useComparison(
+    laboratory.id,
+    reference,
+    candidate,
+  );
+  const completed = laboratory.experiments.filter(
+    (e) => e.status === 'completed',
+  );
+  if (completed.length < 2) return null;
   return (
     <section className="results-panel comparison-panel">
       <h2>
@@ -62,7 +87,6 @@ export function ComparisonPanel({ laboratory }: { laboratory: Laboratory }) {
               value={item.value}
               onChange={(e) => {
                 item.set(e.target.value);
-                setResult(null);
               }}
             >
               <option value="">Scegli esperimento</option>

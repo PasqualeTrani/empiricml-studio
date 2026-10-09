@@ -181,3 +181,80 @@ def test_preview_learns_data_dependent_columns_from_training_only(monkeypatch):
     assert 'category_dummy_held out' not in {
         column['name'] for column in result['columns']
     }
+
+
+def time_protocol():
+    return LaboratoryInput(
+        name='Chronological validation',
+        datasetId='dataset',
+        targetVariable='y',
+        problem='regression',
+        validationMethod='TimeSeriesSplit',
+        dateColumn='date',
+        windows=[('2020-01-08', '2020-01-10', '2020-01-10', '2020-01-12')],
+        metrics=['RMSE'],
+    ).model_dump()
+
+
+@pytest.mark.parametrize('dtype', ['string', 'date', 'datetime'])
+def test_chronologically_valid_native_date_columns_are_accepted(dtype):
+    dates = pl.Series('date', ['2020-1-8', '2020-1-9', '2020-1-10', '2020-1-11'])
+    if dtype != 'string':
+        dates = dates.str.to_datetime()
+        if dtype == 'date':
+            dates = dates.cast(pl.Date)
+    frame = pl.DataFrame({'date': dates, 'y': range(4)}).with_row_index(ROW_ID)
+    train, validation = splits(frame, time_protocol())[0]
+    assert train.tolist() == [0, 1]
+    assert validation.tolist() == [2, 3]
+
+
+def test_internal_time_split_never_trains_on_future_string_dates():
+    frame = pl.DataFrame(
+        {
+            'date': [f'2020-1-{day}' for day in range(1, 11)],
+            'y': range(10),
+        }
+    ).with_row_index(ROW_ID)
+    train, validation = inner_split(
+        frame, time_protocol(), PipelineInput().model_dump()
+    )
+    train_dates = train['date'].str.to_datetime()
+    validation_dates = validation['date'].str.to_datetime()
+    assert train_dates.max() < validation_dates.min(), (
+        f'Training {train["date"].to_list()} leaks beyond validation {validation["date"].to_list()}'
+    )
+    assert validation[ROW_ID].to_list() == [8, 9]
+
+
+@pytest.mark.parametrize('dtype', [pl.String, pl.Date, pl.Datetime])
+def test_time_boundary_keeps_equal_timestamps_and_original_rows(dtype):
+    dates = pl.Series('date', ['2020-1-10', '2020-1-8', '2020-1-9', '2020-1-10'])
+    if dtype != pl.String:
+        dates = dates.str.to_datetime().cast(dtype)
+    data = pl.DataFrame({'date': dates, 'y': range(4)}).with_row_index(ROW_ID)
+    original = data.clone()
+    train, valid = inner_split(data, time_protocol(), PipelineInput().model_dump())
+    assert train.equals(original[[1, 2]])
+    assert valid.equals(original[[0, 3]])
+    assert data.equals(original)
+
+
+@pytest.mark.parametrize('operation', ['outer', 'inner'])
+def test_invalid_time_strings_report_validation_error(operation):
+    data = pl.DataFrame({'date': ['2020-1-8', 'invalid'], 'y': [0, 1]}).with_row_index(
+        ROW_ID
+    )
+    with pytest.raises(ValueError, match='Invalid validation protocol'):
+        if operation == 'outer':
+            splits(data, time_protocol())
+        else:
+            inner_split(data, time_protocol(), PipelineInput().model_dump())
+
+
+def test_equal_time_boundary_cannot_leave_empty_training_partition():
+    data = pl.DataFrame({'date': ['2020-1-8'] * 4, 'y': range(4)}).with_row_index(
+        ROW_ID
+    )
+    with pytest.raises(ValueError, match='Internal early stopping partition is empty'):
+        inner_split(data, time_protocol(), PipelineInput().model_dump())

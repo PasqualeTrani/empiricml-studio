@@ -14,6 +14,10 @@ Before creating any plan, check the [EmpiricML repository](https://github.com/Pa
 
 # Technical Decisions and Rationale
 
+`studio/api.py` owns HTTP routes and transaction boundaries. Laboratory creation, experiment/preview submission and record deletion live in `laboratories.py`, `jobs.py` and `deletion.py`; they use the caller's session without committing. Experiment submission validates and normalizes constructors before insertion; previews allow incomplete steps.
+
+Unused AI Studio/Gemini environment setup, metadata, dependencies and the researcher avatar are retired. The application requires no AI Studio credentials.
+
 Frontend sources/assets are in `frontend/src/`, with frontend configs and browser tests in `frontend/`. Build output is `frontend/dist/`. Keep one root npm manifest/lockfile and existing npm/Make entry points.
 
 EmpiricML 0.2.2 `Lab.run_experiment` owns evaluation. `Laboratory.results` preserves the ordered schema and rows of `lab.results`; experiment details come from `lab.results_details`. Never recompute native aggregates in the API or UI. Encode nonfinite values as null and timestamps as UTC.
@@ -44,13 +48,19 @@ The backend catalog exposes all ten EmpiricML baseline families per problem, nat
 
 SVC requires probability=True (extra calibration cost, deprecated in pinned scikit-learn 1.9.1). Binary class_weight dictionaries refer to encoded 0/1 labels. Precomputed kernels/distances are unsupported. Only the four boosting families support application early stopping; HistGradientBoosting uses external X_val/y_val after the inner split, never a native random split. MLP validation stopping is disabled; convergence settings remain configurable. Fitted iteration metadata is nullable; never synthesize a best iteration.
 
+Temporal comparisons must use Polars `str.to_datetime()` for string dates, matching pinned EmpiricML. Preserve original rows/values and keep equal timestamps together in early stopping. Historical time-based results require rerunning, not rewriting.
+
+Serialize experiment class metadata through `json_safe` before publishing jobs and checkpoints; binary labels can be native dates or datetimes.
+
+Workspace refreshes accept completions newer than the last applied completion, allowing progress while another poll is pending. Comparison requests belong to their selections and laboratory; invalidate on changes and cleanup, and guard results, errors and busy state together.
+
 # Errors to Avoid
 
-Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated data roots before creating containers.
+Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated build/data roots before creating containers; grant read and directory traversal access to generated assets mounted into Nginx.
 
-If Docker builds cannot write to the home Buildx directory, set `BUILDX_CONFIG=/tmp/empiricml-buildx` for the build command.
+Use `PRE_COMMIT_HOME=/tmp/empiricml-pre-commit` for a writable host hook cache and `BUILDX_CONFIG=/tmp/empiricml-buildx` for Buildx client state. Neither resolves full workspace/Docker image storage; use `/tmp` for isolated validation and never prune unrelated images or user volumes.
 
-Qlty can run with a writable cache in an isolated container when home logs are read-only; pass new/moved file paths explicitly and retain the SARIF gate.
+Qlty 0.651.0 stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
 
 Providing only localhost does not make the application available for user review; verify and provide the forwarded HTTPS URL.
 
@@ -61,3 +71,5 @@ Do not assume the prototype's transformer names match EmpiricML. Derive the cata
 Do not overwrite Git LFS hooks, exclude source data from quality checks, or assume Qlty --all includes untracked files. Use explicit file paths for new files. Git metadata and home caches may be read-only in managed sessions; report blocked checks accurately.
 
 Do not restore direct esbuild: it conflicts with Vite's peer range. npm ci works without legacy peer resolution. Verify version bumps in isolated fixtures.
+
+For tag-free version bumps, use Commitizen with a temporary config that disables automatic/incremental changelog updates. Generate the new changelog section from the previous release commit and preserve existing entries; a missing version tag makes the default bump prompt and incremental changelog fail.

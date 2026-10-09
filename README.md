@@ -102,6 +102,12 @@ TypeScript, Vitest and Playwright configuration and browser tests live in
 and tests live in `backend/`. The single npm manifest and lockfile, Makefile,
 Compose, shared scripts and quality/release configuration remain at the root.
 
+Backend workflow ownership is split between `studio/laboratories.py` (laboratory
+validation and creation), `studio/jobs.py` (experiment and preview submission),
+and `studio/deletion.py` (deletion guards, checkpoints and artifact cleanup).
+`studio/api.py` owns routes and transactions; workflows receive its existing
+database session and never commit independently.
+
 Each laboratory uses EmpiricML 0.2.2 `Lab.run_experiment` with a native `Pipeline`.
 `Laboratory.results` serializes `lab.results` as ordered columns (name and type)
 and rows; `Experiment.result.details` serializes the corresponding rows of
@@ -113,6 +119,12 @@ Queue entries and failures are shown separately from result rows.
 
 The model adapter recreates models and native transformers on every `fit`.
 Early stopping splits the outer training partition before fitting transformations.
+Time validation and internal early stopping compare parsed timestamps, including
+non-padded string dates, while preserving dataset values and row order. Equal
+timestamps stay together in the internal split. Previously affected time-based
+experiments must be rerun; historical results and checkpoints are not rewritten.
+Binary class metadata preserves label order and serializes dates as ISO strings
+and datetimes as UTC ISO strings.
 Native evaluation retains its definition of training score, including all rows
 of the outer training partition. Predictions remain probabilities for binary
 models; metric adapters route class metrics using each experiment's threshold.
@@ -202,6 +214,76 @@ formats single quotes to match the official Python quote fixer.
 Hook installation uses pre-commit migration mode. Existing Git LFS hooks are
 preserved; pre-push becomes `pre-push.legacy`. Keep Git LFS installed and do not
 use `pre-commit install --overwrite`.
+
+### Restricted or full Codespaces storage
+
+Check `df -h . /tmp` and `docker system df` before validation. The workspace
+and Docker image storage can be full even when `/tmp` has space. Relocating
+tool caches does not free Docker image storage. Do not prune unrelated images
+or remove the persistent `workspace` volume to make checks pass.
+
+For a writable host pre-commit cache and Buildx client state, use:
+
+```sh
+export PRE_COMMIT_HOME=/tmp/empiricml-pre-commit
+export BUILDX_CONFIG=/tmp/empiricml-buildx
+mkdir -p "$PRE_COMMIT_HOME" "$BUILDX_CONFIG"
+```
+
+`BUILDX_CONFIG` relocates client state only; builds still need free Docker storage.
+Qlty 0.651.0 stores logs, caches and temporary files beneath its user home.
+`PRE_COMMIT_HOME` does not fix Qlty's read-only home or a dangling cache symlink.
+
+The following disposable container runs the unchanged toolchain tests using the
+installed Qlty 0.651.0, pre-commit 4.6.2 and Commitizen 4.19.2. It uses the
+Codespaces pipx and Python installation paths; adjust these mounts if your
+installation differs. The repository and installed tools are read-only, while
+the container's home and temporary directories are backed by writable `/tmp`.
+The first run needs network access to populate the pinned plugin and hook caches.
+Keep hook caches separate when changing the Python interpreter used to create them.
+
+```sh
+tool_storage=/tmp/empiricml-toolchain
+mkdir -p "$tool_storage/root" "$tool_storage/tmp"
+docker run --rm --read-only \
+  -v "$PWD:/app:ro" -w /app \
+  -v "$tool_storage/root:/root" \
+  -v "$tool_storage/tmp:/tmp" \
+  -v /usr/local/python:/usr/local/python:ro \
+  -v "$HOME/.local/share/pipx:$HOME/.local/share/pipx:ro" \
+  -v "$HOME/.local/bin:/host-bin:ro" \
+  -v "$HOME/.qlty/bin:$HOME/.qlty/bin:ro" \
+  -e PRE_COMMIT_HOME=/root/.cache/pre-commit-host-python \
+  -e PATH=/host-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+  mcr.microsoft.com/playwright:v1.64.0-noble \
+  sh -c 'qlty --version && pre-commit --version && cz version && node --test scripts/toolchain.integration.test.mjs'
+```
+
+If the workspace cannot accept generated files, run `npm ci`, `npm test`,
+`npm run typecheck` and `npm run build` in a source copy under `/tmp`, preserving
+all test files and configuration. For backend validation, an existing image
+with the pinned dependencies can mount current source read-only:
+
+```sh
+docker run --rm --read-only --tmpfs /tmp \
+  -v "$PWD/backend:/app:ro" -w /app \
+  -e DATA_DIR=/tmp/studio-tests -e PYTHONDONTWRITEBYTECODE=1 \
+  empiricml-studio-backend \
+  sh -c 'alembic upgrade head && pytest -q -o cache_dir=/tmp/pytest-cache'
+```
+
+For isolated browser validation, mount the current production build into Nginx
+and use a separate temporary database shared by the API and worker. Run the
+existing Playwright suite with `E2E_BASE_URL` pointing at that Nginx instance and
+`--output /results/run` pointing at a writable results mount. Never run the
+empty-workspace browser fixture against the persistent user database.
+
+Temporary directories can inherit ACLs that prevent Nginx from traversing them.
+Clear inherited default ACLs on isolated build/data roots before creating their
+contents (`setfacl -k <directory>` where available). After building, grant read
+and directory traversal access to the generated assets with
+`chmod -R a+rX <build-directory>` before mounting them into Nginx. Keep database
+and tool-cache directories separate from served assets.
 
 ## Commands and hooks
 

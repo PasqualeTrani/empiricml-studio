@@ -1,4 +1,5 @@
 import io
+from datetime import date, datetime
 
 import numpy as np
 import polars as pl
@@ -386,3 +387,54 @@ def test_actual_partition_counts_and_native_single_split_results(method, count):
     job = result(enqueue(lab, config))
     assert job['status'] == 'completed', job['error']
     assert len(job['result']['details']['rows']) == count
+
+
+@pytest.mark.parametrize(
+    'labels, expected',
+    [
+        ([date(2020, 1, 2), date(2020, 1, 1)], ['2020-01-01', '2020-01-02']),
+        (
+            [datetime(2020, 1, 2), datetime(2020, 1, 1)],
+            ['2020-01-01T00:00:00+00:00', '2020-01-02T00:00:00+00:00'],
+        ),
+        ([2, 1], [1, 2]),
+        (['yes', 'no'], ['no', 'yes']),
+    ],
+)
+def test_accepted_binary_date_labels_complete_and_persist(labels, expected):
+    project = client.post('/api/v1/projects', json={'name': 'Date labels'}).json()
+    buffer = io.BytesIO()
+    pl.DataFrame({'x': range(40), 'y': labels * 20}).write_parquet(buffer)
+    uploaded = client.post(
+        '/api/v1/datasets', files={'file': ('labels.parquet', buffer.getvalue())}
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    response = client.post(
+        f'/api/v1/projects/{project["id"]}/laboratories',
+        json={
+            'name': 'Date classes',
+            'datasetId': uploaded.json()['id'],
+            'targetVariable': 'y',
+            'problem': 'binary',
+            'validationMethod': 'StratifiedKFold',
+            'cvFolds': 2,
+            'metrics': ['Accuracy'],
+        },
+    )
+    assert response.status_code == 201, response.text
+    config = PipelineInput(
+        modelAlgorithm='DecisionTree', features=['x'], hyperparameters={'max_depth': 2}
+    ).model_dump()
+    job = result(enqueue(response.json(), config))
+    assert job['status'] == 'completed', job['error']
+    assert job['result']['classes'] == expected
+    # A second run restores the committed native checkpoint.
+    second = result(enqueue(response.json(), config))
+    assert second['status'] == 'completed', second['error']
+    assert second['result']['classes'] == expected
+    saved = TestClient(app).get(f'/api/v1/laboratories/{response.json()["id"]}').json()
+    assert len(saved['results']['rows']) == 2
+    assert [experiment['result']['classes'] for experiment in saved['experiments']] == [
+        expected,
+        expected,
+    ]

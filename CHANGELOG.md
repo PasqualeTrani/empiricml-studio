@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.1 (2026-10-09)
+
+### Fix
+
+- handle temporal validation and stale workspace responses
+
 ## v0.4.0 (2026-10-09)
 
 ### Feat

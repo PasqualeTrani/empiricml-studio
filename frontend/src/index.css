@@ -17,9 +17,7 @@
   --accent-subtle: #ecfdf5;
   --accent-border: #a7f3d0;
   --status-success-fg: #047857;
-  --status-success-bg: #ecfdf5;
   --status-warning-fg: #b45309; /* 5.2:1 contrast */
-  --status-warning-bg: #fffbeb;
   --status-danger-fg: #b91c1c; /* 5.8:1 contrast */
   --status-danger-bg: #fef2f2;
   --focus-ring: #059669;
@@ -44,9 +42,7 @@ html.dark {
   --accent-subtle: rgba(16, 185, 129, 0.12);
   --accent-border: rgba(16, 185, 129, 0.35);
   --status-success-fg: #34d399;
-  --status-success-bg: rgba(16, 185, 129, 0.15);
   --status-warning-fg: #fbbf24;
-  --status-warning-bg: rgba(245, 158, 11, 0.15);
   --status-danger-fg: #f87171;
   --status-danger-bg: rgba(239, 68, 68, 0.15);
   --focus-ring: #10b981;

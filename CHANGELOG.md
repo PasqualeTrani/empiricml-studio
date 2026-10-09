@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0 (2026-10-09)
+
+### Feat
+
+- unify pipeline configuration and remove preparation suggestions
+- add standard estimators and preparation suggestions
+
 ## v0.3.0 (2026-10-08)
 
 ### Feat

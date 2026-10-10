@@ -70,6 +70,8 @@ For host hooks, set `npm_config_cache=/tmp/empiricml-npm-cache` and `TMPDIR=/tmp
 
 Qlty 0.651.0 stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
 
+Trivy's `~/.cache/trivy` may also point to a missing `/tmp/empiricml-release-cache/trivy` directory. Restore that target if database downloads fail with `mkdir .../.cache/trivy: file exists`; retain database updates and the dependency hook.
+
 Providing only localhost does not make the application available for user review; verify and provide the forwarded HTTPS URL.
 
 Do not reuse preview-fitted transformers during training, select model features automatically, trim feature names, fabricate missing columns, or fit transformations on evaluation rows. Native model defaults may include NaN; convert nonfinite metadata to JSON null.

@@ -40,16 +40,20 @@ export function ModelParameters({
   return (
     <fieldset>
       <legend>Parametri del modello</legend>
-      {parameters.filter((p) => !p.advanced).map(render)}
+      <div className="parameter-grid">
+        {parameters.filter((p) => !p.advanced).map(render)}
+      </div>
       <details>
         <summary>Parametri avanzati</summary>
         <label>
           Cerca parametri
           <input value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
-        {parameters
-          .filter((p) => p.advanced && p.name.includes(search))
-          .map(render)}
+        <div className="parameter-grid">
+          {parameters
+            .filter((p) => p.advanced && p.name.includes(search))
+            .map(render)}
+        </div>
       </details>
     </fieldset>
   );

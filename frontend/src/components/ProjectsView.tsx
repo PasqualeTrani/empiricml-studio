@@ -54,10 +54,6 @@ export function ProjectsView({
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             Progetti di Machine Learning
           </h1>
-          <p className="text-xs text-[var(--text-muted)] mt-1.5 max-w-2xl leading-relaxed">
-            Monitora i laboratori di benchmark empirico, i protocolli di
-            validazione e le metriche statistiche comparative.
-          </p>
         </div>
 
         {/* Primary CTA (prominent on desktop & mobile) */}
@@ -175,9 +171,7 @@ function ProjectCards({
               <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
                 <div className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
                   <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>
-                    Aggiornato (UTC): {formatTimestamp(project.updatedAt)}
-                  </span>
+                  <span>Aggiornato: {formatTimestamp(project.updatedAt)}</span>
                 </div>
 
                 <DeleteButton
@@ -192,9 +186,11 @@ function ProjectCards({
                 <h2 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-1">
                   {project.name}
                 </h2>
-                <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
-                  {project.description}
-                </p>
+                {project.description.trim() && (
+                  <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
+                    {project.description}
+                  </p>
+                )}
               </div>
             </div>
 

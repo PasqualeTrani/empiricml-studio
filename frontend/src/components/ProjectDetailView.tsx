@@ -60,18 +60,18 @@ export function ProjectDetailView({
           <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
             {project.name}
           </h1>
-          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            {project.description}
-          </p>
+          {project.description.trim() && (
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              {project.description}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-[var(--text-muted)]">
             <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" aria-hidden="true" /> Creato
-              (UTC) il {formatTimestamp(project.createdAt)}
+              <Calendar className="w-3.5 h-3.5" aria-hidden="true" /> Creato il{' '}
+              {formatTimestamp(project.createdAt)}
             </span>
             <span aria-hidden="true">·</span>
-            <span>
-              Ultima modifica (UTC): {formatTimestamp(project.updatedAt)}
-            </span>
+            <span>Ultima modifica: {formatTimestamp(project.updatedAt)}</span>
             <span aria-hidden="true">·</span>
             <span className="font-semibold text-[var(--text-secondary)]">
               {project.laboratories.length}{' '}
@@ -120,14 +120,14 @@ export function ProjectDetailView({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Laboratori di Benchmark ({project.laboratories.length})
+              Laboratori
             </h2>
             <span className="text-xs text-[var(--text-muted)]">
               Clicca su un laboratorio per esplorare o registrare esperimenti
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-4">
+          <div className="laboratory-grid">
             {project.laboratories.map((lab) => {
               const completedExps = lab.experiments.filter(
                 (e) => e.status === 'completed',
@@ -140,7 +140,7 @@ export function ProjectDetailView({
                 <div
                   key={lab.id}
                   {...cardInteraction(() => onSelectLab(lab.id))}
-                  className="p-5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-all shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  className="laboratory-card p-5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-all shadow-sm flex flex-col justify-between gap-4 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   aria-label={`Apri laboratorio: ${lab.name}`}
                 >
                   <div className="space-y-3.5 flex-1 min-w-0">
@@ -166,7 +166,7 @@ export function ProjectDetailView({
                   </div>
 
                   {/* Experiment count and accessible delete action */}
-                  <div className="flex flex-row md:flex-col items-end justify-between gap-3 shrink-0 pt-3 md:pt-0 border-t md:border-t-0 border-[var(--border-subtle)]">
+                  <div className="flex flex-wrap items-end justify-between gap-3 shrink-0 pt-3 border-t border-[var(--border-subtle)]">
                     <div className="text-right">
                       <div className="text-xs font-mono font-semibold text-[var(--text-primary)] flex items-center gap-1.5 justify-end">
                         <TestTube2

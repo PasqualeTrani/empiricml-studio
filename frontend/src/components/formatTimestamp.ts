@@ -9,5 +9,5 @@ export function formatTimestamp(value: string | null | undefined) {
   const date = new Date(normalized);
   return Number.isNaN(date.getTime())
     ? '—'
-    : date.toISOString().slice(0, 16).replace('T', ' ');
+    : `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 }

@@ -35,10 +35,7 @@ function trapFocus(event: KeyboardEvent, dialog: Element | null | undefined) {
     dialog?.querySelectorAll<HTMLElement>(
       'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
     ) || [],
-  ).filter(
-    (item) =>
-      !item.closest('details:not([open])') || item.tagName === 'SUMMARY',
-  );
+  ).filter(isVisibleControl);
   const first = items[0],
     last = items.at(-1);
   if (event.shiftKey && document.activeElement === first) {
@@ -49,4 +46,19 @@ function trapFocus(event: KeyboardEvent, dialog: Element | null | undefined) {
     event.preventDefault();
     first?.focus();
   }
+}
+
+function isVisibleControl(item: HTMLElement) {
+  if (item.closest('[hidden]')) return false;
+  let parent = item.parentElement;
+  while (parent) {
+    if (
+      parent instanceof HTMLDetailsElement &&
+      !parent.open &&
+      !parent.querySelector(':scope > summary')?.contains(item)
+    )
+      return false;
+    parent = parent.parentElement;
+  }
+  return true;
 }

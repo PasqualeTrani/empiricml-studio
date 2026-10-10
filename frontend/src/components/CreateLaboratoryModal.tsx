@@ -1,3 +1,4 @@
+import { revealInvalidField } from './revealInvalidField';
 import { useDatasetUpload } from '../hooks/useDatasetUpload';
 import { FlaskConical, LoaderCircle } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
@@ -62,7 +63,8 @@ export function CreateLaboratoryModal({
       className="editor-overlay"
     >
       <form
-        className="editor-panel"
+        className="editor-panel creation-panel"
+        onInvalidCapture={revealInvalidField}
         onSubmit={async (e) => {
           e.preventDefault();
           if (uploadLock.current || busy) return;
@@ -101,125 +103,147 @@ export function CreateLaboratoryModal({
           </span>
           <h2>Crea Laboratorio</h2>
         </header>
-        <p>
-          The dataset and evaluation protocol are immutable. Feature del modello
-          belong to each experiment.
-        </p>
         {error && <p role="alert">{error}</p>}
-        <label>
-          Nome laboratorio
-          <input ref={inputRef} name="name" required minLength={3} />
-        </label>
-        <label>
-          Descrizione
-          <textarea name="description" />
-        </label>
-        <label>
-          Separatore CSV (vuoto: rilevamento automatico)
-          <input
-            maxLength={1}
-            value={separator}
-            onChange={(e) => setSeparator(e.target.value)}
-          />
-        </label>
-        <label>
-          Carica CSV o Parquet
-          <input
-            type="file"
-            accept=".csv,.parquet"
-            disabled={pending}
-            onChange={(e) => {
-              void uploadSelectedFile(e.target.files, upload);
-              e.target.value = '';
-            }}
-          />
-        </label>
-        {uploading && (
-          <p role="status" className="upload-status">
-            <LoaderCircle className="spinner" aria-hidden="true" />
-            Caricamento dataset…
-          </p>
-        )}
-        <label>
-          Dataset
-          <select
-            aria-label="Dataset"
-            required
-            value={datasetId}
-            onChange={(e) => {
-              setDatasetId(e.target.value);
-              setTarget('');
-            }}
+        <div className="creation-identity">
+          <label>
+            Nome laboratorio
+            <input ref={inputRef} name="name" required minLength={3} />
+          </label>
+          <label>
+            Descrizione
+            <textarea name="description" rows={1} />
+          </label>
+        </div>
+        <div className="creation-columns">
+          <section
+            className="creation-column"
+            aria-labelledby="dataset-heading"
           >
-            <option value="">Scegli un dataset</option>
-            {datasets.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} ({d.rows} righe)
-              </option>
-            ))}
-          </select>
-        </label>
-        <DatasetPreview dataset={dataset} />
-        <label>
-          Target
-          <select
-            aria-label="Target"
-            required
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
+            <h3 id="dataset-heading">Dataset e problema</h3>
+            <label>
+              Separatore CSV (vuoto: rilevamento automatico)
+              <input
+                maxLength={1}
+                value={separator}
+                onChange={(e) => setSeparator(e.target.value)}
+              />
+            </label>
+            <label>
+              Carica CSV o Parquet
+              <input
+                type="file"
+                accept=".csv,.parquet"
+                disabled={pending}
+                onChange={(e) => {
+                  void uploadSelectedFile(e.target.files, upload);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {uploading && (
+              <p role="status" className="upload-status">
+                <LoaderCircle className="spinner" aria-hidden="true" />
+                Caricamento dataset…
+              </p>
+            )}
+            <label>
+              Dataset
+              <select
+                aria-label="Dataset"
+                required
+                value={datasetId}
+                onChange={(e) => {
+                  setDatasetId(e.target.value);
+                  setTarget('');
+                }}
+              >
+                <option value="">Scegli un dataset</option>
+                {datasets.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} ({d.rows} righe)
+                  </option>
+                ))}
+              </select>
+            </label>
+            <DatasetPreview dataset={dataset} />
+            <label>
+              Target
+              <select
+                aria-label="Target"
+                required
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+              >
+                <option value="">Scegli target</option>
+                {dataset?.columns.map((c) => (
+                  <option key={c.name}>{c.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Problema
+              <select
+                aria-label="Problema"
+                value={problem}
+                onChange={(e) => {
+                  setProblem(e.target.value);
+                  setMetrics([]);
+                  setValidation('KFold');
+                }}
+              >
+                <option value="binary">Classificazione binaria</option>
+                <option value="regression">Regressione</option>
+              </select>
+            </label>
+          </section>
+          <section
+            className="creation-column"
+            aria-labelledby="validation-heading"
           >
-            <option value="">Scegli target</option>
-            {dataset?.columns.map((c) => (
-              <option key={c.name}>{c.name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Problema
-          <select
-            aria-label="Problema"
-            value={problem}
-            onChange={(e) => {
-              setProblem(e.target.value);
-              setMetrics([]);
-              setValidation('KFold');
-            }}
+            <h3 id="validation-heading">Validazione e metriche</h3>
+            <ValidationFields
+              catalog={catalog}
+              validation={validation}
+              setValidation={setValidation}
+              problem={problem}
+              windows={windows}
+              setWindows={setWindows}
+            />
+            <fieldset>
+              <legend>Metriche · {metrics.length} selezionate</legend>
+              <div className="metric-options">
+                {catalog?.metrics
+                  .filter((m) => m.problem === problem)
+                  .map((m) => (
+                    <label key={m.name}>
+                      <input
+                        type="checkbox"
+                        checked={metrics.includes(m.name)}
+                        onChange={(e) =>
+                          setMetrics(
+                            e.target.checked
+                              ? [...metrics, m.name]
+                              : metrics.filter((v) => v !== m.name),
+                          )
+                        }
+                      />
+                      {m.name}
+                    </label>
+                  ))}
+              </div>
+            </fieldset>
+          </section>
+          <section
+            className="creation-column"
+            aria-label="Protocollo di confronto"
           >
-            <option value="binary">Classificazione binaria</option>
-            <option value="regression">Regressione</option>
-          </select>
-        </label>
-        <ValidationFields
-          catalog={catalog}
-          validation={validation}
-          setValidation={setValidation}
-          problem={problem}
-          windows={windows}
-          setWindows={setWindows}
-        />
-        <fieldset>
-          <legend>Metriche</legend>
-          {catalog?.metrics
-            .filter((m) => m.problem === problem)
-            .map((m) => (
-              <label key={m.name}>
-                <input
-                  type="checkbox"
-                  checked={metrics.includes(m.name)}
-                  onChange={(e) =>
-                    setMetrics(
-                      e.target.checked
-                        ? [...metrics, m.name]
-                        : metrics.filter((v) => v !== m.name),
-                    )
-                  }
-                />
-                {m.name}
-              </label>
-            ))}
-        </fieldset>
-        <ComparisonFields />
+            <ComparisonFields />
+          </section>
+        </div>
         <footer className="modal-actions">
+          <span className="creation-selection">
+            {metrics.length} metriche selezionate
+          </span>
           <button type="button" onClick={onClose}>
             Annulla
           </button>

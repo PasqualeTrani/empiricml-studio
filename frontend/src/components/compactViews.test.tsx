@@ -1,0 +1,104 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { ProjectsView } from './ProjectsView';
+import { ProjectDetailView } from './ProjectDetailView';
+import { Project, Laboratory } from '../types/empiric';
+import { columnLabel, formatValue } from './nativeResults';
+
+const project: Project = {
+  id: 'project',
+  name: 'Research',
+  description: '',
+  createdAt: '2026-10-08T00:05:00+02:00',
+  updatedAt: '2026-10-08T14:05:58Z',
+  laboratories: [],
+};
+
+it.each(['', '   ', 'Saved project description'])(
+  'omits empty descriptions and retains saved text: %j',
+  (description) => {
+    const props = { ...project, description };
+    const view = render(
+      <ProjectsView
+        projects={[props]}
+        onSelectProject={vi.fn()}
+        onOpenNewProject={vi.fn()}
+        onDeleteProject={vi.fn()}
+      />,
+    );
+    const card = screen.getByRole('button', { name: /Apri progetto/ });
+    const paragraph = card
+      .querySelector('h2')
+      ?.parentElement?.querySelector('p');
+    expect(paragraph?.textContent?.trim() ?? '').toBe(description.trim());
+    if (!description.trim()) expect(paragraph).toBeNull();
+    expect(screen.queryByText(/Monitora i laboratori/)).toBeNull();
+    expect(screen.getByText(/Aggiornato:/).textContent).toContain(
+      '2026-10-08 14:05 UTC',
+    );
+    view.unmount();
+    const detail = render(
+      <ProjectDetailView
+        project={props}
+        onBack={vi.fn()}
+        onSelectLab={vi.fn()}
+        onOpenNewLab={vi.fn()}
+        onDeleteLab={vi.fn()}
+      />,
+    );
+    const detailParagraph = detail.container
+      .querySelector('h1')
+      ?.parentElement?.querySelector('p');
+    expect(detailParagraph?.textContent?.trim() ?? '').toBe(description.trim());
+    if (!description.trim()) expect(detailParagraph).toBeNull();
+    expect(screen.getByText(/Creato il/).textContent).toContain(
+      '2026-10-07 22:05 UTC',
+    );
+  },
+);
+
+it('opens laboratory cards by keyboard and deletes without opening', () => {
+  const open = vi.fn(),
+    remove = vi.fn();
+  render(
+    <ProjectDetailView
+      project={{
+        ...project,
+        laboratories: [
+          {
+            id: 'lab',
+            name: 'Lab',
+            description: '',
+            metrics: ['RMSE'],
+            experiments: [{ status: 'completed' }, { status: 'running' }],
+          } as Laboratory,
+        ],
+      }}
+      onBack={vi.fn()}
+      onSelectLab={open}
+      onOpenNewLab={vi.fn()}
+      onDeleteLab={remove}
+    />,
+  );
+  expect(screen.getByRole('heading', { name: /^Laboratori$/ })).toBeTruthy();
+  const card = screen.getByRole('button', { name: 'Apri laboratorio: Lab' });
+  fireEvent.keyDown(card, { key: 'Enter' });
+  fireEvent.keyDown(card, { key: ' ' });
+  expect(open).toHaveBeenCalledTimes(2);
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Elimina laboratorio Lab' }),
+  );
+  expect(remove).toHaveBeenCalledWith('lab');
+  expect(open).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('1 completati')).toBeTruthy();
+  expect(screen.getByText('1 in corso')).toBeTruthy();
+});
+
+it('labels result timestamps once and keeps missing values empty', () => {
+  const column = { name: 'timestamp_utc', type: 'String' };
+  expect(columnLabel(column.name)).toBe('Data e ora');
+  expect(formatValue('2026-10-08T23:05:59-02:00', column)).toBe(
+    '2026-10-09 01:05 UTC',
+  );
+  expect(formatValue(null, column)).toBe('—');
+});

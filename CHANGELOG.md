@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.5.0 (2026-10-10)
+
+### Feat
+
+- Add compact, responsive creation forms with collapsible settings and balanced laboratory cards.
+- Make project descriptions optional and simplify metadata timestamp labels.
+
+### Fix
+
+- Preserve modal focus and reveal invalid fields inside collapsed settings.
+- Ensure frontend assets remain readable in the production image.
+
+### Chore
+
+- Publish and verify release tags after merging version bump pull requests.
+
 ## v0.4.1 (2026-10-09)
 
 ### Fix

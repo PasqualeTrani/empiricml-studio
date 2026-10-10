@@ -189,3 +189,27 @@ it.each(['csv', 'parquet'])(
     vi.unstubAllGlobals();
   },
 );
+
+it.each(['', '   ', '  Research description  '])(
+  'submits an optional trimmed project description: %j',
+  (description) => {
+    const onCreate = vi.fn();
+    render(
+      <CreateProjectModal
+        isOpen
+        onClose={vi.fn()}
+        onCreateProject={onCreate}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(/Nome del Progetto/), {
+      target: { value: 'Research' },
+    });
+    fireEvent.change(screen.getByLabelText('Descrizione'), {
+      target: { value: description },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Crea Progetto' }));
+    expect(onCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ description: description.trim() }),
+    );
+  },
+);

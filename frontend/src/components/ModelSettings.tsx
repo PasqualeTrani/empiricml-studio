@@ -6,8 +6,10 @@ export function ModelParameters({
   catalog,
   config,
   change,
+  varyingParameter,
 }: {
   catalog: Catalog | null;
+  varyingParameter?: string;
   config: Configuration;
   change: (values: Partial<Configuration>) => void;
 }) {
@@ -25,17 +27,18 @@ export function ModelParameters({
         <small>{p.reason}</small>
       </label>
     ) : (
-      <ParameterEditor
-        key={p.name}
-        parameter={p}
-        value={config.hyperparameters[p.name]}
-        onChange={(value) => {
-          const hyperparameters = { ...config.hyperparameters };
-          if (value === undefined) delete hyperparameters[p.name];
-          else hyperparameters[p.name] = value;
-          change({ hyperparameters });
-        }}
-      />
+      <fieldset key={p.name} disabled={p.name === varyingParameter}>
+        <ParameterEditor
+          parameter={p}
+          value={config.hyperparameters[p.name]}
+          onChange={(value) => {
+            const hyperparameters = { ...config.hyperparameters };
+            if (value === undefined) delete hyperparameters[p.name];
+            else hyperparameters[p.name] = value;
+            change({ hyperparameters });
+          }}
+        />
+      </fieldset>
     );
   return (
     <fieldset>

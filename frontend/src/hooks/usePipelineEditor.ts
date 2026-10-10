@@ -1,16 +1,16 @@
+import { startExperiment } from './experimentLaunch';
 import { schemaAccessors } from './previewSchema';
 import { useEffect, useState } from 'react';
 import { api, post } from '../api';
 import {
   Catalog,
-  Configuration,
+  EditorConfiguration,
   Dataset,
-  Experiment,
   Laboratory,
 } from '../types/empiric';
 import { usePipelinePreview } from './usePipelinePreview';
 
-export const emptyConfiguration = (): Configuration => ({
+export const emptyConfiguration = (): EditorConfiguration => ({
   name: '',
   description: '',
   modelAlgorithm: 'XGBoost',
@@ -22,9 +22,9 @@ export const emptyConfiguration = (): Configuration => ({
   validationFraction: 0.2,
   classificationThreshold: 0.5,
 });
-type Draft = { id: string; configuration: Configuration };
+type Draft = { id: string; configuration: EditorConfiguration };
 export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
-  const [config, setConfig] = useState<Configuration>(emptyConfiguration);
+  const [config, setConfig] = useState<EditorConfiguration>(emptyConfiguration);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -32,7 +32,9 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
   const [busy, setBusy] = useState(false);
   const previewState = usePipelinePreview(
     laboratory.id,
-    config,
+    config.editor?.mode === 'baseline'
+      ? { ...config, earlyStopping: false }
+      : config,
     isOpen && !!dataset,
   );
   useEffect(() => {
@@ -60,8 +62,20 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
       disposed = true;
     };
   }, [isOpen, laboratory.id, laboratory.datasetId, laboratory.problem]);
-  const change = (values: Partial<Configuration>) =>
-    setConfig((c) => ({ ...c, ...values }));
+  const change = (values: Partial<EditorConfiguration>) =>
+    setConfig((c) => ({
+      ...c,
+      ...values,
+      ...(values.modelAlgorithm && values.modelAlgorithm !== c.modelAlgorithm
+        ? {
+            editor: {
+              mode: c.editor?.mode || 'single',
+              parameter: '',
+              values: [],
+            },
+          }
+        : {}),
+    }));
   const saveDraft = async () => {
     const saved = await post<Draft>(
       `/laboratories/${laboratory.id}/pipelines`,
@@ -70,11 +84,6 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
     setDrafts((current) => [...current, saved]);
     setError('Bozza salvata.');
   };
-  const startExperiment = () =>
-    post<Experiment>(`/laboratories/${laboratory.id}/experiments`, {
-      ...config,
-      name: config.name || 'Esperimento senza nome',
-    });
   return {
     config,
     setConfig,
@@ -92,7 +101,7 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
     busy,
     setBusy,
     saveDraft,
-    startExperiment,
+    startExperiment: () => startExperiment(laboratory.id, config),
     ...previewState,
   };
 }

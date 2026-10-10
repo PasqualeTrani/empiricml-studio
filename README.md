@@ -59,7 +59,31 @@ Removing the volume permanently deletes those data.
 
 There are no starter projects, experiments or synthetic scores. The old browser
 workspace is removed; the browser theme preference survives. Each run is an individual
-experiment; automatically running the entire baseline battery is outside scope.
+experiment. The editor supports Single, Baseline and Multi-run launches. Baseline
+queues all ten native EmpiricML 0.2.2 recipes in catalog order, preserving their
+scikit-learn imputation and scaling. Studio enforces CPU/thread limits, SVC
+probabilities and disabled early stopping (including automatic histogram boosting
+stopping). Common optional transformations run before feature selection and native
+preprocessing; every stage is recreated and fitted on each training fold.
+
+Multi-run varies one editable model parameter, including advanced and structured
+JSON values. Supply at least two distinct values in execution order. Other model,
+training and transformation settings stay identical. Changing the model clears the
+variable parameter; returning to Single preserves its fixed value. Drafts retain
+the launch mode and values; older drafts default to Single.
+
+Each launch is validated and queued atomically. The existing worker executes jobs
+sequentially, and one training failure does not block subsequent jobs. Each job has
+its own persistent status, native results, checkpoint and fold artifacts. Restarting
+interrupts active work while preserving queued jobs. Launch membership, baseline
+preset, preprocessing and effective parameters are available in experiment details;
+results and comparisons remain in the existing table.
+
+`POST /api/v1/laboratories/{id}/base-experiments` accepts `name`, `description`,
+`steps`, `features` and `classificationThreshold`. `POST .../multi-run-experiments`
+accepts `configuration` (the single-experiment contract), `parameter` and `values`.
+Both return HTTP 202 with `{launchId, experiments}`. Draft-only `editor` metadata
+is accepted by pipeline endpoints and excluded from training and preview requests.
 
 ### Standard estimator catalog
 

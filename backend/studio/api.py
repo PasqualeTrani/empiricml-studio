@@ -3,6 +3,7 @@
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
+from studio.baselines import baseline_catalog
 from studio.catalog import (
     model_catalog,
     model_metadata,
@@ -12,12 +13,25 @@ from studio.comparison import compare
 from studio.datasets import upload_dataset
 from studio.db import Record, insert, session, update
 from studio.deletion import delete_record as delete_workspace_record
-from studio.jobs import submit_experiment, submit_preview
+from studio.jobs import (
+    submit_baselines,
+    submit_experiment,
+    submit_multi_run,
+    submit_preview,
+)
 from studio.laboratories import create_laboratory
 from studio.metrics import METRIC_CATALOG
 from studio.native_lab import empty_results
 from studio.records import records, require
-from studio.schemas import ComparisonInput, LaboratoryInput, PipelineInput, ProjectInput
+from studio.schemas import (
+    BaseExperimentsInput,
+    ComparisonInput,
+    DraftInput,
+    LaboratoryInput,
+    MultiRunInput,
+    PipelineInput,
+    ProjectInput,
+)
 from studio.serialization import json_safe
 from studio.validation import VALIDATION_CATALOG
 
@@ -47,6 +61,7 @@ def catalogs(problem: str = 'regression'):
     return {
         'transformers': transformer_catalog(),
         'models': model_catalog(problem),
+        'baselines': baseline_catalog(problem),
         'modelMetadata': model_metadata(problem),
         'metrics': METRIC_CATALOG,
         'validationMethods': VALIDATION_CATALOG,
@@ -120,14 +135,14 @@ def pipelines(identifier: str):
 
 
 @app.post(PREFIX + '/laboratories/{identifier}/pipelines', status_code=201)
-def save_pipeline(identifier: str, body: PipelineInput):
+def save_pipeline(identifier: str, body: DraftInput):
     with session() as db:
         require(db, identifier, 'laboratory')
         return insert(db, 'pipeline', {'configuration': body.model_dump()}, identifier)
 
 
 @app.put(PREFIX + '/pipelines/{identifier}')
-def edit_pipeline(identifier: str, body: PipelineInput):
+def edit_pipeline(identifier: str, body: DraftInput):
     with session() as db:
         record = require(db, identifier, 'pipeline')
         update(record, configuration=body.model_dump())
@@ -195,3 +210,15 @@ def experiment_list(identifier: str):
 def experiment_detail(identifier: str):
     with session() as db:
         return require(db, identifier, 'experiment').data
+
+
+@app.post(PREFIX + '/laboratories/{identifier}/base-experiments', status_code=202)
+def start_baselines(identifier: str, body: BaseExperimentsInput):
+    with session() as db:
+        return submit_baselines(db, identifier, body)
+
+
+@app.post(PREFIX + '/laboratories/{identifier}/multi-run-experiments', status_code=202)
+def start_multi_run(identifier: str, body: MultiRunInput):
+    with session() as db:
+        return submit_multi_run(db, identifier, body)

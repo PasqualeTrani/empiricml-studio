@@ -2,19 +2,18 @@ import { revealInvalidField } from './revealInvalidField';
 import { TestTube2 } from 'lucide-react';
 import { useRef } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { Experiment, Laboratory } from '../types/empiric';
+import { Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
-import { FeaturePicker } from './FeaturePicker';
 import { PipelineSteps } from './PipelineSteps';
-import { ModelChoice } from './ModelChoice';
-import { ModelParameters, EarlyStoppingSettings } from './ModelSettings';
+import { LaunchSettings, LaunchButton } from './LaunchSettings';
+import { ExperimentModel } from './ExperimentModel';
 export { emptyConfiguration } from '../hooks/usePipelineEditor';
 
 interface Props {
   isOpen: boolean;
   laboratory: Laboratory;
   onClose: () => void;
-  onAddExperiment: (experiment: Experiment) => void;
+  onAddExperiment: () => void;
 }
 export function CreateExperimentModal({
   isOpen,
@@ -39,13 +38,19 @@ export function CreateExperimentModal({
     busy,
     setBusy,
   } = editor;
+  const settings = config.editor || {
+    mode: 'single',
+    parameter: '',
+    values: [],
+  };
   if (!isOpen) return null;
   const submit = async (run: boolean) => {
     setBusy(true);
     setError('');
     try {
       if (run) {
-        onAddExperiment(await editor.startExperiment());
+        await editor.startExperiment();
+        onAddExperiment();
         onClose();
       } else await editor.saveDraft();
     } catch (e) {
@@ -111,6 +116,10 @@ export function CreateExperimentModal({
             />
           </label>
         </div>
+        <LaunchSettings
+          settings={settings}
+          onChange={(editor) => change({ editor })}
+        />
         <section
           className="pipeline-card"
           role="group"
@@ -133,40 +142,7 @@ export function CreateExperimentModal({
                 onChange={(steps) => change({ steps })}
               />
             </section>
-            <section
-              className="pipeline-model creation-column"
-              aria-labelledby="pipeline-model-heading"
-            >
-              <h3 id="pipeline-model-heading">Modello</h3>
-              <ModelChoice catalog={catalog} config={config} change={change} />
-              <FeaturePicker
-                label="Feature del modello"
-                values={config.features}
-                available={available(config.steps.length)}
-                generated={editor.generated(config.steps.length)}
-                status={editor.schemaStatus(config.steps.length)}
-                onChange={(features) => change({ features })}
-              />
-            </section>
-            <section
-              className="creation-column"
-              aria-labelledby="parameters-heading"
-            >
-              <h3 id="parameters-heading">Parametri e training</h3>
-              <ModelParameters
-                catalog={catalog}
-                config={config}
-                change={change}
-              />
-              <EarlyStoppingSettings
-                config={config}
-                change={change}
-                enabled={
-                  !!catalog?.modelMetadata?.[config.modelAlgorithm]
-                    ?.earlyStopping
-                }
-              />
-            </section>
+            <ExperimentModel editor={editor} />
           </div>
           {!!preview?.invalidFeatures.length && (
             <p role="alert" className="creation-status">
@@ -194,17 +170,15 @@ export function CreateExperimentModal({
           >
             Salva bozza
           </button>
-          <button
-            className="primary-action"
+          <LaunchButton
+            settings={settings}
             disabled={
               busy ||
               !config.features.length ||
               !editor.previewReady ||
               !!preview?.invalidFeatures.length
             }
-          >
-            Avvia esperimento
-          </button>
+          />
         </footer>
       </form>
     </div>

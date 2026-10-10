@@ -1,9 +1,15 @@
 """Experiment and preview submission within the caller's transaction."""
 
+import json
+from copy import deepcopy
+from uuid import uuid4
+
+from studio.baselines import baseline_catalog
 from studio.catalog import build_transformer
 from studio.db import insert
 from studio.pipeline import check_inputs
 from studio.records import require
+from studio.schemas import PipelineInput
 from studio.training import create_model
 from studio.validation import ROW_ID, supported_protocol
 
@@ -11,6 +17,11 @@ from studio.validation import ROW_ID, supported_protocol
 def submit_experiment(db, laboratory_id, body):
     config = body.model_dump()
     lab = require(db, laboratory_id, 'laboratory').data
+    validate_experiment(config, lab)
+    return _insert_job(db, laboratory_id, config, 'experiment')
+
+
+def validate_experiment(config, lab):
     supported_protocol(lab)
     if not config['features']:
         raise ValueError('Select at least one model feature before starting')
@@ -25,7 +36,6 @@ def submit_experiment(db, laboratory_id, body):
         build_transformer(step)
         check_inputs(step['parameters'], {ROW_ID, lab['targetVariable']})
     create_model(config, lab)
-    return _insert_job(db, laboratory_id, config, 'experiment')
 
 
 def submit_preview(db, laboratory_id, body):
@@ -42,19 +52,80 @@ def _check_protected_features(config, lab):
 
 
 def _insert_job(db, laboratory_id, config, kind):
-    return insert(
-        db,
-        kind,
-        {
-            'name': config['name'],
-            'description': config['description'],
-            'labId': laboratory_id,
-            'modelAlgorithm': config['modelAlgorithm'],
-            'configuration': config,
-            'status': 'queued',
-            'error': None,
-            'result': None,
-            'nativeExperimentId': None,
-        },
-        laboratory_id,
+    return insert(db, kind, job_data(laboratory_id, config), laboratory_id)
+
+
+def job_data(laboratory_id, config):
+    return {
+        'name': config['name'],
+        'description': config['description'],
+        'labId': laboratory_id,
+        'modelAlgorithm': config['modelAlgorithm'],
+        'configuration': config,
+        'status': 'queued',
+        'error': None,
+        'result': None,
+        'nativeExperimentId': None,
+    }
+
+
+def submit_baselines(db, laboratory_id, body):
+    lab = require(db, laboratory_id, 'laboratory').data
+    configs = []
+    for preset in baseline_catalog(lab['problem']):
+        config = PipelineInput(
+            **body.model_dump(), modelAlgorithm=preset['modelAlgorithm']
+        ).model_dump()
+        config['baselinePreset'] = preset
+        config['name'] = f'{body.name} · {preset["id"]}'
+        configs.append(config)
+    return submit_launch(
+        db, laboratory_id, configs, {'name': body.name, 'type': 'baseline'}
     )
+
+
+def submit_multi_run(db, laboratory_id, body):
+    configs = []
+    for value in body.values:
+        config = deepcopy(body.configuration.model_dump())
+        config['hyperparameters'][body.parameter] = value
+        label = json.dumps(value, ensure_ascii=False, sort_keys=True)
+        config['name'] = f'{body.configuration.name} · {body.parameter}={label}'
+        configs.append(config)
+    return submit_launch(
+        db,
+        laboratory_id,
+        configs,
+        {
+            'name': body.configuration.name,
+            'type': 'multi-run',
+            'parameter': body.parameter,
+        },
+    )
+
+
+def submit_launch(db, laboratory_id, configs, metadata):
+    # Validate every independent configuration before publishing any queued job.
+    lab = require(db, laboratory_id, 'laboratory').data
+    for config in configs:
+        validate_experiment(config, lab)
+    launch_id = uuid4().hex
+    experiments = []
+    for position, config in enumerate(configs, 1):
+        launch = {
+            **metadata,
+            'id': launch_id,
+            'position': position,
+            'total': len(configs),
+        }
+        if 'parameter' in metadata:
+            launch['value'] = config['hyperparameters'][metadata['parameter']]
+        experiments.append(
+            insert(
+                db,
+                'experiment',
+                {**job_data(laboratory_id, config), 'launch': launch},
+                laboratory_id,
+            )
+        )
+    return {'launchId': launch_id, 'experiments': experiments}

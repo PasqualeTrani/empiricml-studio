@@ -40,6 +40,43 @@ export function ModelDetailModal({
           </div>
         </header>
         {experiment.description && <p>{experiment.description}</p>}
+        {experiment.launch && (
+          <section className="detail-section">
+            <h3>
+              Lancio{' '}
+              {experiment.launch.type === 'baseline' ? 'Baseline' : 'Multi-run'}
+            </h3>
+            <p>
+              {experiment.launch.name} · {experiment.launch.position} di{' '}
+              {experiment.launch.total}
+            </p>
+            <p>ID lancio: {experiment.launch.id}</p>
+            {experiment.launch.parameter && (
+              <p>
+                {experiment.launch.parameter}=
+                {JSON.stringify(experiment.launch.value)}
+              </p>
+            )}
+          </section>
+        )}
+        {config.baselinePreset && (
+          <section className="detail-section">
+            <h3>Preset baseline</h3>
+            <p>
+              {config.baselinePreset.id} · EmpiricML{' '}
+              {config.baselinePreset.version}
+            </p>
+            <p>
+              {config.baselinePreset.preprocessing
+                .map((step) => step.name)
+                .join(' → ') || 'Nessun preprocessing'}
+            </p>
+            <p>
+              CPU e thread limitati, probabilità SVC abilitate, early stopping
+              disattivato.
+            </p>
+          </section>
+        )}
         {experiment.error && <p role="alert">{experiment.error}</p>}
         <section className="detail-section">
           <h3>Configurazione dell’esperimento</h3>

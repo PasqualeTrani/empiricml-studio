@@ -264,7 +264,11 @@ test('empty workspace through upload, generated feature, real training and reloa
       const model = await pipeline
         .getByRole('combobox', { name: 'Modello', exact: true })
         .boundingBox();
-      expect(transformers!.y).toBeLessThan(model!.y);
+      if (width >= 1280) {
+        expect(transformers!.x + transformers!.width).toBeLessThan(model!.x);
+      } else {
+        expect(transformers!.y).toBeLessThan(model!.y);
+      }
       await page.screenshot({
         path: testInfo.outputPath(`editor-${theme}-${width}.png`),
         fullPage: true,

@@ -99,7 +99,7 @@ async function saveDraft() {
   await screen.findByText('Bozza salvata.');
 }
 
-it('groups transformers, preview and model in one Pipeline card in execution order', async () => {
+it('keeps pipeline controls in execution order and preview status in the same group', async () => {
   await editor();
   expect(screen.getAllByRole('group', { name: 'Pipeline' })).toHaveLength(1);
   const card = screen.getByRole('group', { name: 'Pipeline' });
@@ -117,11 +117,11 @@ it('groups transformers, preview and model in one Pipeline card in execution ord
   const earlyStopping = within(card).getByLabelText(/Early stopping \(/);
   const ordered = [
     transformers,
-    status,
     model,
     features,
     parameters,
     earlyStopping,
+    status,
   ];
   ordered.slice(1).forEach((element, index) => {
     expect(
@@ -294,4 +294,37 @@ it('renders locked parameters and preserves structured JSON values', () => {
     'disabled',
     true,
   );
+});
+
+it('preserves incomplete parameter text while closing and reopening advanced details', () => {
+  render(
+    <ModelParameters
+      config={{ ...emptyConfiguration(), modelAlgorithm: 'XGBoost' }}
+      change={vi.fn()}
+      catalog={{
+        ...catalog,
+        models: {
+          XGBoost: [
+            {
+              name: 'constraints',
+              type: 'JSON',
+              required: false,
+              advanced: true,
+              default: null,
+              description: '',
+            },
+          ],
+        },
+      }}
+    />,
+  );
+  const input = screen.getByLabelText('constraints');
+  const details = input.closest('details')!;
+  details.open = true;
+  fireEvent.change(input, { target: { value: '[1,' } });
+  details.open = false;
+  expect(input).toHaveProperty('value', '[1,');
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+  details.open = true;
+  expect(screen.getByLabelText('constraints')).toBe(input);
 });

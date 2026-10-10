@@ -12,7 +12,7 @@ const labels: Record<string, string> = {
   mean_train_time_s: 'Tempo medio training (s)',
   mean_inference_time_s: 'Tempo medio inferenza (s)',
   is_completed: 'Valutazione completata',
-  timestamp_utc: 'Data e ora (UTC)',
+  timestamp_utc: 'Data e ora',
   fold_number: 'Fold',
   validation_score: 'Score validazione',
   train_score: 'Score training',

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useModalFocus } from '../hooks/useModalFocus';
+import { revealInvalidField } from './revealInvalidField';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ModelDetailModal } from './ModelDetailModal';
@@ -87,4 +89,52 @@ it('shows dashes when fitted and best iterations are not applicable', () => {
     />,
   );
   expect(screen.getAllByRole('cell', { name: '—' })).toHaveLength(2);
+});
+
+it('skips nested summaries and hidden controls when wrapping modal focus', async () => {
+  function Fixture() {
+    const first = useRef<HTMLButtonElement>(null);
+    useModalFocus(true, vi.fn(), first);
+    return (
+      <div role="dialog">
+        <button ref={first} aria-label="First">
+          First
+        </button>
+        <button>Last</button>
+        <details>
+          <summary tabIndex={0}>Outer</summary>
+          <details>
+            <summary tabIndex={0}>Hidden nested summary</summary>
+            <input />
+          </details>
+        </details>
+        <button hidden>Hidden</button>
+      </div>
+    );
+  }
+  render(<Fixture />);
+  const first = screen.getByLabelText('First');
+  await waitFor(() => expect(document.activeElement).toBe(first));
+  fireEvent.keyDown(first, { key: 'Tab', shiftKey: true });
+  expect(document.activeElement?.textContent).toBe('Outer');
+  fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+  expect(document.activeElement).toBe(first);
+});
+
+it('opens every containing disclosure before native validation focuses an invalid input', () => {
+  render(
+    <form onInvalidCapture={revealInvalidField}>
+      <details>
+        <summary>Step</summary>
+        <details>
+          <summary>Parameters</summary>
+          <input aria-label="Required parameter" required />
+        </details>
+      </details>
+    </form>,
+  );
+  const input = screen.getByLabelText('Required parameter');
+  fireEvent.invalid(input);
+  expect(input.closest('details')?.open).toBe(true);
+  expect(input.closest('form')?.querySelector('details')?.open).toBe(true);
 });

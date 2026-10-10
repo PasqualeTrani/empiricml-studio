@@ -40,11 +40,11 @@ Keep a top-level heading in CHANGELOG.md. Markdownlint checks duplicate headings
 
 Only native EmpiricML metric and CV catalogs are supported. The backend owns metric problem/direction metadata and validation parameters. Removed saved protocols remain readable and must fail new execution explicitly. Preserve native undefined values as JSON null; unevaluable comparisons cannot pass.
 
-Display metadata timestamps as `YYYY-MM-DD HH:mm` in UTC with an explicit UTC label; keep full ISO precision in APIs and sorting, and never format dataset columns this way.
+Display metadata timestamps as `YYYY-MM-DD HH:mm UTC` with UTC only at the end of the value; keep full ISO precision in APIs and sorting, and never format dataset columns this way.
 
 Progressive preview returns completed schemas and `blockedStep` for an incomplete or failing step. Reuse only schemas from the unchanged pipeline prefix; ignore obsolete responses. Preview requests depend on steps and training partition settings, not model parameters or experiment metadata. Feature selectors preserve exact names, ordered selections and invalid choices for correction.
 
-The backend catalog exposes all ten EmpiricML baseline families per problem, native constructor parameters, locked controls and early stopping metadata. Transformers are configured manually; changing models preserves steps without proposing or inserting any. One Pipeline card orders transformers and preview before model selection, features, parameters and early stopping. Existing drafts retain ordinary steps, including those accepted from former suggestions. Native EmpiricML preprocessing need not numerically match scikit-learn baselines.
+The backend catalog exposes all ten EmpiricML baseline families per problem, native constructor parameters, locked controls and early stopping metadata. Transformers are configured manually; changing models preserves steps without proposing or inserting any. One Pipeline group keeps transformation → model → parameter DOM order; creation forms show three columns at 1280px, two at 768px and one below. Desktop columns scroll locally, keeping identity, status and actions visible. Native details keep inputs mounted, preserving incomplete values. Existing drafts retain ordinary steps, including those accepted from former suggestions. Native EmpiricML preprocessing need not numerically match scikit-learn baselines.
 
 SVC requires probability=True (extra calibration cost, deprecated in pinned scikit-learn 1.9.1). Binary class_weight dictionaries refer to encoded 0/1 labels. Precomputed kernels/distances are unsupported. Only the four boosting families support application early stopping; HistGradientBoosting uses external X_val/y_val after the inner split, never a native random split. MLP validation stopping is disabled; convergence settings remain configurable. Fitted iteration metadata is nullable; never synthesize a best iteration.
 
@@ -54,11 +54,17 @@ Serialize experiment class metadata through `json_safe` before publishing jobs a
 
 Workspace refreshes accept completions newer than the last applied completion, allowing progress while another poll is pending. Comparison requests belong to their selections and laboratory; invalidate on changes and cleanup, and guard results, errors and busy state together.
 
+The commit-push-merge-bump skill must publish an annotated `v$version` tag at the verified resulting commit on the target branch after merge, matching `package.json` and `package-lock.json`. Verify the remote tag before branch cleanup; do not publish GitHub Releases.
+
+New project descriptions default to an empty string; omit empty description paragraphs and preserve previously saved descriptions. Laboratory cards share each row equally, including incomplete rows, with at most three cards.
+
 # Errors to Avoid
 
-Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated build/data roots before creating containers; grant read and directory traversal access to generated assets mounted into Nginx.
+Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated build/data roots before creating containers; grant read and directory traversal access to generated assets mounted into Nginx. Normalize permissions again after copying assets into the runtime image. Verify JavaScript/CSS content types and render the forwarded HTTPS page in a browser; an HTML 200 and API health alone do not prove the UI works.
 
 Use `PRE_COMMIT_HOME=/tmp/empiricml-pre-commit` for a writable host hook cache and `BUILDX_CONFIG=/tmp/empiricml-buildx` for Buildx client state. Neither resolves full workspace/Docker image storage; use `/tmp` for isolated validation and never prune unrelated images or user volumes.
+
+For host hooks, set `npm_config_cache=/tmp/empiricml-npm-cache` and `TMPDIR=/tmp/empiricml-hook-tmp`, creating both directories first. Plugin installation otherwise fills the workspace through npm's default cache; a shared `/tmp/qlty` owned by another user can block formatting.
 
 Qlty 0.651.0 stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
 
@@ -72,4 +78,4 @@ Do not overwrite Git LFS hooks, exclude source data from quality checks, or assu
 
 Do not restore direct esbuild: it conflicts with Vite's peer range. npm ci works without legacy peer resolution. Verify version bumps in isolated fixtures.
 
-For tag-free version bumps, use Commitizen with a temporary config that disables automatic/incremental changelog updates. Generate the new changelog section from the previous release commit and preserve existing entries; a missing version tag makes the default bump prompt and incremental changelog fail.
+A missing current-version tag makes Commitizen's default bump prompt and incremental changelog fail. Check local and remote tags, then use a verified previous release commit as the changelog baseline with a temporary configuration, preserving existing entries. Never recreate a conflicting tag or treat missing tags as a first release.

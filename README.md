@@ -186,6 +186,14 @@ For frontend development, `npm ci && npm run dev` starts Vite and proxies `/api`
 to port 8000. Production and user review use Docker Compose. Browser screenshots
 are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 
+Creation forms use three columns from 1280px, two from 768px and one on smaller
+screens. At 1920×1080, long sections scroll independently while headings, identity
+fields and actions remain visible. Collapsible details retain entered values.
+Laboratory rows contain at most three cards and distribute their full width,
+including incomplete rows. Project descriptions are optional; existing descriptions
+are preserved. Metadata timestamps display `YYYY-MM-DD HH:mm UTC`; dataset values
+and stored timestamp precision are unchanged.
+
 ## Install quality tools
 
 Install the Python tools in isolated environments:
@@ -222,15 +230,19 @@ and Docker image storage can be full even when `/tmp` has space. Relocating
 tool caches does not free Docker image storage. Do not prune unrelated images
 or remove the persistent `workspace` volume to make checks pass.
 
-For a writable host pre-commit cache and Buildx client state, use:
+For writable host hook caches, temporary files and Buildx client state, use:
 
 ```sh
 export PRE_COMMIT_HOME=/tmp/empiricml-pre-commit
 export BUILDX_CONFIG=/tmp/empiricml-buildx
-mkdir -p "$PRE_COMMIT_HOME" "$BUILDX_CONFIG"
+export npm_config_cache=/tmp/empiricml-npm-cache
+export TMPDIR=/tmp/empiricml-hook-tmp
+mkdir -p "$PRE_COMMIT_HOME" "$BUILDX_CONFIG" "$npm_config_cache" "$TMPDIR"
 ```
 
 `BUILDX_CONFIG` relocates client state only; builds still need free Docker storage.
+`npm_config_cache` keeps hook plugin downloads off the workspace disk. A dedicated
+`TMPDIR` avoids permission failures when `/tmp/qlty` belongs to another user.
 Qlty 0.651.0 stores logs, caches and temporary files beneath its user home.
 `PRE_COMMIT_HOME` does not fix Qlty's read-only home or a dangling cache symlink.
 
@@ -340,3 +352,9 @@ Tags are annotated `v$version`; release commits use
 Use a clean, reviewed tree and inspect the preview first. Subsequent releases
 use `v0.0.1` as the initial release baseline. The explicit release command creates
 the version commit and tag.
+
+The `commit-push-merge-bump` skill defers tagging until its PR has merged. It uses
+Commitizen to update the version files and changelog, then creates and pushes an
+annotated `v$version` tag at the resulting commit on the target branch. It verifies
+that the remote tag matches the manifest and lockfile versions before deleting
+the source branch. This workflow does not create a GitHub Release.

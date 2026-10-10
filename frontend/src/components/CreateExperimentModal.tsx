@@ -1,3 +1,4 @@
+import { revealInvalidField } from './revealInvalidField';
 import { TestTube2 } from 'lucide-react';
 import { useRef } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
@@ -61,7 +62,8 @@ export function CreateExperimentModal({
       className="editor-overlay"
     >
       <form
-        className="editor-panel"
+        className="editor-panel creation-panel"
+        onInvalidCapture={revealInvalidField}
         onSubmit={(e) => {
           e.preventDefault();
           void submit(true);
@@ -73,92 +75,115 @@ export function CreateExperimentModal({
           </span>
           <h2>Nuovo Esperimento</h2>
         </header>
-        <p>
-          Seleziona le feature del modello. Le trasformazioni vengono applicate
-          prima della selezione finale.
-        </p>
         {error && <p role="alert">{error}</p>}
-        <label>
-          Bozze salvate
-          <select
-            value=""
-            onChange={(e) => {
-              const draft = drafts.find((d) => d.id === e.target.value);
-              if (draft) setConfig(draft.configuration);
-            }}
-          >
-            <option value="">Carica una bozza</option>
-            {drafts.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.configuration.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Nome esperimento
-          <input
-            ref={inputRef}
-            value={config.name}
-            onChange={(e) => change({ name: e.target.value })}
-          />
-        </label>
-        <label>
-          Descrizione
-          <textarea
-            value={config.description}
-            onChange={(e) => change({ description: e.target.value })}
-          />
-        </label>
-        <fieldset className="pipeline-card">
-          <legend>Pipeline</legend>
-          <PipelineSteps
-            catalog={catalog}
-            steps={config.steps}
-            available={available}
-            generated={editor.generated}
-            schemaStatus={editor.schemaStatus}
-            target={laboratory.targetVariable}
-            preview={preview}
-            onChange={(steps) => change({ steps })}
-          />
-          <p role="status">{previewStatus}</p>
-          <section
-            className="pipeline-model"
-            aria-labelledby="pipeline-model-heading"
-          >
-            <h3 id="pipeline-model-heading">Modello</h3>
-            <ModelChoice catalog={catalog} config={config} change={change} />
-            <FeaturePicker
-              label="Feature del modello"
-              values={config.features}
-              available={available(config.steps.length)}
-              generated={editor.generated(config.steps.length)}
-              status={editor.schemaStatus(config.steps.length)}
-              onChange={(features) => change({ features })}
+        <div className="creation-identity experiment-identity">
+          <label>
+            Bozze salvate
+            <select
+              value=""
+              onChange={(e) => {
+                const draft = drafts.find((d) => d.id === e.target.value);
+                if (draft) setConfig(draft.configuration);
+              }}
+            >
+              <option value="">Carica una bozza</option>
+              {drafts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.configuration.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Nome esperimento
+            <input
+              ref={inputRef}
+              value={config.name}
+              onChange={(e) => change({ name: e.target.value })}
             />
-            {!!preview?.invalidFeatures.length && (
-              <p role="alert">
-                Feature del modello non disponibili:{' '}
-                {preview.invalidFeatures.join(', ')}. Le selezioni sono state
-                conservate.
-              </p>
-            )}
-            <ModelParameters
-              catalog={catalog}
-              config={config}
-              change={change}
+          </label>
+          <label>
+            Descrizione
+            <textarea
+              rows={1}
+              value={config.description}
+              onChange={(e) => change({ description: e.target.value })}
             />
-            <EarlyStoppingSettings
-              config={config}
-              change={change}
-              enabled={
-                !!catalog?.modelMetadata?.[config.modelAlgorithm]?.earlyStopping
-              }
-            />
-          </section>
-        </fieldset>
+          </label>
+        </div>
+        <section
+          className="pipeline-card"
+          role="group"
+          aria-labelledby="pipeline-heading"
+        >
+          <h3 id="pipeline-heading">Pipeline</h3>
+          <div className="creation-columns">
+            <section
+              className="creation-column"
+              aria-label="Trasformazioni e anteprima"
+            >
+              <PipelineSteps
+                catalog={catalog}
+                steps={config.steps}
+                available={available}
+                generated={editor.generated}
+                schemaStatus={editor.schemaStatus}
+                target={laboratory.targetVariable}
+                preview={preview}
+                onChange={(steps) => change({ steps })}
+              />
+            </section>
+            <section
+              className="pipeline-model creation-column"
+              aria-labelledby="pipeline-model-heading"
+            >
+              <h3 id="pipeline-model-heading">Modello</h3>
+              <ModelChoice catalog={catalog} config={config} change={change} />
+              <FeaturePicker
+                label="Feature del modello"
+                values={config.features}
+                available={available(config.steps.length)}
+                generated={editor.generated(config.steps.length)}
+                status={editor.schemaStatus(config.steps.length)}
+                onChange={(features) => change({ features })}
+              />
+            </section>
+            <section
+              className="creation-column"
+              aria-labelledby="parameters-heading"
+            >
+              <h3 id="parameters-heading">Parametri e training</h3>
+              <ModelParameters
+                catalog={catalog}
+                config={config}
+                change={change}
+              />
+              <EarlyStoppingSettings
+                config={config}
+                change={change}
+                enabled={
+                  !!catalog?.modelMetadata?.[config.modelAlgorithm]
+                    ?.earlyStopping
+                }
+              />
+            </section>
+          </div>
+          {!!preview?.invalidFeatures.length && (
+            <p role="alert" className="creation-status">
+              Feature del modello non disponibili:{' '}
+              {preview.invalidFeatures.join(', ')}. Le selezioni sono state
+              conservate.
+            </p>
+          )}
+          <p role="status" className="creation-status">
+            {previewStatus}
+          </p>
+        </section>
         <footer className="modal-actions">
+          <span className="creation-selection">
+            {config.steps.length} passaggi · {config.features.length} feature
+            selezionate
+          </span>
           <button type="button" onClick={onClose}>
             Annulla
           </button>

@@ -52,9 +52,7 @@ export function CreateProjectModal({
     const newProject: Project = {
       id: `proj-${Date.now()}`,
       name: trimmedName,
-      description:
-        description.trim() ||
-        'Progetto di ricerca empirica creato con EmpiricML Studio.',
+      description: description.trim(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       laboratories: [],

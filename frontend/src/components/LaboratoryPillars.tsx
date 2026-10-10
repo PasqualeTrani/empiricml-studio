@@ -2,7 +2,7 @@ import { Database, GitCompare, BarChart3, Scale } from 'lucide-react';
 import { Laboratory } from '../types/empiric';
 
 export const cardPillars = {
-  grid: 'grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-xs',
+  grid: 'grid grid-cols-2 gap-2.5 pt-1 text-xs',
   card: 'p-2.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)]',
   title:
     'text-[10px] text-[var(--text-muted)] uppercase font-mono font-medium flex items-center gap-1',

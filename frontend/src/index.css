@@ -561,3 +561,204 @@ button.primary-action:hover {
     transform: rotate(360deg);
   }
 }
+
+/* Creation forms own their layout; experiment details retain the reading view. */
+.creation-panel {
+  width: min(100%, 1600px);
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.creation-panel .modal-heading {
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.creation-identity,
+.creation-columns,
+.parameter-grid,
+.metric-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.creation-columns {
+  grid-template-columns: 1fr;
+  min-height: 0;
+}
+
+.creation-column {
+  min-width: 0;
+  min-height: 0;
+}
+
+.creation-column h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-surface);
+  padding-bottom: 0.25rem;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  margin-bottom: 0.75rem;
+}
+
+.creation-panel label {
+  margin-block: 0.5rem;
+}
+
+.creation-panel :is(input:not([type='checkbox']), select, textarea) {
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  min-height: 2.25rem;
+}
+
+.creation-identity textarea {
+  height: 2.25rem;
+  resize: none;
+}
+
+.creation-panel fieldset {
+  margin-block: 0.75rem;
+  padding: 0.625rem;
+}
+
+.creation-panel .pipeline-card {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-height: 0;
+}
+
+.creation-panel .pipeline-card > h3 {
+  flex-shrink: 0;
+  padding: 0 0 0.5rem;
+}
+
+.creation-panel .pipeline-model {
+  border: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+
+.creation-panel .modal-actions {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.creation-panel details {
+  padding-block: 0.5rem;
+}
+
+.creation-panel details:has([aria-invalid='true']) > summary::after {
+  content: ' · Valore non valido';
+  color: var(--status-danger-fg);
+}
+
+.creation-panel .table-scroll,
+.creation-panel .schema-list,
+.creation-panel .feature-chips {
+  max-height: 12rem;
+  overflow: auto;
+}
+
+.creation-panel .parameter-grid > *,
+.creation-panel .metric-options > * {
+  min-width: 0;
+  margin-block: 0;
+}
+
+.creation-panel .metric-options label {
+  display: flex;
+  align-items: baseline;
+}
+
+.creation-panel .creation-status {
+  flex-shrink: 0;
+  margin-top: 0.5rem;
+}
+
+.laboratory-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.laboratory-card {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .laboratory-card {
+    flex-basis: calc((100% - 1rem) / 2);
+  }
+
+  .creation-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .experiment-identity {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .laboratory-card {
+    flex-basis: calc((100% - 2rem) / 3);
+  }
+
+  .creation-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .creation-panel > :not(.creation-columns, .pipeline-card) {
+    flex-shrink: 0;
+  }
+
+  .creation-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: hidden;
+  }
+
+  .creation-column {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding-right: 0.5rem;
+  }
+
+  .creation-panel .pipeline-card {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 767px) {
+  .creation-identity,
+  .parameter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Reflow at high zoom or short landscape heights keeps every field reachable. */
+@media (max-height: 600px) {
+  .creation-panel {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .creation-columns,
+  .creation-column {
+    overflow: visible;
+  }
+}
+
+.creation-selection {
+  align-self: center;
+  margin-right: auto;
+  color: var(--text-muted);
+}

@@ -67,48 +67,55 @@ export function PipelineSteps({
           <legend>
             {index + 1}. {step.transformer}
           </legend>
-          <button
-            type="button"
-            disabled={index === 0}
-            onClick={() => move(index, -1)}
-          >
-            Sposta su
-          </button>
-          <button
-            type="button"
-            disabled={index === steps.length - 1}
-            onClick={() => move(index, 1)}
-          >
-            Sposta giù
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              change({ steps: steps.filter((_, i) => i !== index) })
-            }
-          >
-            Rimuovi passaggio
-          </button>
-          {catalog?.transformers
-            .find((t) => t.name === step.transformer)
-            ?.parameters.map((parameter) => (
-              <ParameterEditor
-                key={parameter.name}
-                parameter={parameter}
-                columns={available(index)}
-                generated={generated(index)}
-                status={schemaStatus(index)}
-                target={target}
-                value={step.parameters[parameter.name]}
-                onChange={(value) => {
-                  const parameters = { ...step.parameters };
-                  if (value === undefined) delete parameters[parameter.name];
-                  else parameters[parameter.name] = value;
-                  updateStep(index, { ...step, parameters });
-                }}
-              />
-            ))}
-          <StepSchema step={preview?.steps[index]} />
+          <details open>
+            <summary>
+              Configura passaggio
+              {Array.isArray(step.parameters.features) &&
+                ` · ${step.parameters.features.length} feature`}
+            </summary>
+            <button
+              type="button"
+              disabled={index === 0}
+              onClick={() => move(index, -1)}
+            >
+              Sposta su
+            </button>
+            <button
+              type="button"
+              disabled={index === steps.length - 1}
+              onClick={() => move(index, 1)}
+            >
+              Sposta giù
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                change({ steps: steps.filter((_, i) => i !== index) })
+              }
+            >
+              Rimuovi passaggio
+            </button>
+            {catalog?.transformers
+              .find((t) => t.name === step.transformer)
+              ?.parameters.map((parameter) => (
+                <ParameterEditor
+                  key={parameter.name}
+                  parameter={parameter}
+                  columns={available(index)}
+                  generated={generated(index)}
+                  status={schemaStatus(index)}
+                  target={target}
+                  value={step.parameters[parameter.name]}
+                  onChange={(value) => {
+                    const parameters = { ...step.parameters };
+                    if (value === undefined) delete parameters[parameter.name];
+                    else parameters[parameter.name] = value;
+                    updateStep(index, { ...step, parameters });
+                  }}
+                />
+              ))}
+            <StepSchema step={preview?.steps[index]} />
+          </details>
         </fieldset>
       ))}
     </section>

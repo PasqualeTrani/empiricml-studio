@@ -644,6 +644,11 @@ button.primary-action:hover {
 }
 
 .creation-panel .modal-actions {
+  position: sticky;
+  bottom: -1rem;
+  z-index: 3;
+  background: var(--bg-surface);
+  padding-bottom: 0.75rem;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
 }

@@ -1,0 +1,70 @@
+import { usePipelineEditor } from '../hooks/usePipelineEditor';
+import { FeaturePicker } from './FeaturePicker';
+import { BaselineList, MultiRunSettings } from './LaunchSettings';
+import { ModelChoice } from './ModelChoice';
+import { ModelParameters, EarlyStoppingSettings } from './ModelSettings';
+
+export function ExperimentModel({
+  editor,
+}: {
+  editor: ReturnType<typeof usePipelineEditor>;
+}) {
+  const { config, catalog, change, available } = editor;
+  const settings = config.editor || {
+    mode: 'single',
+    parameter: '',
+    values: [],
+  };
+  const baseline = settings.mode === 'baseline';
+  const multiRun = settings.mode === 'multi-run';
+  return (
+    <>
+      <section
+        className="pipeline-model creation-column"
+        aria-labelledby="pipeline-model-heading"
+      >
+        <h3 id="pipeline-model-heading">Modello</h3>
+        {baseline ? (
+          <BaselineList presets={catalog?.baselines || []} />
+        ) : (
+          <ModelChoice catalog={catalog} config={config} change={change} />
+        )}
+        <FeaturePicker
+          label="Feature del modello"
+          values={config.features}
+          available={available(config.steps.length)}
+          generated={editor.generated(config.steps.length)}
+          status={editor.schemaStatus(config.steps.length)}
+          onChange={(features) => change({ features })}
+        />
+      </section>
+      <section className="creation-column" aria-labelledby="parameters-heading">
+        <h3 id="parameters-heading">Parametri e training</h3>
+        {multiRun && (
+          <MultiRunSettings
+            settings={settings}
+            catalog={catalog}
+            config={config}
+            onChange={(editor) => change({ editor })}
+          />
+        )}
+        {!baseline && (
+          <ModelParameters
+            varyingParameter={multiRun ? settings.parameter : undefined}
+            catalog={catalog}
+            config={config}
+            change={change}
+          />
+        )}
+        <EarlyStoppingSettings
+          config={config}
+          change={change}
+          enabled={
+            !baseline &&
+            !!catalog?.modelMetadata?.[config.modelAlgorithm]?.earlyStopping
+          }
+        />
+      </section>
+    </>
+  );
+}

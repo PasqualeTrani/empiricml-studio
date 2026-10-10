@@ -68,3 +68,54 @@ describe('native results interactions', () => {
     ).toBeTruthy();
   });
 });
+
+it('keeps the focused experiment when metric metadata changes the default sort', async () => {
+  const { act } = await import('@testing-library/react');
+  const { NativeResultsTable } = await import('./NativeResultsTable');
+  let resolveCatalog!: (value: unknown) => void;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveCatalog = resolve;
+        }),
+    ),
+  );
+  const inspect = vi.fn();
+  const table = {
+    ...laboratory.results,
+    rows: laboratory.results.rows.map((row) => ({
+      ...row,
+      cv_mean_score_1: row.experiment_id === 1 ? 0.01 : 1,
+    })),
+  };
+  try {
+    render(
+      <NativeResultsTable
+        table={table}
+        metrics={laboratory.metrics}
+        experiments={laboratory.experiments}
+        onInspect={inspect}
+      />,
+    );
+    const alpha = screen.getByRole('row', {
+      name: 'Dettagli esperimento Alpha',
+    });
+    alpha.focus();
+    await act(async () =>
+      resolveCatalog({
+        ok: true,
+        status: 200,
+        json: async () => ({ metrics: [{ name: 'RMSE', minimize: true }] }),
+      }),
+    );
+    expect(document.activeElement).toBe(
+      screen.getByRole('row', { name: 'Dettagli esperimento Alpha' }),
+    );
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    expect(inspect).toHaveBeenCalledWith(laboratory.experiments[0]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

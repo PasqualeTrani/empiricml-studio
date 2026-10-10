@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.6.0 (2026-10-10)
+
+### Feat
+
+- Add native ten-model baseline batches and ordered parameter multi-runs with atomic queue submission.
+- Preserve launch settings in drafts and display launch membership and baseline preprocessing in experiment details.
+
+### Fix
+
+- Preserve focused experiments when native results are sorted and keep launch actions visible in the editor.
+
 ## v0.5.0 (2026-10-10)
 
 ### Feat

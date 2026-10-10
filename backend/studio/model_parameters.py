@@ -91,3 +91,26 @@ def validate_model_parameters(algorithm, problem, params, allowed):
         if len(normalized) != len(weights):
             raise ValueError(f'{algorithm}: duplicate encoded class_weight keys')
         params['class_weight'] = normalized
+
+
+def execution_parameters(algorithm, allowed, config, problem):
+    params = {}
+    if algorithm == 'CatBoost':
+        params.update(
+            task_type='CPU', thread_count=2, verbose=False, allow_writing_files=False
+        )
+    elif 'n_jobs' in allowed:
+        params['n_jobs'] = 2
+    if algorithm == 'XGBoost':
+        params.update(device='cpu', enable_categorical=True)
+        if config['earlyStopping']:
+            params['early_stopping_rounds'] = config['earlyStoppingRounds']
+    if algorithm == 'SVM' and problem == 'binary':
+        params['probability'] = True
+    if algorithm == 'MLP':
+        params['early_stopping'] = False
+    if algorithm == 'HistGradientBoosting':
+        params.update(early_stopping=config['earlyStopping'], validation_fraction=None)
+        if config['earlyStopping']:
+            params['n_iter_no_change'] = config['earlyStoppingRounds']
+    return params

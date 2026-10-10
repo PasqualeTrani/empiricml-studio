@@ -65,9 +65,27 @@ class Step(Contract):
     parameters: dict[str, Any] = Field(default_factory=dict)
 
 
-class PipelineInput(Contract):
+class CommonPipelineInput(Contract):
     name: str = Field(default='Untitled experiment', min_length=1, max_length=200)
     description: str = ''
+    steps: list[Step] = Field(default_factory=list)
+    features: list[str] = Field(default_factory=list)
+    classificationThreshold: float = Field(default=0.5, gt=0, lt=1)
+
+    @model_validator(mode='after')
+    def unique_features(self):
+        if len(set(self.features)) != len(self.features) or any(
+            not f for f in self.features
+        ):
+            raise ValueError(
+                'Feature names must be nonempty and unique; names are preserved exactly'
+            )
+        if len({step.id for step in self.steps}) != len(self.steps):
+            raise ValueError('Step IDs must be unique')
+        return self
+
+
+class PipelineInput(CommonPipelineInput):
     modelAlgorithm: Literal[
         'XGBoost',
         'LightGBM',
@@ -81,24 +99,36 @@ class PipelineInput(Contract):
         'HistGradientBoosting',
         'MLP',
     ] = 'XGBoost'
-    steps: list[Step] = Field(default_factory=list)
-    features: list[str] = Field(default_factory=list)
     hyperparameters: dict[str, Any] = Field(default_factory=dict)
     earlyStopping: bool = False
     earlyStoppingRounds: int = Field(default=20, ge=1)
     validationFraction: float = Field(default=0.2, gt=0, lt=0.5)
-    classificationThreshold: float = Field(default=0.5, gt=0, lt=1)
+
+
+class EditorSettings(Contract):
+    mode: Literal['single', 'baseline', 'multi-run'] = 'single'
+    parameter: str = ''
+    values: list[Any] = Field(default_factory=list)
+
+
+class DraftInput(PipelineInput):
+    editor: EditorSettings = Field(default_factory=EditorSettings)
+
+
+class BaseExperimentsInput(CommonPipelineInput):
+    pass
+
+
+class MultiRunInput(Contract):
+    configuration: PipelineInput
+    parameter: str = Field(min_length=1)
+    values: list[Any] = Field(min_length=2)
 
     @model_validator(mode='after')
-    def unique_features(self):
-        if len(set(self.features)) != len(self.features) or any(
-            not f for f in self.features
-        ):
-            raise ValueError(
-                'Feature names must be nonempty and unique; names are preserved exactly'
-            )
-        if len({step.id for step in self.steps}) != len(self.steps):
-            raise ValueError('Step IDs must be unique')
+    def distinct_values(self):
+        for index, value in enumerate(self.values):
+            if value in self.values[:index]:
+                raise ValueError('Multi-run values must be distinct')
         return self
 
 

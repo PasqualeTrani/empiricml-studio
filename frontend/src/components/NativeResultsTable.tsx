@@ -76,9 +76,9 @@ export function NativeResultsTable({
           onSort={setSort}
         />
         <tbody>
-          {rows.map(({ row, experiment }, index) => (
+          {rows.map(({ row, experiment }) => (
             <ResultTableRow
-              key={index}
+              key={`${row.experiment_id}:${row.fold_number}`}
               columns={table.columns}
               row={row}
               onOpen={

@@ -6,7 +6,7 @@ import polars as pl
 from studio.catalog import MODELS, model_class
 from studio.context import FoldContext
 from studio.db import DATA_DIR
-from studio.model_parameters import validate_model_parameters
+from studio.model_parameters import execution_parameters, validate_model_parameters
 from studio.pipeline import BlockedStep, schema, transform_partitions
 from studio.validation import ROW_ID, inner_split, splits
 from threadpoolctl import threadpool_limits
@@ -29,6 +29,10 @@ def model_frame(frame, features):
 
 
 def create_model(config, lab):
+    if config.get('baselinePreset'):
+        from studio.baselines import create_baseline
+
+        return create_baseline(config, lab)
     algorithm = config['modelAlgorithm']
     params = dict(config['hyperparameters'])
     cls = model_class(algorithm, lab['problem'])
@@ -36,24 +40,7 @@ def create_model(config, lab):
     validate_model_parameters(algorithm, lab['problem'], params, allowed)
     if config['earlyStopping'] and not MODELS[algorithm].early_stopping:
         raise ValueError(f'{algorithm}: application early stopping is unsupported')
-    if algorithm == 'CatBoost':
-        params.update(
-            task_type='CPU', thread_count=2, verbose=False, allow_writing_files=False
-        )
-    elif 'n_jobs' in allowed:
-        params['n_jobs'] = 2
-    if algorithm == 'XGBoost':
-        params.update(device='cpu', enable_categorical=True)
-        if config['earlyStopping']:
-            params['early_stopping_rounds'] = config['earlyStoppingRounds']
-    if algorithm == 'SVM' and lab['problem'] == 'binary':
-        params['probability'] = True
-    if algorithm == 'MLP':
-        params['early_stopping'] = False
-    if algorithm == 'HistGradientBoosting':
-        params.update(early_stopping=config['earlyStopping'], validation_fraction=None)
-        if config['earlyStopping']:
-            params['n_iter_no_change'] = config['earlyStoppingRounds']
+    params.update(execution_parameters(algorithm, allowed, config, lab['problem']))
     return cls(**params)
 
 

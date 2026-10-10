@@ -1,6 +1,6 @@
 # Codebase Goal
 
-EmpiricML Studio runs persistent, individual tabular regression and binary classification experiments on CPU.
+EmpiricML Studio runs persistent tabular regression and binary classification experiments on CPU.
 
 # Instructions
 
@@ -28,7 +28,7 @@ Nginx serves the Vite build and proxies relative `/api/v1` requests to FastAPI. 
 
 One separately locked worker handles a persistent sequential queue. Restarts mark running jobs interrupted without retrying; queued jobs survive. Active jobs block deletion. Laboratory dataset and evaluation protocol are immutable.
 
-No demo records or simulated scores are shipped. The legacy browser workspace key is removed while the theme is preserved. Automatic baseline batteries remain disabled; individual standard estimators are available.
+No demo records or simulated scores are shipped. The legacy browser workspace key is removed while the theme is preserved. The editor supports single experiments, native ten-model baseline batteries and ordered multi-runs varying one editable parameter. Batch validation and job insertion are atomic; failures remain independent in the sequential worker.
 
 Pipelines contain ordered, repeatable native EmpiricML transformers and explicit parameters. Each new model and transformer feature list starts empty. Model features may reference generated columns; they are selected after transformations. Preview fits temporary transformers only on the first training partition. The native Pipeline estimator recreates them per fit and validates schema, protected target and row identity at every step.
 
@@ -44,13 +44,15 @@ Display metadata timestamps as `YYYY-MM-DD HH:mm UTC` with UTC only at the end o
 
 Progressive preview returns completed schemas and `blockedStep` for an incomplete or failing step. Reuse only schemas from the unchanged pipeline prefix; ignore obsolete responses. Preview requests depend on steps and training partition settings, not model parameters or experiment metadata. Feature selectors preserve exact names, ordered selections and invalid choices for correction.
 
-The backend catalog exposes all ten EmpiricML baseline families per problem, native constructor parameters, locked controls and early stopping metadata. Transformers are configured manually; changing models preserves steps without proposing or inserting any. One Pipeline group keeps transformation → model → parameter DOM order; creation forms show three columns at 1280px, two at 768px and one below. Desktop columns scroll locally, keeping identity, status and actions visible. Native details keep inputs mounted, preserving incomplete values. Existing drafts retain ordinary steps, including those accepted from former suggestions. Native EmpiricML preprocessing need not numerically match scikit-learn baselines.
+The backend catalog exposes all ten EmpiricML baseline families per problem, native constructor parameters, locked controls and early stopping metadata. Transformers are configured manually; changing models preserves steps without proposing or inserting any. One Pipeline group keeps transformation → model → parameter DOM order; creation forms show three columns at 1280px, two at 768px and one below. Desktop columns scroll locally, keeping identity, status and actions visible. Native details keep inputs mounted, preserving incomplete values. Existing drafts retain ordinary steps, including those accepted from former suggestions. Single/multi-run transformations use native EmpiricML transformers. Baseline mode uses the public `baseline_pipelines` recipes, retaining scikit-learn imputer/scaler pipelines after common transformations and feature selection, recreated per fold. Studio CPU/thread controls, SVC probabilities and disabled early stopping apply. Unwrap the final estimator for fitted metadata. Draft-only `editor` settings never enter preview/training contracts; old drafts default to single.
 
 SVC requires probability=True (extra calibration cost, deprecated in pinned scikit-learn 1.9.1). Binary class_weight dictionaries refer to encoded 0/1 labels. Precomputed kernels/distances are unsupported. Only the four boosting families support application early stopping; HistGradientBoosting uses external X_val/y_val after the inner split, never a native random split. MLP validation stopping is disabled; convergence settings remain configurable. Fitted iteration metadata is nullable; never synthesize a best iteration.
 
 Temporal comparisons must use Polars `str.to_datetime()` for string dates, matching pinned EmpiricML. Preserve original rows/values and keep equal timestamps together in early stopping. Historical time-based results require rerunning, not rewriting.
 
 Serialize experiment class metadata through `json_safe` before publishing jobs and checkpoints; binary labels can be native dates or datetimes.
+
+Native result rows use experiment/fold identity as React keys; sorting when metric metadata arrives must preserve the focused experiment.
 
 Workspace refreshes accept completions newer than the last applied completion, allowing progress while another poll is pending. Comparison requests belong to their selections and laboratory; invalidate on changes and cleanup, and guard results, errors and busy state together.
 

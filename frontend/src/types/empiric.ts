@@ -33,7 +33,22 @@ export interface Transformer {
   description: string;
   parameters: Parameter[];
 }
+export interface BaselinePreset {
+  id: string;
+  modelAlgorithm: string;
+  version: string;
+  preprocessing: { name: string; parameters: Record<string, unknown> }[];
+}
+export interface EditorSettings {
+  mode: 'single' | 'baseline' | 'multi-run';
+  parameter: string;
+  values: unknown[];
+}
+export interface EditorConfiguration extends Configuration {
+  editor?: EditorSettings;
+}
 export interface Catalog {
+  baselines?: BaselinePreset[];
   validationMethods: {
     name: string;
     parameters: string[];
@@ -55,6 +70,7 @@ export interface PipelineStep {
   parameters: Record<string, unknown>;
 }
 export interface Configuration {
+  baselinePreset?: BaselinePreset;
   name: string;
   description: string;
   modelAlgorithm: string;
@@ -95,6 +111,15 @@ export interface Result {
   classes: unknown[] | null;
 }
 export interface Experiment {
+  launch?: {
+    id: string;
+    type: 'baseline' | 'multi-run';
+    name: string;
+    position: number;
+    total: number;
+    parameter?: string;
+    value?: unknown;
+  };
   id: string;
   labId: string;
   nativeExperimentId: number | null;

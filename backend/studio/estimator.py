@@ -2,10 +2,9 @@
 
 import joblib
 from empml.base import BaseEstimator
-from studio.artifacts import fitted_iterations
+from studio.baselines import fitted_metadata
 from studio.context import FoldContext
 from studio.pipeline import check_model_features, transform_partitions, verify_rows
-from studio.serialization import json_safe
 from studio.training import create_model, fit_model, predict
 from studio.validation import inner_split
 
@@ -32,17 +31,11 @@ class PipelineEstimator(BaseEstimator):
             check_model_features(partition, self.config, self.lab, fold)
         self.model = create_model(self.config, self.lab)
         fit_model(self.model, train, others[0] if others else None, context)
-        effective = (
-            self.model.get_all_params()
-            if self.config['modelAlgorithm'] == 'CatBoost'
-            else self.model.get_params()
-        )
         self.folds.append(
             {
                 'fold': fold,
-                'effectiveParameters': json_safe(effective),
                 'schema': reports,
-                **fitted_iterations(self.model, self.config['modelAlgorithm']),
+                **fitted_metadata(self.model, self.config['modelAlgorithm']),
             }
         )
         joblib.dump(

@@ -31,17 +31,21 @@ def train(dataset, lab, config, job_id):
     result = {
         'details': dataframe_table(native._details_of(identifier)),
         'folds': estimator.folds,
-        'versions': {
-            name: importlib.metadata.version(name)
-            for name in [
-                'empiricml',
-                'xgboost',
-                'lightgbm',
-                'catboost',
-                'scikit-learn',
-                'polars',
-            ]
-        },
+        'versions': runtime_versions(),
         'classes': json_safe(classes),
     }
     return result, identifier, checkpoint_values(native)
+
+
+def runtime_versions():
+    return {
+        name: importlib.metadata.version(name)
+        for name in [
+            'empiricml',
+            'xgboost',
+            'lightgbm',
+            'catboost',
+            'scikit-learn',
+            'polars',
+        ]
+    }

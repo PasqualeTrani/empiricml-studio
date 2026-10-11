@@ -1,5 +1,7 @@
 """Keep native baseline recipes while enforcing Studio execution controls."""
 
+from importlib.metadata import version
+
 from empml.baselines import baseline_pipelines
 from sklearn.pipeline import Pipeline
 from studio.catalog import MODELS, model_class
@@ -40,7 +42,7 @@ def baseline_catalog(problem):
             'id': name,
             'modelAlgorithm': models[type(final_estimator(model))],
             'preprocessing': preprocessing(model),
-            'version': '0.2.2',
+            'version': version('empiricml'),
         }
         for name, model in native_baselines(problem).items()
     ]

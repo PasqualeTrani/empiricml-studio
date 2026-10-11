@@ -40,7 +40,8 @@ export interface BaselinePreset {
   preprocessing: { name: string; parameters: Record<string, unknown> }[];
 }
 export interface EditorSettings {
-  mode: 'single' | 'baseline' | 'multi-run';
+  mode: 'single' | 'baseline' | 'multi-run' | 'hpo';
+  hpo?: HpoSettings;
   parameter: string;
   values: unknown[];
 }
@@ -113,7 +114,9 @@ export interface Result {
 export interface Experiment {
   launch?: {
     id: string;
-    type: 'baseline' | 'multi-run';
+    type: 'baseline' | 'multi-run' | 'hpo';
+    primaryMetric?: string;
+    combination?: Record<string, unknown>;
     name: string;
     position: number;
     total: number;
@@ -163,4 +166,38 @@ export interface Project {
   createdAt: string;
   updatedAt: string;
   laboratories: Laboratory[];
+}
+
+export interface HpoSettings {
+  parameters: { name: string; values: unknown[] }[];
+  searchType: 'grid' | 'random';
+  numSamples?: number;
+  randomSeed: number;
+  primaryMetric: string;
+}
+export interface HpoSummary {
+  launch: NonNullable<Experiment['launch']>;
+  total: number;
+  counts: Record<Experiment['status'], number>;
+  best: { experimentId: string; name: string; score: number } | null;
+  provisional: boolean;
+}
+export interface ImportanceFeature {
+  feature: string;
+  mean: number | null;
+  finiteFolds: number;
+  folds: (number | null)[];
+}
+export interface ImportanceJob {
+  id: string;
+  labId: string;
+  experimentId: string;
+  name: string;
+  status: Experiment['status'];
+  features: string[];
+  metric: string;
+  nIters: number;
+  createdAt: string;
+  error: string | null;
+  result?: { native: NativeTable; features: ImportanceFeature[] } | null;
 }

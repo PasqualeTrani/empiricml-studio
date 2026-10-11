@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.7.0 (2026-10-11)
+
+### Feat
+
+- Add native grid and seeded random hyperparameter searches with persistent trial summaries and best-result selection.
+- Add queued feature importance analyses with native fold results, charts and sortable tables.
+
+### Chore
+
+- Upgrade EmpiricML to 0.2.3 while preserving historical checkpoints and version metadata.
+
 ## v0.6.0 (2026-10-10)
 
 ### Feat

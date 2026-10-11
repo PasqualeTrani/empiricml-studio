@@ -117,6 +117,79 @@ html.dark {
   padding: 1rem;
 }
 
+.analysis-panel {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+.analysis-panel h2,
+.analysis-panel h3 {
+  font-weight: 600;
+}
+
+.analysis-panel form,
+.analysis-panel label,
+.hpo-settings,
+.hpo-parameter {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.analysis-panel select,
+.analysis-panel input {
+  max-width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.4rem;
+  background: var(--bg-primary);
+}
+
+.analysis-table-scroll {
+  overflow-x: auto;
+}
+
+.importance-table {
+  width: 100%;
+  text-align: left;
+}
+
+.importance-table th,
+.importance-table td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.importance-chart-row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 1fr) minmax(5rem, 3fr) minmax(5rem, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.importance-track {
+  position: relative;
+  height: 1.5rem;
+  background: linear-gradient(
+    to right,
+    transparent 49.8%,
+    var(--border-strong) 50%,
+    transparent 50.2%
+  );
+}
+
+.importance-bar {
+  position: absolute;
+  top: 0.25rem;
+  height: 1rem;
+  background: var(--accent-primary);
+}
+
+.importance-bar.negative {
+  background: var(--text-muted);
+}
+
 .editor-panel {
   width: min(100%, 900px);
   max-height: 92dvh;
@@ -200,6 +273,7 @@ html.dark {
   margin-right: 0.5rem;
 }
 
+.analysis-panel button,
 .editor-panel button,
 .comparison-panel button,
 .queue-item button {

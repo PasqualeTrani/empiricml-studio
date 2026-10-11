@@ -1,3 +1,5 @@
+import { FeatureImportancePanel } from './FeatureImportancePanel';
+import { HpoLaunches } from './HpoLaunches';
 import { useState } from 'react';
 import { ChevronLeft, Plus, TestTube2 } from 'lucide-react';
 import { Experiment, Laboratory, Project } from '../types/empiric';
@@ -117,7 +119,16 @@ export function LaboratoryDetailView({
           ))}
         </section>
       )}
+      <HpoLaunches
+        key={`hpo-${laboratory.id}`}
+        laboratory={laboratory}
+        onInspect={onInspectExperiment}
+      />
       <ComparisonPanel laboratory={laboratory} />
+      <FeatureImportancePanel
+        key={`importance-${laboratory.id}`}
+        laboratory={laboratory}
+      />
     </div>
   );
 }

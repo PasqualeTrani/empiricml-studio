@@ -1,3 +1,5 @@
+import { HpoSettingsPanel } from './HpoSettings';
+import { Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
 import { FeaturePicker } from './FeaturePicker';
 import { BaselineList, MultiRunSettings } from './LaunchSettings';
@@ -6,7 +8,9 @@ import { ModelParameters, EarlyStoppingSettings } from './ModelSettings';
 
 export function ExperimentModel({
   editor,
+  laboratory,
 }: {
+  laboratory: Laboratory;
   editor: ReturnType<typeof usePipelineEditor>;
 }) {
   const { config, catalog, change, available } = editor;
@@ -46,6 +50,14 @@ export function ExperimentModel({
             catalog={catalog}
             config={config}
             onChange={(editor) => change({ editor })}
+          />
+        )}
+        {settings.mode === 'hpo' && settings.hpo && (
+          <HpoSettingsPanel
+            settings={settings.hpo}
+            laboratory={laboratory}
+            parameters={catalog?.models[config.modelAlgorithm] || []}
+            onChange={(hpo) => change({ editor: { ...settings, hpo } })}
           />
         )}
         {!baseline && (

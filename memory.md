@@ -20,7 +20,7 @@ Unused AI Studio/Gemini environment setup, metadata, dependencies and the resear
 
 Frontend sources/assets are in `frontend/src/`, with frontend configs and browser tests in `frontend/`. Build output is `frontend/dist/`. Keep one root npm manifest/lockfile and existing npm/Make entry points.
 
-EmpiricML 0.2.2 `Lab.run_experiment` owns evaluation. `Laboratory.results` preserves the ordered schema and rows of `lab.results`; experiment details come from `lab.results_details`. Never recompute native aggregates in the API or UI. Encode nonfinite values as null and timestamps as UTC.
+EmpiricML 0.2.3 `Lab.run_experiment` owns evaluation. `Laboratory.results` preserves the ordered schema and rows of `lab.results`; experiment details come from `lab.results_details`. Never recompute native aggregates in the API or UI. Encode nonfinite values as null and timestamps as UTC.
 
 `WorkspaceLab` customizes artifact storage only. UUID paths map native numeric experiment IDs to application jobs. Atomic versioned checkpoint files are published with result tables and completed jobs in one SQLite transaction. Restore only the committed checkpoint; failed/interrupted runs publish no rows. Deletions checkpoint filtered native tables without reusing IDs.
 
@@ -32,7 +32,7 @@ No demo records or simulated scores are shipped. The legacy browser workspace ke
 
 Pipelines contain ordered, repeatable native EmpiricML transformers and explicit parameters. Each new model and transformer feature list starts empty. Model features may reference generated columns; they are selected after transformations. Preview fits temporary transformers only on the first training partition. The native Pipeline estimator recreates them per fit and validates schema, protected target and row identity at every step.
 
-EmpiricML 0.2.2, XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10 are pinned with a hashed Python lockfile. Native defaults apply unless explicitly overridden; CPU and thread limits are enforced. Optional early stopping uses an internal training partition, respecting classes, groups or time. The outer fold is reserved for evaluation; native training scores evaluate the complete outer training partition. Probability and class metrics have explicit routing; paired permutation tests use EmpiricML.
+EmpiricML 0.2.3, XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10 are pinned with a hashed Python lockfile. Native defaults apply unless explicitly overridden; CPU and thread limits are enforced. Optional early stopping uses an internal training partition, respecting classes, groups or time. The outer fold is reserved for evaluation; native training scores evaluate the complete outer training partition. Probability and class metrics have explicit routing; paired permutation tests use EmpiricML.
 
 Commitizen 4.19.2 manages SemVer through the npm provider. pre-commit migration mode preserves Git LFS hooks. Qlty 0.651.0 uses pinned plugins; maintainability thresholds remain unchanged and the SARIF gate rejects findings and scanner errors.
 
@@ -59,6 +59,10 @@ Workspace refreshes accept completions newer than the last applied completion, a
 The commit-push-merge-bump skill must publish an annotated `v$version` tag at the verified resulting commit on the target branch after merge, matching `package.json` and `package-lock.json`. Verify the remote tag before branch cleanup; do not publish GitHub Releases.
 
 New project descriptions default to an empty string; omit empty description paragraphs and preserve previously saved descriptions. Laboratory cards share each row equally, including incomplete rows, with at most three cards.
+
+HPO uses native `generate_params_list` and the existing atomic launch/worker path. Cap grids at 10,000 combinations and launches at 256 trials. Derive summaries from surviving launch metadata and finite native results using `select_hpo_best`; resolve ties by launch position. Winners are provisional while jobs are active and do not imply statistical significance.
+
+Feature importance jobs are children of completed experiments and share the sequential queue. `ImportancePipeline` delegates fold fitting to `PipelineEstimator`, exposing fitted preprocessing and a predictor on final model inputs to the public native importance method. Analyze every selected final feature independently, using the first laboratory metric and saved threshold/training settings. Refit per fold in temporary directories; never change source artifacts/checkpoints. Persist native fold values and means over finite folds, retaining negative/undefined values and finite-fold counts. Analyses protect ancestors during execution and cascade on experiment deletion. Historical version metadata is immutable; the 0.2.2 checkpoint fixture verifies restoration under 0.2.3.
 
 # Errors to Avoid
 

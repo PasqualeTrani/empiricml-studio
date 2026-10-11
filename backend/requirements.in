@@ -3,7 +3,7 @@ uvicorn==0.41.0
 sqlalchemy==2.0.48
 alembic==1.18.4
 python-multipart==0.0.32
-empiricml==0.2.2
+empiricml==0.2.3
 xgboost==3.4.1
 lightgbm==4.7.0
 catboost==1.2.10

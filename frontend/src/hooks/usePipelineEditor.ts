@@ -63,19 +63,7 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
     };
   }, [isOpen, laboratory.id, laboratory.datasetId, laboratory.problem]);
   const change = (values: Partial<EditorConfiguration>) =>
-    setConfig((c) => ({
-      ...c,
-      ...values,
-      ...(values.modelAlgorithm && values.modelAlgorithm !== c.modelAlgorithm
-        ? {
-            editor: {
-              mode: c.editor?.mode || 'single',
-              parameter: '',
-              values: [],
-            },
-          }
-        : {}),
-    }));
+    setConfig((current) => updateConfiguration(current, values));
   const saveDraft = async () => {
     const saved = await post<Draft>(
       `/laboratories/${laboratory.id}/pipelines`,
@@ -103,5 +91,27 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
     saveDraft,
     startExperiment: () => startExperiment(laboratory.id, config),
     ...previewState,
+  };
+}
+
+function updateConfiguration(
+  current: EditorConfiguration,
+  values: Partial<EditorConfiguration>,
+) {
+  if (
+    !values.modelAlgorithm ||
+    values.modelAlgorithm === current.modelAlgorithm
+  )
+    return { ...current, ...values };
+  const editor = current.editor;
+  return {
+    ...current,
+    ...values,
+    editor: {
+      mode: editor?.mode || 'single',
+      parameter: '',
+      values: [],
+      ...(editor?.hpo ? { hpo: { ...editor.hpo, parameters: [] } } : {}),
+    },
   };
 }

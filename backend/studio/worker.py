@@ -7,6 +7,7 @@ import time
 from sqlalchemy import select
 from studio.db import DATA_DIR, Record, now, session, update
 from studio.experiments import train
+from studio.importance import analyze_importance
 from studio.training import preview
 
 logger = logging.getLogger(__name__)
@@ -15,7 +16,9 @@ logger = logging.getLogger(__name__)
 def recover():
     with session() as db:
         for record in db.scalars(
-            select(Record).where(Record.kind.in_(['experiment', 'preview']))
+            select(Record).where(
+                Record.kind.in_(['experiment', 'preview', 'feature-importance'])
+            )
         ):
             if record.data['status'] == 'running':
                 update(
@@ -28,7 +31,9 @@ def recover():
 def process_one():
     with session() as db:
         jobs = db.scalars(
-            select(Record).where(Record.kind.in_(['experiment', 'preview']))
+            select(Record).where(
+                Record.kind.in_(['experiment', 'preview', 'feature-importance'])
+            )
         ).all()
         queued = sorted(
             (r for r in jobs if r.data['status'] == 'queued'),
@@ -38,15 +43,17 @@ def process_one():
             return False
         job = queued[0]
         identifier, kind, config = job.id, job.kind, job.data['configuration']
-        lab = db.get(Record, job.parent_id).data
+        job_values = job.data
+        lab = db.get(Record, job.data['labId']).data
         dataset = db.get(Record, lab['datasetId']).data
         update(job, status='running', startedAt=now())
     try:
-        result = (
-            preview(dataset, lab, config)
-            if kind == 'preview'
-            else train(dataset, lab, config, identifier)
-        )
+        if kind == 'feature-importance':
+            result = analyze_importance(dataset, lab, job_values)
+        elif kind == 'preview':
+            result = preview(dataset, lab, config)
+        else:
+            result = train(dataset, lab, config, identifier)
         with session() as db:
             native_id = None
             if kind == 'experiment':

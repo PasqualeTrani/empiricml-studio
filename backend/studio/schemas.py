@@ -106,9 +106,12 @@ class PipelineInput(CommonPipelineInput):
 
 
 class EditorSettings(Contract):
-    mode: Literal['single', 'baseline', 'multi-run'] = 'single'
+    mode: Literal['single', 'baseline', 'multi-run', 'hpo'] = 'single'
     parameter: str = ''
     values: list[Any] = Field(default_factory=list)
+    hpo: dict[str, Any] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class DraftInput(PipelineInput):
@@ -135,3 +138,17 @@ class MultiRunInput(Contract):
 class ComparisonInput(Contract):
     referenceId: str
     candidateId: str
+
+
+class HpoInput(Contract):
+    configuration: PipelineInput
+    parameterGrid: dict[str, list[Any]] = Field(min_length=1)
+    searchType: Literal['grid', 'random'] = 'grid'
+    numSamples: int | None = Field(default=None, ge=1, le=256, strict=True)
+    randomSeed: int = Field(default=0, ge=0, le=4294967295, strict=True)
+    primaryMetric: str | None = None
+
+
+class FeatureImportanceInput(Contract):
+    experimentId: str
+    nIters: int = Field(default=5, ge=1, le=100, strict=True)

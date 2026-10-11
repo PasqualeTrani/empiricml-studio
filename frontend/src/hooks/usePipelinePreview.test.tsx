@@ -123,6 +123,7 @@ it('keeps only matching schemas and does not rerun transformers for model edits'
       value: {
         ...config,
         name: 'Renamed',
+        targetTransform: 'Log1pTarget',
         features: ['second'],
         hyperparameters: { n_estimators: 5 },
       },

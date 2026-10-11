@@ -431,3 +431,69 @@ Commitizen to update the version files and changelog, then creates and pushes an
 annotated `v$version` tag at the resulting commit on the target branch. It verifies
 that the remote tag matches the manifest and lockfile versions before deleting
 the source branch. This workflow does not create a GitHub Release.
+
+## Target transformations, feature selection, and external test evaluation
+
+Regression experiments offer an optional target transformation in the editor.
+It applies after feature preprocessing, so target encoders still use original
+units. The native EmpiricML `TransformedTargetRegressor` inverts predictions once;
+CV metrics, importance, HPO rankings and external-test scores use original units.
+Internal early-stopping validation uses transformed targets and never external
+validation/test rows. Existing records without `targetTransform` use no transform.
+
+| `targetTransform`  | Training target domain   |
+| ------------------ | ------------------------ |
+| `null`             | Any finite numeric value |
+| `Log1pTarget`      | `y > -1`                 |
+| `SquareTarget`     | `y >= 0`                 |
+| `SqrtTarget`       | `y >= 0`                 |
+| `CubeTarget`       | Any finite numeric value |
+| `ReciprocalTarget` | `y != 0`                 |
+
+Overflow before fitting is rejected. Native projection warnings and errors for
+predictions outside the invertible range are retained.
+
+Automatic feature selection starts from a completed experiment (including a
+baseline, multi-run or HPO trial). Each iteration refits the Studio pipeline on
+laboratory folds and applies native permutation importance and
+`features_without_importance`: features with native mean importance `<= 0` are
+removed. Undefined values are not converted to zero. Original source columns
+remain available for generating retained features. The first laboratory metric
+is used, with 5 permutations by default (1–100 allowed).
+
+“Usa queste feature” opens an unsaved single-experiment draft. Saving and starting
+are explicit actions. An empty selection cannot start a model. Baseline-derived
+drafts preserve native imputer/scaler recipes through a validated
+`baselinePresetId`; fixed recipe parameters and single mode remain in force until
+the model is changed. The source experiment is unchanged.
+
+A laboratory may attach one optional external test dataset at creation or later.
+It must differ from training, include every original training column and target,
+and have compatible types, finite regression targets or known binary labels.
+Extra columns and single-class binary tests are accepted; undefined native metrics
+remain `null`. Numeric columns are not cast to training integer types. Temporal
+tests must strictly follow training; group tests must use disjoint groups. The
+association is atomic, idempotent for the same dataset, and immutable thereafter.
+Referenced datasets cannot be deleted.
+
+Final evaluation manually refits a fresh pipeline on training data and uses
+`Lab.run_experiment_on_test(store_preds=False)` in temporary storage. The test never
+participates in preprocessing fits, selection or early stopping. Each run has its
+own history entry with recorded CV means, refit training/test scores, native times,
+configuration and versions. Predictions are neither shown nor offered for download.
+The source CV table, ranking, checkpoint and artifacts remain unchanged.
+
+| API                                                 | Request / result                                |
+| --------------------------------------------------- | ----------------------------------------------- |
+| `POST /api/v1/projects/{id}/laboratories`           | Optional `testDatasetId`                        |
+| `PUT /api/v1/laboratories/{id}/test-dataset`        | `{datasetId}`; replacement conflicts return 409 |
+| `POST /api/v1/laboratories/{id}/feature-selections` | `{experimentId, nIters}`; queued job, 202       |
+| `GET /api/v1/laboratories/{id}/feature-selections`  | Summary history                                 |
+| `POST /api/v1/laboratories/{id}/test-evaluations`   | `{experimentId}`; queued job, 202               |
+| `GET /api/v1/laboratories/{id}/test-evaluations`    | Summary history                                 |
+| `GET /api/v1/jobs/{id}`                             | Status and complete result for either analysis  |
+
+Both analyses are experiment children in the persistent sequential queue. Active
+jobs protect ancestors from deletion; completed histories cascade with the source.
+Restarts interrupt running jobs and preserve queued jobs; failures publish no
+partial results. No SQL migration or rewriting of historical records is required.

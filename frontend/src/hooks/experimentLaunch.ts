@@ -39,6 +39,7 @@ export async function startExperiment(
           steps: common.steps,
           features: common.features,
           classificationThreshold: common.classificationThreshold,
+          targetTransform: common.targetTransform ?? null,
         }
       : {
           configuration: common,

@@ -1,3 +1,4 @@
+import { TestDatasetPicker } from './TestDatasetPicker';
 import { revealInvalidField } from './revealInvalidField';
 import { useDatasetUpload } from '../hooks/useDatasetUpload';
 import { FlaskConical, LoaderCircle } from 'lucide-react';
@@ -26,6 +27,8 @@ export function CreateLaboratoryModal({
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [datasetId, setDatasetId] = useState('');
+  const [testDatasetId, setTestDatasetId] = useState('');
+  const [testUploading, setTestUploading] = useState(false);
   const [target, setTarget] = useState('');
   const [problem, setProblem] = useState('binary');
   const [validation, setValidation] = useState('StratifiedKFold');
@@ -53,7 +56,7 @@ export function CreateLaboratoryModal({
     },
     setError,
   );
-  const pending = busy || uploading;
+  const pending = busy || uploading || testUploading;
   if (!isOpen) return null;
   return (
     <div
@@ -67,7 +70,7 @@ export function CreateLaboratoryModal({
         onInvalidCapture={revealInvalidField}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (uploadLock.current || busy) return;
+          if (uploadLock.current || busy || testUploading) return;
           setBusy(true);
           setError('');
           const data = new FormData(e.currentTarget);
@@ -78,6 +81,7 @@ export function CreateLaboratoryModal({
                 name: data.get('name'),
                 description: data.get('description'),
                 datasetId,
+                testDatasetId: testDatasetId || null,
                 targetVariable: target,
                 problem,
                 validationMethod: validation,
@@ -166,6 +170,12 @@ export function CreateLaboratoryModal({
               </select>
             </label>
             <DatasetPreview dataset={dataset} />
+            <TestDatasetPicker
+              trainingId={datasetId}
+              value={testDatasetId}
+              onChange={setTestDatasetId}
+              onUploading={setTestUploading}
+            />
             <label>
               Target
               <select

@@ -23,6 +23,7 @@ def submit_experiment(db, laboratory_id, body):
 
 def validate_experiment(config, lab):
     supported_protocol(lab)
+    normalize_training_controls(config, lab)
     if not config['features']:
         raise ValueError('Select at least one model feature before starting')
     _check_protected_features(config, lab)
@@ -36,12 +37,39 @@ def validate_experiment(config, lab):
         build_transformer(step)
         check_inputs(step['parameters'], {ROW_ID, lab['targetVariable']})
     create_model(config, lab)
+    if config.get('targetTransform'):
+        from studio.target import transform_target
+        from studio.training import read_dataset
+
+        transform_target(
+            read_dataset({'id': lab['datasetId']}),
+            config['targetTransform'],
+            lab['targetVariable'],
+        )
+
+
+def normalize_training_controls(config, lab):
+    if config.get('targetTransform') and lab['problem'] != 'regression':
+        raise ValueError('Target transformations apply to regression only')
+    if config.get('baselinePresetId'):
+        if config.get('editor', {}).get('mode', 'single') != 'single':
+            raise ValueError('Baseline recipes require single mode')
+        presets = {p['id']: p for p in baseline_catalog(lab['problem'])}
+        preset = presets.get(config['baselinePresetId'])
+        if not preset or preset['modelAlgorithm'] != config['modelAlgorithm']:
+            raise ValueError('Invalid baseline recipe for the selected model')
+        if config['hyperparameters'] or config['earlyStopping']:
+            raise ValueError(
+                'Baseline recipes require fixed parameters and disabled early stopping'
+            )
+        config['baselinePreset'] = preset
 
 
 def submit_preview(db, laboratory_id, body):
     config = body.model_dump()
     lab = require(db, laboratory_id, 'laboratory').data
     supported_protocol(lab)
+    normalize_training_controls(config, lab)
     _check_protected_features(config, lab)
     return _insert_job(db, laboratory_id, config, 'preview')
 
@@ -85,6 +113,8 @@ def submit_baselines(db, laboratory_id, body):
 
 
 def submit_multi_run(db, laboratory_id, body):
+    if body.configuration.baselinePresetId:
+        raise ValueError('Baseline recipes require single mode')
     configs = []
     for value in body.values:
         config = deepcopy(body.configuration.model_dump())

@@ -3,6 +3,8 @@
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
+from studio.analyses import analysis_history as child_history
+from studio.analyses import submit_analysis
 from studio.baselines import baseline_catalog
 from studio.catalog import (
     model_catalog,
@@ -13,9 +15,11 @@ from studio.comparison import compare
 from studio.datasets import upload_dataset
 from studio.db import Record, insert, session, update
 from studio.deletion import delete_record as delete_workspace_record
+from studio.holdout import attach_test_dataset
 from studio.hpo import hpo_launches, submit_hpo
 from studio.importance import importance_history, submit_importance
 from studio.jobs import (
+    normalize_training_controls,
     submit_baselines,
     submit_experiment,
     submit_multi_run,
@@ -35,8 +39,11 @@ from studio.schemas import (
     MultiRunInput,
     PipelineInput,
     ProjectInput,
+    TestDatasetInput,
+    TestEvaluationInput,
 )
 from studio.serialization import json_safe
+from studio.target import target_catalog
 from studio.validation import VALIDATION_CATALOG
 
 app = FastAPI(
@@ -64,6 +71,7 @@ def health():
 def catalogs(problem: str = 'regression'):
     return {
         'transformers': transformer_catalog(),
+        'targetTransforms': target_catalog(),
         'models': model_catalog(problem),
         'baselines': baseline_catalog(problem),
         'modelMetadata': model_metadata(problem),
@@ -141,7 +149,8 @@ def pipelines(identifier: str):
 @app.post(PREFIX + '/laboratories/{identifier}/pipelines', status_code=201)
 def save_pipeline(identifier: str, body: DraftInput):
     with session() as db:
-        require(db, identifier, 'laboratory')
+        lab = require(db, identifier, 'laboratory').data
+        normalize_training_controls(body.model_dump(), lab)
         return insert(db, 'pipeline', {'configuration': body.model_dump()}, identifier)
 
 
@@ -149,6 +158,9 @@ def save_pipeline(identifier: str, body: DraftInput):
 def edit_pipeline(identifier: str, body: DraftInput):
     with session() as db:
         record = require(db, identifier, 'pipeline')
+        normalize_training_controls(
+            body.model_dump(), require(db, record.parent_id, 'laboratory').data
+        )
         update(record, configuration=body.model_dump())
         return record.data
 
@@ -169,7 +181,13 @@ def start_preview(identifier: str, body: PipelineInput):
 def job(identifier: str):
     with session() as db:
         record = require(db, identifier)
-        if record.kind not in {'experiment', 'preview', 'feature-importance'}:
+        if record.kind not in {
+            'experiment',
+            'preview',
+            'feature-importance',
+            'feature-selection',
+            'test-evaluation',
+        }:
             raise HTTPException(404, 'Job not found')
         return record.data
 
@@ -250,3 +268,33 @@ def start_importance(identifier: str, body: FeatureImportanceInput):
 def analysis_history(identifier: str):
     with session() as db:
         return importance_history(db, identifier)
+
+
+@app.put(PREFIX + '/laboratories/{identifier}/test-dataset')
+def attach_test(identifier: str, body: TestDatasetInput):
+    with session() as db:
+        return attach_test_dataset(db, identifier, body.datasetId)
+
+
+@app.post(PREFIX + '/laboratories/{identifier}/feature-selections', status_code=202)
+def start_selection(identifier: str, body: FeatureImportanceInput):
+    with session() as db:
+        return submit_analysis(db, identifier, body, 'feature-selection')
+
+
+@app.get(PREFIX + '/laboratories/{identifier}/feature-selections')
+def selection_history(identifier: str):
+    with session() as db:
+        return child_history(db, identifier, 'feature-selection')
+
+
+@app.post(PREFIX + '/laboratories/{identifier}/test-evaluations', status_code=202)
+def start_test(identifier: str, body: TestEvaluationInput):
+    with session() as db:
+        return submit_analysis(db, identifier, body, 'test-evaluation')
+
+
+@app.get(PREFIX + '/laboratories/{identifier}/test-evaluations')
+def test_history(identifier: str):
+    with session() as db:
+        return child_history(db, identifier, 'test-evaluation')

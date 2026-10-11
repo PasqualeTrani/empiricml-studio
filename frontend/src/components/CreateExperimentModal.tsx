@@ -2,7 +2,7 @@ import { revealInvalidField } from './revealInvalidField';
 import { TestTube2 } from 'lucide-react';
 import { useRef } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { Laboratory } from '../types/empiric';
+import { EditorConfiguration, Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
 import { PipelineSteps } from './PipelineSteps';
 import { LaunchSettings, LaunchButton } from './LaunchSettings';
@@ -10,6 +10,7 @@ import { ExperimentModel } from './ExperimentModel';
 export { emptyConfiguration } from '../hooks/usePipelineEditor';
 
 interface Props {
+  initialConfiguration?: EditorConfiguration;
   isOpen: boolean;
   laboratory: Laboratory;
   onClose: () => void;
@@ -17,13 +18,14 @@ interface Props {
 }
 export function CreateExperimentModal({
   isOpen,
+  initialConfiguration,
   laboratory,
   onClose,
   onAddExperiment,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   useModalFocus(isOpen, onClose, inputRef);
-  const editor = usePipelineEditor(isOpen, laboratory);
+  const editor = usePipelineEditor(isOpen, laboratory, initialConfiguration);
   const {
     config,
     setConfig,
@@ -116,26 +118,28 @@ export function CreateExperimentModal({
             />
           </label>
         </div>
-        <LaunchSettings
-          settings={settings}
-          onChange={(editor) =>
-            change({
-              editor: {
-                ...editor,
-                ...(editor.mode === 'hpo' && !editor.hpo
-                  ? {
-                      hpo: {
-                        parameters: [],
-                        searchType: 'grid',
-                        randomSeed: 0,
-                        primaryMetric: laboratory.metrics[0],
-                      },
-                    }
-                  : {}),
-              },
-            })
-          }
-        />
+        {!config.baselinePresetId && (
+          <LaunchSettings
+            settings={settings}
+            onChange={(editor) =>
+              change({
+                editor: {
+                  ...editor,
+                  ...(editor.mode === 'hpo' && !editor.hpo
+                    ? {
+                        hpo: {
+                          parameters: [],
+                          searchType: 'grid',
+                          randomSeed: 0,
+                          primaryMetric: laboratory.metrics[0],
+                        },
+                      }
+                    : {}),
+                },
+              })
+            }
+          />
+        )}
         <section
           className="pipeline-card"
           role="group"

@@ -154,6 +154,7 @@ it('submits baseline shared settings without model controls and restores baselin
   await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
   expect(calls.find((c) => c.path.endsWith('/base-experiments'))?.body).toEqual(
     {
+      targetTransform: null,
       name: 'Esperimento senza nome',
       description: '',
       steps: [],

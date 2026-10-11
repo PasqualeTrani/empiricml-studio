@@ -22,7 +22,8 @@ def delete_record(db, identifier):
     if any(r.data.get('status') in {'queued', 'running'} for r in children):
         raise HTTPException(409, 'Deletion blocked while jobs are active')
     if record.kind == 'dataset' and any(
-        r.data['datasetId'] == identifier for r in records(db, 'laboratory')
+        identifier in {r.data['datasetId'], r.data.get('testDatasetId')}
+        for r in records(db, 'laboratory')
     ):
         raise HTTPException(409, 'Dataset is referenced by an immutable laboratory')
     if record.kind == 'experiment' and record.data.get('nativeExperimentId'):

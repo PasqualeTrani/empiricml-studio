@@ -32,6 +32,8 @@ def search_combinations(body):
 
 
 def submit_hpo(db, laboratory_id, body):
+    if body.configuration.baselinePresetId:
+        raise ValueError('Baseline recipes require single mode')
     lab = require(db, laboratory_id, 'laboratory').data
     metric = body.primaryMetric or lab['metrics'][0]
     if metric not in lab['metrics']:

@@ -71,6 +71,8 @@ export interface PipelineStep {
   parameters: Record<string, unknown>;
 }
 export interface Configuration {
+  targetTransform?: string | null;
+  baselinePresetId?: string | null;
   baselinePreset?: BaselinePreset;
   name: string;
   description: string;
@@ -136,6 +138,8 @@ export interface Experiment {
   createdAt: string;
 }
 export interface Laboratory {
+  testDatasetId?: string | null;
+  testDatasetName?: string;
   id: string;
   projectId: string;
   name: string;
@@ -200,4 +204,31 @@ export interface ImportanceJob {
   createdAt: string;
   error: string | null;
   result?: { native: NativeTable; features: ImportanceFeature[] } | null;
+}
+
+export interface AnalysisJob {
+  id: string;
+  name: string;
+  experimentId: string;
+  status: Experiment['status'];
+  createdAt: string;
+  error: string | null;
+  metric: string;
+  testDatasetName?: string;
+  configuration: Configuration;
+  versions: Record<string, string>;
+  result?: {
+    initial?: string[];
+    retained?: string[];
+    removed?: string[];
+    steps?: { features: string[]; removed: string[]; native: NativeTable }[];
+    draft?: EditorConfiguration;
+    metrics?: {
+      name: string;
+      cv: number | null;
+      train: number | null;
+      test: number | null;
+    }[];
+    native?: Record<string, unknown>;
+  } | null;
 }

@@ -4,7 +4,6 @@ from empml.base import BaseEstimator, BaseTransformer
 from empml.pipeline import Pipeline
 from studio.estimator import PipelineEstimator
 from studio.pipeline import check_model_features, verify_rows
-from studio.training import predict
 
 
 class FittedPreprocessing(BaseTransformer):
@@ -37,7 +36,7 @@ class FittedPredictor(BaseEstimator):
         check_model_features(
             frame, estimator.config, estimator.lab, len(estimator.folds)
         )
-        return predict(estimator.model, frame, estimator.config, estimator.lab)
+        return estimator.predict_inputs(frame)
 
 
 class ImportancePipeline(Pipeline):

@@ -16,6 +16,7 @@ class ProjectInput(Contract):
 
 class LaboratoryInput(ProjectInput):
     datasetId: str
+    testDatasetId: str | None = None
     targetVariable: str
     problem: Literal['regression', 'binary']
     validationMethod: Literal[
@@ -70,6 +71,16 @@ class CommonPipelineInput(Contract):
     description: str = ''
     steps: list[Step] = Field(default_factory=list)
     features: list[str] = Field(default_factory=list)
+    targetTransform: (
+        Literal[
+            'Log1pTarget',
+            'SquareTarget',
+            'SqrtTarget',
+            'CubeTarget',
+            'ReciprocalTarget',
+        ]
+        | None
+    ) = None
     classificationThreshold: float = Field(default=0.5, gt=0, lt=1)
 
     @model_validator(mode='after')
@@ -86,6 +97,7 @@ class CommonPipelineInput(Contract):
 
 
 class PipelineInput(CommonPipelineInput):
+    baselinePresetId: str | None = None
     modelAlgorithm: Literal[
         'XGBoost',
         'LightGBM',
@@ -152,3 +164,11 @@ class HpoInput(Contract):
 class FeatureImportanceInput(Contract):
     experimentId: str
     nIters: int = Field(default=5, ge=1, le=100, strict=True)
+
+
+class TestDatasetInput(Contract):
+    datasetId: str
+
+
+class TestEvaluationInput(Contract):
+    experimentId: str

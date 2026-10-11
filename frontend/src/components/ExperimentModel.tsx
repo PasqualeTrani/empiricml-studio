@@ -1,3 +1,4 @@
+import { TargetTransformControl } from './TargetTransformControl';
 import { HpoSettingsPanel } from './HpoSettings';
 import { Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
@@ -20,6 +21,7 @@ export function ExperimentModel({
     values: [],
   };
   const baseline = settings.mode === 'baseline';
+  const fixedRecipe = !!config.baselinePresetId;
   const multiRun = settings.mode === 'multi-run';
   return (
     <>
@@ -60,7 +62,19 @@ export function ExperimentModel({
             onChange={(hpo) => change({ editor: { ...settings, hpo } })}
           />
         )}
-        {!baseline && (
+        {fixedRecipe && (
+          <p>
+            Ricetta baseline: {config.baselinePresetId}. Parametri fissi; cambia
+            modello per modificarli.
+          </p>
+        )}
+        {laboratory.problem === 'regression' && (
+          <TargetTransformControl
+            value={config.targetTransform}
+            onChange={(targetTransform) => change({ targetTransform })}
+          />
+        )}
+        {!baseline && !fixedRecipe && (
           <ModelParameters
             varyingParameter={multiRun ? settings.parameter : undefined}
             catalog={catalog}
@@ -73,6 +87,7 @@ export function ExperimentModel({
           change={change}
           enabled={
             !baseline &&
+            !fixedRecipe &&
             !!catalog?.modelMetadata?.[config.modelAlgorithm]?.earlyStopping
           }
         />

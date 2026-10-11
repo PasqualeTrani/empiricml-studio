@@ -1,6 +1,7 @@
 """Laboratory validation and creation within the caller's transaction."""
 
 from studio.db import insert
+from studio.holdout import test_dataset_values
 from studio.metrics import CLASSIFICATION, REGRESSION
 from studio.native_lab import empty_results
 from studio.records import require
@@ -31,6 +32,8 @@ def create_laboratory(db, project_id, body):
         raise ValueError('Group column must not contain missing values')
     if body.problem == 'regression' and not target.dtype.is_numeric():
         raise ValueError('Regression requires a numeric target')
+    if body.testDatasetId:
+        lab.update(test_dataset_values(db, lab, body.testDatasetId))
     lab['partitionCount'] = len(splits(frame, lab))
     return {
         **insert(

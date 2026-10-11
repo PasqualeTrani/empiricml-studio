@@ -1,8 +1,16 @@
+import { ExperimentAnalysisPanel } from './ExperimentAnalysisPanel';
+import { TestDatasetPanel } from './TestDatasetPanel';
+import { CreateExperimentModal } from './CreateExperimentModal';
 import { FeatureImportancePanel } from './FeatureImportancePanel';
 import { HpoLaunches } from './HpoLaunches';
 import { useState } from 'react';
 import { ChevronLeft, Plus, TestTube2 } from 'lucide-react';
-import { Experiment, Laboratory, Project } from '../types/empiric';
+import {
+  EditorConfiguration,
+  Experiment,
+  Laboratory,
+  Project,
+} from '../types/empiric';
 import { LaboratoryPillars, overviewPillars } from './LaboratoryPillars';
 import { NativeResultsTable } from './NativeResultsTable';
 import { ComparisonPanel } from './ComparisonPanel';
@@ -23,6 +31,7 @@ export function LaboratoryDetailView({
   onInspectExperiment,
 }: Props) {
   const [query, setQuery] = useState('');
+  const [derived, setDerived] = useState<EditorConfiguration>();
   const pending = laboratory.experiments.filter(
     (e) => e.status !== 'completed',
   );
@@ -125,6 +134,28 @@ export function LaboratoryDetailView({
         onInspect={onInspectExperiment}
       />
       <ComparisonPanel laboratory={laboratory} />
+      <ExperimentAnalysisPanel
+        key={`selection-${laboratory.id}`}
+        laboratory={laboratory}
+        kind="feature-selections"
+        onUse={setDerived}
+      />
+      <TestDatasetPanel key={`test-${laboratory.id}`} laboratory={laboratory} />
+      <ExperimentAnalysisPanel
+        key={`evaluation-${laboratory.id}`}
+        laboratory={laboratory}
+        kind="test-evaluations"
+      />
+      {derived && (
+        <CreateExperimentModal
+          isOpen
+          laboratory={laboratory}
+          initialConfiguration={derived}
+          onClose={() => setDerived(undefined)}
+          onAddExperiment={() => setDerived(undefined)}
+        />
+      )}
+
       <FeatureImportancePanel
         key={`importance-${laboratory.id}`}
         laboratory={laboratory}

@@ -64,7 +64,15 @@ HPO uses native `generate_params_list` and the existing atomic launch/worker pat
 
 Feature importance jobs are children of completed experiments and share the sequential queue. `ImportancePipeline` delegates fold fitting to `PipelineEstimator`, exposing fitted preprocessing and a predictor on final model inputs to the public native importance method. Analyze every selected final feature independently, using the first laboratory metric and saved threshold/training settings. Refit per fold in temporary directories; never change source artifacts/checkpoints. Persist native fold values and means over finite folds, retaining negative/undefined values and finite-fold counts. Analyses protect ancestors during execution and cascade on experiment deletion. Historical version metadata is immutable; the 0.2.2 checkpoint fixture verifies restoration under 0.2.3.
 
+Target transformations wrap the model training adapter after feature preprocessing; target encoders use original targets. Native inversion is shared by CV, importance, selection and test refits, and stored in new fold artifacts. Old predictors fall back to the original model path.
+
+Feature selection composes native fold permutation importance and `features_without_importance` before JSON serialization. Keep preprocessing source columns. Results open explicit unsaved single drafts; validated `baselinePresetId` retains native recipes until the model changes.
+
+Each laboratory can attach one external test dataset atomically through SQLite JSON field updates. It is immutable and never participates in selection or early stopping. Test evaluation uses a temporary native Lab, copied CV reporting row and fresh pipeline with `store_preds=False`. Child analyses publish only complete results, preserve source checkpoints/artifacts and share queue recovery/deletion semantics.
+
 # Errors to Avoid
+
+Before reusing a Docker image for source-mounted checks, compare installed dependency versions with the lockfile. The image tag alone does not prove it contains the currently pinned EmpiricML version. Keep temporary Docker storage under `/tmp` when the workspace lacks room for browser images.
 
 Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated build/data roots before creating containers; grant read and directory traversal access to generated assets mounted into Nginx. Normalize permissions again after copying assets into the runtime image. Verify JavaScript/CSS content types and render the forwarded HTTPS page in a browser; an HTML 200 and API health alone do not prove the UI works.
 

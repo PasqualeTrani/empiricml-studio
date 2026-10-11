@@ -841,3 +841,10 @@ button.primary-action:hover {
   margin-right: auto;
   color: var(--text-muted);
 }
+
+.analysis-configuration {
+  max-width: 100%;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -23,7 +23,11 @@ export const emptyConfiguration = (): EditorConfiguration => ({
   classificationThreshold: 0.5,
 });
 type Draft = { id: string; configuration: EditorConfiguration };
-export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
+export function usePipelineEditor(
+  isOpen: boolean,
+  laboratory: Laboratory,
+  initialConfiguration?: EditorConfiguration,
+) {
   const [config, setConfig] = useState<EditorConfiguration>(emptyConfiguration);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [dataset, setDataset] = useState<Dataset | null>(null);
@@ -40,7 +44,7 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
   useEffect(() => {
     if (!isOpen) return;
     let disposed = false;
-    setConfig(emptyConfiguration());
+    setConfig(initialConfiguration || emptyConfiguration());
     setError('');
     setDataset(null);
     Promise.all([
@@ -61,7 +65,13 @@ export function usePipelineEditor(isOpen: boolean, laboratory: Laboratory) {
     return () => {
       disposed = true;
     };
-  }, [isOpen, laboratory.id, laboratory.datasetId, laboratory.problem]);
+  }, [
+    isOpen,
+    laboratory.id,
+    laboratory.datasetId,
+    laboratory.problem,
+    initialConfiguration,
+  ]);
   const change = (values: Partial<EditorConfiguration>) =>
     setConfig((current) => updateConfiguration(current, values));
   const saveDraft = async () => {
@@ -107,6 +117,7 @@ function updateConfiguration(
   return {
     ...current,
     ...values,
+    baselinePresetId: null,
     editor: {
       mode: editor?.mode || 'single',
       parameter: '',

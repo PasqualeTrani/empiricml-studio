@@ -164,7 +164,7 @@ def test_hist_validation_is_external_and_transformations_fit_only_training(
         fit_model(model, train, inner, context)
         monkeypatch.delattr(model, 'fit')
 
-    monkeypatch.setattr('studio.estimator.fit_model', capture)
+    monkeypatch.setattr('studio.target.fit_model', capture)
     estimator = PipelineEstimator(config, lab, tmp_path)
     estimator.fit(data.lazy())
     assert captured

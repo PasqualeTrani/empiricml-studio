@@ -56,14 +56,14 @@ def restore_lab(lab):
     return native
 
 
-def create_lab(frame, lab, indexes):
+def create_lab(frame, lab, indexes, lab_class=WorkspaceLab):
     criteria = {'n_folds_threshold': lab['allowedWorseFolds']}
     if lab['comparisonMode'] == 'threshold':
         criteria['pct_threshold'] = lab['thresholdPercent']
     else:
         criteria.update(alpha=lab['alpha'], n_iters=lab['permutations'])
     metrics = [MetricAdapter(name) for name in lab['metrics']]
-    return WorkspaceLab(
+    return lab_class(
         train_downloader=FrameDownloader(frame),
         metric=metrics[0] if len(metrics) == 1 else metrics,
         minimize=[name in MINIMIZE for name in lab['metrics']],

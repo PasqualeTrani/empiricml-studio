@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.0 (2026-10-11)
+
+### Feat
+
+- Add optional regression target transformations with predictions and scores in original units.
+- Add queued native feature selection with reusable experiment drafts.
+- Add immutable external test datasets and isolated final evaluations with persistent history.
+
 ## v0.7.0 (2026-10-11)
 
 ### Feat

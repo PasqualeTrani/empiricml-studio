@@ -5,6 +5,7 @@ import logging
 import time
 
 from sqlalchemy import select
+from studio.analyses import evaluate_test, select_features
 from studio.db import DATA_DIR, Record, now, session, update
 from studio.experiments import train
 from studio.importance import analyze_importance
@@ -17,7 +18,15 @@ def recover():
     with session() as db:
         for record in db.scalars(
             select(Record).where(
-                Record.kind.in_(['experiment', 'preview', 'feature-importance'])
+                Record.kind.in_(
+                    [
+                        'experiment',
+                        'preview',
+                        'feature-importance',
+                        'feature-selection',
+                        'test-evaluation',
+                    ]
+                )
             )
         ):
             if record.data['status'] == 'running':
@@ -32,7 +41,15 @@ def process_one():
     with session() as db:
         jobs = db.scalars(
             select(Record).where(
-                Record.kind.in_(['experiment', 'preview', 'feature-importance'])
+                Record.kind.in_(
+                    [
+                        'experiment',
+                        'preview',
+                        'feature-importance',
+                        'feature-selection',
+                        'test-evaluation',
+                    ]
+                )
             )
         ).all()
         queued = sorted(
@@ -46,9 +63,18 @@ def process_one():
         job_values = job.data
         lab = db.get(Record, job.data['labId']).data
         dataset = db.get(Record, lab['datasetId']).data
+        test_dataset = (
+            db.get(Record, lab['testDatasetId']).data
+            if kind == 'test-evaluation'
+            else None
+        )
         update(job, status='running', startedAt=now())
     try:
-        if kind == 'feature-importance':
+        if kind == 'feature-selection':
+            result = select_features(dataset, lab, job_values)
+        elif kind == 'test-evaluation':
+            result = evaluate_test(dataset, test_dataset, lab, job_values)
+        elif kind == 'feature-importance':
             result = analyze_importance(dataset, lab, job_values)
         elif kind == 'preview':
             result = preview(dataset, lab, config)

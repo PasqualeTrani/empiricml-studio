@@ -90,6 +90,9 @@ export function ModelDetailModal({
         {experiment.error && <p role="alert">{experiment.error}</p>}
         <section className="detail-section">
           <h3>Configurazione dell’esperimento</h3>
+          <p>
+            Trasformazione del target: {config.targetTransform || 'Nessuna'}
+          </p>
           <dl className="detail-grid">
             <div>
               <dt>Modello</dt>

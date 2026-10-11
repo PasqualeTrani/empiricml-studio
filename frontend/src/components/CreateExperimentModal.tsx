@@ -118,7 +118,23 @@ export function CreateExperimentModal({
         </div>
         <LaunchSettings
           settings={settings}
-          onChange={(editor) => change({ editor })}
+          onChange={(editor) =>
+            change({
+              editor: {
+                ...editor,
+                ...(editor.mode === 'hpo' && !editor.hpo
+                  ? {
+                      hpo: {
+                        parameters: [],
+                        searchType: 'grid',
+                        randomSeed: 0,
+                        primaryMetric: laboratory.metrics[0],
+                      },
+                    }
+                  : {}),
+              },
+            })
+          }
         />
         <section
           className="pipeline-card"
@@ -142,7 +158,7 @@ export function CreateExperimentModal({
                 onChange={(steps) => change({ steps })}
               />
             </section>
-            <ExperimentModel editor={editor} />
+            <ExperimentModel editor={editor} laboratory={laboratory} />
           </div>
           {!!preview?.invalidFeatures.length && (
             <p role="alert" className="creation-status">

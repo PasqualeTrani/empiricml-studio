@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LaboratoryDetailView } from './LaboratoryDetailView';
+import { emptyConfiguration } from '../hooks/usePipelineEditor';
 import { Laboratory, Project } from '../types/empiric';
 
 const laboratory = {
@@ -8,8 +9,20 @@ const laboratory = {
   name: 'Native results',
   metrics: ['RMSE', 'MAE'],
   experiments: [
-    { id: 'a', nativeExperimentId: 1, name: 'Alpha', status: 'completed' },
-    { id: 'b', nativeExperimentId: 2, name: 'Beta', status: 'completed' },
+    {
+      id: 'a',
+      nativeExperimentId: 1,
+      name: 'Alpha',
+      status: 'completed',
+      configuration: emptyConfiguration(),
+    },
+    {
+      id: 'b',
+      nativeExperimentId: 2,
+      name: 'Beta',
+      status: 'completed',
+      configuration: emptyConfiguration(),
+    },
     { id: 'c', name: 'Pending', status: 'queued' },
   ],
   results: {

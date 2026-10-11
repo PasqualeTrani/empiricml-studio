@@ -86,7 +86,7 @@ def test_real_training(problem, algorithm):
     completed = result(enqueue(lab, config))
     assert completed['status'] == 'completed', completed.get('error')
     assert len(completed['result']['folds']) == 2
-    assert completed['result']['versions']['empiricml'] == '0.2.2'
+    assert completed['result']['versions']['empiricml'] == '0.2.3'
     table = client.get(f'/api/v1/laboratories/{lab["id"]}').json()['results']
     assert table['rows'][0]['mean_train_time_s'] > 0
 

@@ -44,13 +44,23 @@ export function ModelDetailModal({
           <section className="detail-section">
             <h3>
               Lancio{' '}
-              {experiment.launch.type === 'baseline' ? 'Baseline' : 'Multi-run'}
+              {
+                { baseline: 'Baseline', 'multi-run': 'Multi-run', hpo: 'HPO' }[
+                  experiment.launch.type
+                ]
+              }
             </h3>
             <p>
               {experiment.launch.name} · {experiment.launch.position} di{' '}
               {experiment.launch.total}
             </p>
             <p>ID lancio: {experiment.launch.id}</p>
+            {experiment.launch.type === 'hpo' && (
+              <p>
+                Metrica: {experiment.launch.primaryMetric} ·{' '}
+                {JSON.stringify(experiment.launch.combination)}
+              </p>
+            )}
             {experiment.launch.parameter && (
               <p>
                 {experiment.launch.parameter}=

@@ -59,8 +59,8 @@ Removing the volume permanently deletes those data.
 
 There are no starter projects, experiments or synthetic scores. The old browser
 workspace is removed; the browser theme preference survives. Each run is an individual
-experiment. The editor supports Single, Baseline and Multi-run launches. Baseline
-queues all ten native EmpiricML 0.2.2 recipes in catalog order, preserving their
+experiment. The editor supports Single, Baseline, Multi-run and HPO launches. Baseline
+queues all ten native EmpiricML 0.2.3 recipes in catalog order, preserving their
 scikit-learn imputation and scaling. Studio enforces CPU/thread limits, SVC
 probabilities and disabled early stopping (including automatic histogram boosting
 stopping). Common optional transformations run before feature selection and native
@@ -84,6 +84,55 @@ results and comparisons remain in the existing table.
 accepts `configuration` (the single-experiment contract), `parameter` and `values`.
 Both return HTTP 202 with `{launchId, experiments}`. Draft-only `editor` metadata
 is accepted by pipeline endpoints and excluded from training and preview requests.
+
+### Hyperparameter search and feature importance
+
+HPO searches multiple editable model parameters using native Grid Search or seeded
+Random Search. Supply a JSON list of candidates for each parameter, including
+structured values. Search values override matching fixed parameters; all other
+pipeline and training settings stay unchanged. The editor previews combination,
+experiment and fold-evaluation counts. The grid is limited to 10,000 combinations
+because the native generator materializes it; each launch allows at most 256 trials.
+Random Search defaults to seed 0 and min(64, combinations) trials. Drafts preserve
+search settings; changing the model clears the parameter space.
+
+Each search summary is derived from surviving launch records and native results.
+The chosen laboratory metric determines the best finite completed result using
+`select_hpo_best`; ties select the earliest trial. A winner remains provisional
+while trials are active and does not imply statistical significance. Failed or
+interrupted trials do not stop the queue. Deleting trials updates the summary.
+
+The separate Feature Importance panel accepts any completed experiment, including
+baseline, multi-run and HPO trials. It lists the exact final model features and
+re-trains the saved pipeline on every laboratory fold. It always uses the first
+laboratory metric, with the experiment's classification threshold and training
+settings. Permutations default to 5 and accept integers from 1 through 100.
+
+`ImportancePipeline` delegates fitting to Studio's existing estimator, then exposes
+fitted transformations and the final predictor as native Pipeline steps. EmpiricML
+0.2.3 materializes preprocessing and permutes each final feature independently:
+10 original columns and 10 derived inputs produce 20 separate importances.
+Analyses use temporary artifact directories and never change original models,
+predictions, native results or checkpoints. Completed results include native fold
+values, configuration, dependency versions and backend means over finite folds.
+Negative values remain visible; undefined values are null. Values represent relative
+percentage degradation, not weights normalized to sum to 100. A sortable accessible
+table accompanies the horizontal bar chart.
+
+Analyses are independent persistent jobs under their source experiment. Restarting
+interrupts running analyses and preserves queued ones. Active analyses protect the
+experiment, laboratory and project from deletion; deleting an experiment removes
+its analysis history. History responses omit full result tables; job details expose
+them only after successful completion. Existing 0.2.2 checkpoints and historical
+version metadata remain readable without a database schema migration.
+
+| Endpoint                                             | Request or response                                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/laboratories/{id}/hpo-experiments`     | `configuration`, `parameterGrid`, `searchType`, optional `numSamples`, `randomSeed`, `primaryMetric`; 202 with `launchId` and `experiments` |
+| `GET /api/v1/laboratories/{id}/hpo-launches`         | Search metadata, status counts, best available trial and provisional flag                                                                   |
+| `POST /api/v1/laboratories/{id}/feature-importances` | `experimentId`, optional `nIters`; 202 with analysis job                                                                                    |
+| `GET /api/v1/laboratories/{id}/feature-importances`  | Analysis history without configuration or result tables                                                                                     |
+| `GET /api/v1/jobs/{id}`                              | Persisted status and completed native importance results                                                                                    |
 
 ### Standard estimator catalog
 
@@ -132,7 +181,7 @@ and `studio/deletion.py` (deletion guards, checkpoints and artifact cleanup).
 `studio/api.py` owns routes and transactions; workflows receive its existing
 database session and never commit independently.
 
-Each laboratory uses EmpiricML 0.2.2 `Lab.run_experiment` with a native `Pipeline`.
+Each laboratory uses EmpiricML 0.2.3 `Lab.run_experiment` with a native `Pipeline`.
 `Laboratory.results` serializes `lab.results` as ordered columns (name and type)
 and rows; `Experiment.result.details` serializes the corresponding rows of
 `lab.results_details`. Scores, sample standard deviations, overfitting and mean

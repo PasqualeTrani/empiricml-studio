@@ -54,6 +54,8 @@ const catalog: Catalog = {
 };
 const lab = {
   id: 'lab',
+  metrics: ['RMSE', 'MAE'],
+  cvFolds: 2,
   datasetId: 'data',
   problem: 'regression',
   targetVariable: 'y',
@@ -227,4 +229,67 @@ it('restores structured advanced values, resets on model change and loads legacy
   expect(
     (screen.getByLabelText('Modalità esperimento') as HTMLSelectElement).value,
   ).toBe('single');
+});
+
+it('saves HPO drafts, counts evaluations, excludes locked parameters and submits an independent search', async () => {
+  const { calls, drafts, added } = await openEditor();
+  choose('n_estimators', '42');
+  choose('Modalità esperimento', 'hpo');
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Aggiungi parametro HPO' }),
+  );
+  choose('Parametro HPO 1', 'n_estimators');
+  choose('Candidati HPO 1', '[2,4]');
+  expect(
+    within(screen.getByLabelText('Parametro HPO 1')).queryByRole('option', {
+      name: 'n_jobs',
+    }),
+  ).toBeNull();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Aggiungi parametro HPO' }),
+  );
+  choose('Parametro HPO 2', 'interaction_constraints');
+  choose('Candidati HPO 2', '[[[0,1]],[[0],[1]]]');
+  expect(
+    screen.getByText(
+      '4 combinazioni · 4 esperimenti · 8 valutazioni sui fold.',
+    ),
+  ).toBeTruthy();
+  choose('Tipo di ricerca', 'random');
+  expect(
+    (screen.getByLabelText('Numero di prove') as HTMLInputElement).value,
+  ).toBe('4');
+  choose('Numero di prove', '3');
+  choose('Metrica HPO', 'MAE');
+  fireEvent.click(screen.getByRole('button', { name: 'Salva bozza' }));
+  await screen.findByText('Bozza salvata.');
+  expect(drafts[1].configuration.editor?.hpo?.parameters).toHaveLength(2);
+  choose('Modello', 'KNN');
+  expect(screen.queryByLabelText('Parametro HPO 1')).toBeNull();
+  choose('Bozze salvate', '1');
+  choose('Modalità esperimento', 'single');
+  expect(
+    (screen.getByLabelText('n_estimators') as HTMLInputElement).value,
+  ).toBe('42');
+  choose('Modalità esperimento', 'hpo');
+  fireEvent.click(screen.getByRole('button', { name: 'Avvia 3 esperimenti' }));
+  await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
+  const body = calls.find((call) =>
+    call.path.endsWith('/hpo-experiments'),
+  )?.body;
+  expect(body).toMatchObject({
+    searchType: 'random',
+    numSamples: 3,
+    randomSeed: 0,
+    primaryMetric: 'MAE',
+    parameterGrid: {
+      n_estimators: [2, 4],
+      interaction_constraints: [[[0, 1]], [[0], [1]]],
+    },
+    configuration: { hyperparameters: { n_estimators: 42 }, features: ['x'] },
+  });
+  expect(body?.configuration).not.toHaveProperty('editor');
+  expect(calls.filter((call) => call.path.endsWith('/previews'))).toHaveLength(
+    1,
+  );
 });

@@ -118,6 +118,10 @@ def submit_launch(db, laboratory_id, configs, metadata):
             'position': position,
             'total': len(configs),
         }
+        if metadata['type'] == 'hpo':
+            launch['combination'] = {
+                key: config['hyperparameters'][key] for key in metadata['parameterGrid']
+            }
         if 'parameter' in metadata:
             launch['value'] = config['hyperparameters'][metadata['parameter']]
         experiments.append(

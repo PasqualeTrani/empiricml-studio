@@ -4,6 +4,7 @@ import {
   Configuration,
   EditorSettings,
 } from '../types/empiric';
+import { hpoCounts } from './HpoSettings';
 import { ParameterEditor } from './EditorControls';
 
 export function multiRunReady(settings: EditorSettings) {
@@ -38,6 +39,7 @@ export function LaunchSettings({
         <option value="single">Singolo</option>
         <option value="baseline">Baseline</option>
         <option value="multi-run">Multi-run</option>
+        <option value="hpo">HPO</option>
       </select>
     </label>
   );
@@ -134,8 +136,9 @@ export function BaselineList({ presets }: { presets: BaselinePreset[] }) {
   return (
     <>
       <p>
-        10 baseline EmpiricML 0.2.2, nell’ordine nativo. Le trasformazioni
-        comuni precedono il preprocessing di ciascun modello.
+        {presets.length} baseline EmpiricML {presets[0]?.version}, nell’ordine
+        nativo. Le trasformazioni comuni precedono il preprocessing di ciascun
+        modello.
       </p>
       <ol>
         {presets.map((preset) => (
@@ -161,12 +164,20 @@ export function LaunchButton({
   settings: EditorSettings;
   disabled: boolean;
 }) {
-  const count = settings.mode === 'baseline' ? 10 : settings.values.length;
+  const hpo = hpoCounts(settings.hpo);
+  const count =
+    settings.mode === 'hpo'
+      ? hpo.trials
+      : settings.mode === 'baseline'
+        ? 10
+        : settings.values.length;
   return (
     <button
       className="primary-action"
       disabled={
-        disabled || (settings.mode === 'multi-run' && !multiRunReady(settings))
+        disabled ||
+        (settings.mode === 'multi-run' && !multiRunReady(settings)) ||
+        (settings.mode === 'hpo' && !hpo.valid)
       }
     >
       {settings.mode === 'single'

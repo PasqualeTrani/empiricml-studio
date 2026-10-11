@@ -13,6 +13,24 @@ export async function startExperiment(
   const path = `/laboratories/${laboratoryId}`;
   if (!editor || editor.mode === 'single')
     return [await post<Experiment>(`${path}/experiments`, common)];
+  if (editor.mode === 'hpo') {
+    const hpo = editor.hpo;
+    if (!hpo) throw new Error('Configura lo spazio HPO');
+    const launch = await post<{ experiments: Experiment[] }>(
+      `${path}/hpo-experiments`,
+      {
+        configuration: common,
+        parameterGrid: Object.fromEntries(
+          hpo.parameters.map((p) => [p.name, p.values]),
+        ),
+        searchType: hpo.searchType,
+        numSamples: hpo.searchType === 'random' ? hpo.numSamples : undefined,
+        randomSeed: hpo.searchType === 'random' ? hpo.randomSeed : 0,
+        primaryMetric: hpo.primaryMetric,
+      },
+    );
+    return launch.experiments;
+  }
   const body =
     editor.mode === 'baseline'
       ? {

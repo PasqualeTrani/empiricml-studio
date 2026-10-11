@@ -13,6 +13,8 @@ from studio.comparison import compare
 from studio.datasets import upload_dataset
 from studio.db import Record, insert, session, update
 from studio.deletion import delete_record as delete_workspace_record
+from studio.hpo import hpo_launches, submit_hpo
+from studio.importance import importance_history, submit_importance
 from studio.jobs import (
     submit_baselines,
     submit_experiment,
@@ -27,6 +29,8 @@ from studio.schemas import (
     BaseExperimentsInput,
     ComparisonInput,
     DraftInput,
+    FeatureImportanceInput,
+    HpoInput,
     LaboratoryInput,
     MultiRunInput,
     PipelineInput,
@@ -165,7 +169,7 @@ def start_preview(identifier: str, body: PipelineInput):
 def job(identifier: str):
     with session() as db:
         record = require(db, identifier)
-        if record.kind not in {'experiment', 'preview'}:
+        if record.kind not in {'experiment', 'preview', 'feature-importance'}:
             raise HTTPException(404, 'Job not found')
         return record.data
 
@@ -222,3 +226,27 @@ def start_baselines(identifier: str, body: BaseExperimentsInput):
 def start_multi_run(identifier: str, body: MultiRunInput):
     with session() as db:
         return submit_multi_run(db, identifier, body)
+
+
+@app.post(PREFIX + '/laboratories/{identifier}/hpo-experiments', status_code=202)
+def start_hpo(identifier: str, body: HpoInput):
+    with session() as db:
+        return submit_hpo(db, identifier, body)
+
+
+@app.get(PREFIX + '/laboratories/{identifier}/hpo-launches')
+def search_history(identifier: str):
+    with session() as db:
+        return hpo_launches(db, identifier)
+
+
+@app.post(PREFIX + '/laboratories/{identifier}/feature-importances', status_code=202)
+def start_importance(identifier: str, body: FeatureImportanceInput):
+    with session() as db:
+        return submit_importance(db, identifier, body)
+
+
+@app.get(PREFIX + '/laboratories/{identifier}/feature-importances')
+def analysis_history(identifier: str):
+    with session() as db:
+        return importance_history(db, identifier)

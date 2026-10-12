@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.9.0 (2026-10-12)
+
+### Feat
+
+- Add date-only training and validation window fields for temporal laboratory creation.
+- Collapse optional test dataset settings while preserving selections and uploads.
+
+### Fix
+
+- Accept statistical alpha as a percentage and display saved comparison thresholds.
+- Keep form focus outlines visible in scrolling panels and simplify laboratory headings.
+
 ## v0.8.0 (2026-10-11)
 
 ### Feat

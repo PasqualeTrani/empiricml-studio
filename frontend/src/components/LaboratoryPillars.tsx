@@ -27,7 +27,7 @@ export const overviewPillars: typeof cardPillars = {
     'font-mono text-[var(--accent-primary)] text-xs font-bold truncate mt-1',
   detail: 'text-[11px] text-[var(--text-muted)] font-mono mt-0.5',
   target: 'text-[var(--accent-primary)] font-semibold',
-  titles: ['1. DATASET', '2. Validazione', '3. Metriche', '4. Comparazione'],
+  titles: cardPillars.titles,
   metricSuffix: 'metriche monitorate',
 };
 
@@ -38,6 +38,10 @@ export function LaboratoryPillars({
   laboratory: Laboratory;
   presentation: typeof cardPillars;
 }) {
+  const comparisonDetail =
+    lab.comparisonMode === 'threshold' && lab.thresholdPercent != null
+      ? `Soglia percentuale: ${new Intl.NumberFormat('it-IT', { maximumFractionDigits: 20 }).format(lab.thresholdPercent)}%`
+      : lab.comparisonDetail;
   const items = [
     {
       icon: Database,
@@ -76,10 +80,10 @@ export function LaboratoryPillars({
     {
       icon: Scale,
       value: lab.comparisonMode === 'statistical' ? 'Statistica' : 'Soglia %',
-      detail: lab.comparisonDetail,
+      detail: comparisonDetail,
       detailClass: `${style.detail} truncate`,
       valueClass: style.value,
-      title: lab.comparisonDetail,
+      title: comparisonDetail,
     },
   ];
   return (

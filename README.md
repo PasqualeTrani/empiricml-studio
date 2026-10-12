@@ -29,9 +29,19 @@ Removing the volume permanently deletes those data.
 2. Select a target, regression or binary classification, a validation strategy,
    and compatible metrics. The laboratory protocol and dataset are immutable.
    Group validation requires a group column; time validation requires explicit
-   date windows. Native methods are KFold, StratifiedKFold (binary only),
+   date windows. Add one or more windows with date-only Training and Validation
+   start/end fields. Starts are inclusive and ends exclusive; each end must be
+   after its start, and validation cannot begin before training ends. Adjacent
+   ranges and overlaps between different windows are allowed. Switching validation
+   methods preserves the entered windows until the form is closed. Dates are
+   submitted unchanged as `YYYY-MM-DD`, without timezone conversion. Native methods are KFold, StratifiedKFold (binary only),
    GroupKFold, LeaveOneGroupOut, TimeSeriesSplit and TrainTestSplit (default test
-   fraction 0.2). Summaries show the actual partition count.
+   fraction 0.2). Summaries show the actual partition count and saved percentage
+   threshold. Statistical comparison uses Alpha (%) (default 5); values must be
+   strictly between 0 and 100 and are converted to fractions only for the API.
+   The optional separate test set starts collapsed; expand it to select or upload
+   a dataset. Collapsing it preserves selection, separator and any ongoing upload.
+   Laboratory creation waits for uploads to finish.
 3. Create an experiment and choose a model. Add, configure and reorder native transformer steps.
    Repeated instances are supported. Searchable feature selectors support lists,
    ordered two-column tuples and explicit pairs; output names remain text fields.

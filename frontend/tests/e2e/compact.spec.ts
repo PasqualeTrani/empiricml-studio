@@ -1,3 +1,4 @@
+import { expectFieldFocus } from './fieldFocus';
 import { expect, test, Page, TestInfo } from '@playwright/test';
 import {
   Configuration,
@@ -192,8 +193,18 @@ for (const viewport of [
     await page.getByText('Schema e prime 20 righe', { exact: true }).click();
     const desktop = viewport.width >= 1280;
     await geometry(page, desktop);
+    await expectFieldFocus(page, page.getByLabel('Alpha (%)'));
+    await expect(page.locator('input[type="date"]').first()).toHaveCSS(
+      'color-scheme',
+      'light',
+    );
     await capture(page, info, 'laboratory-light');
     await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await expectFieldFocus(page, page.getByLabel('Alpha (%)'));
+    await expect(page.locator('input[type="date"]').first()).toHaveCSS(
+      'color-scheme',
+      'dark',
+    );
     await capture(page, info, 'laboratory-dark');
     await page.evaluate(() =>
       document.documentElement.classList.remove('dark'),
@@ -249,11 +260,21 @@ for (const viewport of [
       .getByRole('button', { name: /Seleziona feature/ })
       .click();
     await geometry(page, desktop);
+    await expectFieldFocus(
+      page,
+      page
+        .getByRole('group', { name: 'Feature del modello', exact: true })
+        .getByRole('searchbox'),
+    );
     await capture(page, info, 'experiment-expanded-light');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.evaluate(() => document.documentElement.classList.add('dark'));
     await geometry(page, desktop);
+    await expectFieldFocus(
+      page,
+      page.getByLabel('Iterazioni di pazienza', { exact: true }),
+    );
     await capture(page, info, 'experiment-expanded-dark');
     await page.getByRole('button', { name: 'Annulla', exact: true }).focus();
     await page.keyboard.press('Tab');

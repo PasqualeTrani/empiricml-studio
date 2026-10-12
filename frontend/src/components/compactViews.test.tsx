@@ -1,3 +1,8 @@
+import {
+  LaboratoryPillars,
+  cardPillars,
+  overviewPillars,
+} from './LaboratoryPillars';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ProjectsView } from './ProjectsView';
@@ -102,3 +107,31 @@ it('labels result timestamps once and keeps missing values empty', () => {
   );
   expect(formatValue(null, column)).toBe('—');
 });
+
+it.each([cardPillars, overviewPillars])(
+  'shows saved thresholds without numbered titles in both presentations',
+  (presentation) => {
+    const laboratory = {
+      metrics: [],
+      comparisonMode: 'threshold',
+      comparisonDetail: 'Saved description',
+    } as unknown as Laboratory;
+    const view = render(
+      <LaboratoryPillars laboratory={laboratory} presentation={presentation} />,
+    );
+    expect(screen.getByText('Saved description')).toBeTruthy();
+    expect(screen.queryByText(/^\d\. /)).toBeNull();
+    for (const [thresholdPercent, expected] of [
+      [1.5, '1,5'],
+      [0, '0'],
+    ] as const) {
+      view.rerender(
+        <LaboratoryPillars
+          laboratory={{ ...laboratory, thresholdPercent }}
+          presentation={presentation}
+        />,
+      );
+      expect(screen.getByText(`Soglia percentuale: ${expected}%`)).toBeTruthy();
+    }
+  },
+);

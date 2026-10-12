@@ -70,6 +70,10 @@ Feature selection composes native fold permutation importance and `features_with
 
 Each laboratory can attach one external test dataset atomically through SQLite JSON field updates. It is immutable and never participates in selection or early stopping. Test evaluation uses a temporary native Lab, copied CV reporting row and fresh pipeline with `store_preds=False`. Child analyses publish only complete results, preserve source checkpoints/artifacts and share queue recovery/deletion semantics.
 
+Laboratory creation uses date-only TimeSeriesSplit windows with stable row IDs, serialized as `[trainStart, trainEnd, validationStart, validationEnd]` strings in `YYYY-MM-DD` without timezone conversion. Starts are inclusive and ends exclusive; adjacent training/validation ranges and overlaps across windows are allowed. Preserve windows across CV changes and reset them for a new creation. UI alpha is a percentage (default 5), converted to a fraction only in the request payload. Percentage summaries use saved `thresholdPercent`, including zero, with legacy description fallback.
+
+Inputs, selects and textareas use a shared 2px theme-colored focus outline with a negative offset so local scrolling cannot clip its edges. Keep field-specific outer focus rings out of components; other controls retain their indicators.
+
 # Errors to Avoid
 
 Before reusing a Docker image for source-mounted checks, compare installed dependency versions with the lockfile. The image tag alone does not prove it contains the currently pinned EmpiricML version. Keep temporary Docker storage under `/tmp` when the workspace lacks room for browser images.

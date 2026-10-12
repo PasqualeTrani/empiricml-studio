@@ -251,6 +251,19 @@ html.dark {
   margin-top: 0;
 }
 
+/* Keep all four focus edges inside locally scrolling containers. */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.time-window-range input {
+  min-width: 0;
+  color-scheme: light;
+}
+
 .editor-panel select,
 .editor-panel textarea,
 .comparison-controls select,
@@ -615,7 +628,7 @@ button.primary-action:hover {
   width: auto;
 }
 
-.feature-picker :focus-visible {
+.feature-picker :not(input, select, textarea):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
@@ -847,4 +860,20 @@ button.primary-action:hover {
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.time-window-ranges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+}
+
+.editor-panel .time-window-range {
+  margin-block: 0 0.75rem;
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.dark .time-window-range input {
+  color-scheme: dark;
 }

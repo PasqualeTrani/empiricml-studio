@@ -8,7 +8,7 @@ export function comparisonPayload(data: FormData) {
     ...(comparisonMode === 'threshold'
       ? { thresholdPercent: Number(data.get('threshold')) }
       : {
-          alpha: Number(data.get('alpha')),
+          alpha: Number(data.get('alpha')) / 100,
           permutations: Number(data.get('permutations')),
         }),
   };
@@ -48,14 +48,22 @@ export function ComparisonFields() {
         disabled={mode !== 'statistical'}
       >
         <label>
-          Alpha
+          Alpha (%)
           <input
             name="alpha"
             type="number"
-            min={0.001}
-            max={0.999}
+            min={0}
+            max={100}
             step="any"
-            defaultValue={0.05}
+            defaultValue={5}
+            onChange={(event) => {
+              const value = event.currentTarget.valueAsNumber;
+              event.currentTarget.setCustomValidity(
+                value > 0 && value < 100
+                  ? ''
+                  : 'Usa una percentuale strettamente compresa fra 0 e 100.',
+              );
+            }}
             required
           />
         </label>

@@ -127,7 +127,7 @@ export function CreateProjectModal({
             placeholder="Descrivi l’ambito applicativo o gli obiettivi del progetto..."
             value={description}
             onChange={setDescription}
-            className="w-full px-3.5 py-2.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] focus:border-[var(--accent-primary)] rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors leading-relaxed resize-y"
+            className="w-full px-3.5 py-2.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors leading-relaxed resize-y"
           />
 
           <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-end gap-3">

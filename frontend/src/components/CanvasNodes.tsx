@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { useCardActivation } from '../hooks/useCardActivation';
 import { useDraggable, useDroppable } from '@dnd-kit/react';
 import { PipelineStep } from '../types/empiric';
 import { CatalogKind, catalogTitles } from './CanvasCatalog';
@@ -45,20 +46,15 @@ export function CanvasSlot({
 export function TransformerNode({
   step,
   index,
-  total,
   error,
   onEdit,
-  onRemove,
-  onMove,
 }: {
   step: PipelineStep;
   index: number;
-  total: number;
   error?: string;
   onEdit: () => void;
-  onRemove: () => void;
-  onMove: (offset: number) => void;
 }) {
+  const activate = useCardActivation(onEdit);
   const drag = useDraggable({
     id: step.id,
     type: 'step',
@@ -78,32 +74,15 @@ export function TransformerNode({
       )}
       <article
         ref={drag.ref}
-        className="canvas-node"
+        className="canvas-node transformer-node"
+        role="button"
+        tabIndex={0}
         aria-label={`${index + 1}. ${step.transformer}`}
-        onDoubleClick={onEdit}
+        {...activate}
       >
         <strong>
           {index + 1}. {step.transformer}
         </strong>
-        <button
-          type="button"
-          ref={drag.handleRef}
-          className="drag-handle"
-          aria-label={`Trascina passaggio ${index + 1}`}
-        >
-          ⠿
-        </button>
-        <NodeActions onEdit={onEdit} onRemove={onRemove} />
-        <button type="button" disabled={index === 0} onClick={() => onMove(-1)}>
-          Sposta su
-        </button>
-        <button
-          type="button"
-          disabled={index === total - 1}
-          onClick={() => onMove(1)}
-        >
-          Sposta giù
-        </button>
         {error && <p role="alert">{error}</p>}
       </article>
     </div>

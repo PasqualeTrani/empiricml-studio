@@ -27,7 +27,9 @@ it('starts with four empty slots and no saved draft or training controls', async
       screen.getByRole('button', { name: `Aggiungi ${kind}` }),
     ).toBeTruthy();
   }
-  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(
+    screen.getByRole('dialog', { name: 'Editor esperimento' }),
+  ).toBeTruthy();
   expect(
     screen.queryByText(/Salva bozza|Early stopping|Soglia di classificazione/),
   ).toBeNull();
@@ -61,23 +63,21 @@ it('confirms and cancels algorithm parameters, preserving them across baseline m
   expect(screen.getByLabelText('n_estimators')).toHaveProperty('value', '42');
 });
 
-it('adds transformers only on confirmation and preserves stable IDs through reordering', async () => {
+it('adds transformers only on confirmation and opens existing steps with Enter', async () => {
   await openEditor();
   add('Preprocessing', 'SimpleImputer');
   fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
-  expect(
-    screen.queryByRole('article', { name: '1. SimpleImputer' }),
-  ).toBeNull();
+  expect(screen.queryByRole('button', { name: '1. SimpleImputer' })).toBeNull();
   add('Preprocessing', 'SimpleImputer');
   confirm();
   add('Preprocessing', 'StandardScaler');
   confirm();
-  fireEvent.click(screen.getAllByRole('button', { name: 'Sposta giù' })[0]);
+  fireEvent.keyDown(screen.getByRole('button', { name: '1. SimpleImputer' }), {
+    key: 'Enter',
+  });
+  expect(screen.getByRole('dialog', { name: 'SimpleImputer' })).toBeTruthy();
   expect(
-    screen.getByRole('article', { name: '1. StandardScaler' }),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole('article', { name: '2. SimpleImputer' }),
+    screen.getByRole('button', { name: 'Rimuovi passaggio' }),
   ).toBeTruthy();
 });
 

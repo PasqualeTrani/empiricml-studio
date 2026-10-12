@@ -1,0 +1,176 @@
+import { expect, test, Page } from '@playwright/test';
+import { laboratory, removeLaboratory } from './canvasLaboratory';
+import { addCanvasItem, addStep, closeCatalog } from './canvasActions';
+
+async function enterLaboratory(page: Page) {
+  await page.goto('/');
+  await page
+    .getByRole('button', {
+      name: 'Apri progetto: Launch browser verification',
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole('button', {
+      name: 'Apri laboratorio: Launch laboratory',
+      exact: true,
+    })
+    .click();
+}
+
+test('preserves the laboratory and traps only the top dialog, including keyboard dragging', async ({
+  page,
+}, info) => {
+  const { project, dataset } = await laboratory(page);
+  try {
+    await enterLaboratory(page);
+    const search = page.getByRole('searchbox', { name: 'Cerca esperimenti' });
+    await search.fill('preserved search');
+    const opener = page.getByRole('button', {
+      name: 'Nuovo Esperimento',
+      exact: true,
+    });
+    await opener.click();
+    const editor = page.getByRole('dialog', { name: 'Editor esperimento' });
+    await expect(editor).toBeVisible();
+    await expect(page.getByText(/Usa i pulsanti/)).toBeVisible();
+    await expect(search).toHaveValue('preserved search');
+    expect(await search.evaluate((el) => !!el.closest('[inert]'))).toBe(true);
+    await page.mouse.click(2, 2);
+    await expect(editor).toBeVisible();
+    await page
+      .getByRole('button', { name: 'Aggiungi Algoritmo', exact: true })
+      .click();
+    const card = page.getByRole('button', { name: 'XGBoost', exact: true });
+    await page.getByLabel('Cerca nel catalogo').fill('XGBoost');
+    await closeCatalog(page);
+    await page.getByRole('button', { name: 'Mostra catalogo' }).click();
+    await expect(page.getByLabel('Cerca nel catalogo')).toHaveValue('XGBoost');
+    await card.click();
+    await expect(page.getByRole('dialog', { name: 'XGBoost' })).toHaveCount(0);
+    await card.press('Enter');
+    const configuration = page.getByRole('dialog', { name: 'XGBoost' });
+    await expect(configuration).toBeVisible();
+    const cancel = configuration.getByRole('button', { name: 'Annulla' });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(
+      configuration.getByRole('button', { name: 'Conferma' }),
+    ).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(card).toBeFocused();
+    await expect(editor).toBeVisible();
+    await card.press('Space');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await expect(editor).toBeVisible();
+    await expect(configuration).toHaveCount(0);
+    await expect(card).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editor).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(search).toHaveValue('preserved search');
+    await opener.click();
+    await addStep(page, 'PowerFeatures', 'x', '_sq');
+    await addCanvasItem(page, 'Preprocessing', 'StandardScaler');
+    const features = page.getByRole('group', {
+      name: 'Feature del passaggio',
+      exact: true,
+    });
+    await expect(
+      features.getByRole('button', { name: 'x_sq', exact: true }),
+    ).toContainText('Generata');
+    await expect(
+      features.getByRole('button', { name: 'y', exact: true }),
+    ).toHaveCount(0);
+    await features.getByRole('button', { name: 'x_sq', exact: true }).click();
+    await expect(
+      features.getByRole('button', { name: 'x_sq', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await page.screenshot({ path: info.outputPath('step-feature-cards.png') });
+    await page.getByRole('button', { name: 'Annulla' }).click();
+    await closeCatalog(page);
+    const first = page.getByRole('button', {
+      name: '1. PowerFeatures',
+      exact: true,
+    });
+    await first.dblclick();
+    await page.getByRole('button', { name: 'Rimuovi passaggio' }).click();
+    await expect(first).toHaveCount(0);
+  } finally {
+    await removeLaboratory(page, project.id, dataset.id);
+  }
+});
+
+test('touch toggles feature cards and drags from the whole catalog card', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    hasTouch: true,
+    viewport: { width: 1280, height: 1000 },
+  });
+  const page = await context.newPage();
+  const { project, dataset } = await laboratory(page);
+  try {
+    await enterLaboratory(page);
+    await page
+      .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
+      .tap();
+    await page
+      .getByRole('button', { name: 'Aggiungi Preprocessing', exact: true })
+      .tap();
+    const card = page.getByRole('button', {
+      name: 'StandardScaler',
+      exact: true,
+    });
+    const slot = page.getByRole('region', {
+      name: 'Preprocessing',
+      exact: true,
+    });
+    await page.getByLabel('Cerca nel catalogo').fill('StandardScaler');
+    await card.scrollIntoViewIfNeeded();
+    const source = (await card.boundingBox())!;
+    const target = (await slot.boundingBox())!;
+    const session = await context.newCDPSession(page);
+    const point = {
+      x: source.x + source.width / 2,
+      y: source.y + source.height / 2,
+    };
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [point],
+    });
+    await page.waitForTimeout(300);
+    for (let i = 1; i <= 10; i++) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [
+          {
+            x: point.x + ((target.x + target.width / 2 - point.x) * i) / 10,
+            y: point.y + ((target.y + target.height / 2 - point.y) * i) / 10,
+          },
+        ],
+      });
+    }
+    await expect(slot).toHaveClass(/drop-target/);
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    const configuration = page.getByRole('dialog', { name: 'StandardScaler' });
+    await expect(configuration).toBeVisible();
+    const feature = configuration.getByRole('button', {
+      name: 'x',
+      exact: true,
+    });
+    await feature.tap();
+    await expect(feature).toHaveAttribute('aria-pressed', 'true');
+    await feature.tap();
+    await expect(feature).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    await removeLaboratory(page, project.id, dataset.id);
+    await context.close();
+  }
+});

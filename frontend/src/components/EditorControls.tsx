@@ -1,3 +1,4 @@
+import { StepFeatureGrid } from './StepFeatureGrid';
 import { FeaturePicker } from './FeaturePicker';
 import { FeaturePairs } from './FeaturePairs';
 import { useState } from 'react';
@@ -45,7 +46,7 @@ export function ParameterEditor({
     );
   if (name === 'features')
     return (
-      <FeaturePicker
+      <StepFeatureGrid
         label="Feature del passaggio"
         limit={type.includes('tuple') ? 2 : undefined}
         generated={generated}

@@ -233,6 +233,7 @@ for (const viewport of [
       page.getByText('Anteprima pronta', { exact: true }),
     ).toBeVisible();
     await capture(page, info, 'experiment-initial-light');
+    await closeCatalog(page);
     await page
       .getByRole('button', { name: 'Aggiungi Features', exact: true })
       .click();
@@ -256,8 +257,8 @@ for (const viewport of [
       .click();
     for (const column of columns)
       await page
-        .getByRole('button', { name: `Aggiungi ${column.name}`, exact: true })
-        .click();
+        .getByRole('button', { name: column.name, exact: true })
+        .dblclick();
     await closeCatalog(page);
     await addCanvasItem(page, 'Algoritmo', 'CatBoost');
     await page.getByText('Parametri avanzati', { exact: true }).click();

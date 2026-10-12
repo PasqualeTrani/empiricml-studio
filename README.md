@@ -42,21 +42,33 @@ Removing the volume permanently deletes those data.
    The optional separate test set starts collapsed; expand it to select or upload
    a dataset. Collapsing it preserves selection, separator and any ongoing upload.
    Laboratory creation waits for uploads to finish.
-3. Open “Nuovo Esperimento” to reach the dedicated “Crea il tuo Esperimento”
-   page. Select Single (default), Multiple, Baseline or HPO. All four canvas slots
-   start empty: Preprocessing, Features, Algorithm and Target Transformation.
-4. Open a slot's searchable catalog with `+`. Double-click a catalog card, drag
-   its handle onto the slot, or use its Add button. Transformer and algorithm
-   settings open above the canvas; Confirm applies the changes, while Cancel or
+3. Choose “Nuovo Esperimento” to open “Crea il tuo Esperimento” above the laboratory.
+   The laboratory stays mounted, blurred and inactive; closing restores its search,
+   selections, scroll position and focus. Clicking the backdrop does not close it.
+   Select Single (default), Multiple, Baseline or HPO. All four canvas slots start empty: Preprocessing, Features, Algorithm and Target Transformation.
+4. The left catalog starts empty and spans the metadata and canvas workspace.
+   Open a slot's searchable catalog with `+`; the toolbar toggles its visibility
+   without clearing the category or search. Double-click a card, press Enter, or
+   drag its whole surface onto the matching slot. A single click adds nothing.
+   For keyboard dragging, use Space, arrows and Space to drop; Escape cancels.
+   Transformer and algorithm settings open above the canvas; Confirm applies the changes, while Cancel or
    Escape discards them. Configure native input features, parameters and output
-   naming options. Advanced model parameters include structured JSON values.
+   naming options. Step features appear as searchable toggle cards using the schema
+   entering that step: surviving originals and upstream generated columns. Exact
+   names and selection order are preserved. Unavailable choices remain removable;
+   loading and preview errors are shown without fabricating columns. Advanced model
+   parameters include structured JSON values.
    Features and the optional single regression target transform are added directly.
    Feature names, types and generated origins come from the current preview;
    target and technical row identifiers cannot be selected. Duplicate features
    are ignored and a new target transform replaces the previous one.
-5. Reorder transformers by their handles or Move up/down buttons. This order is
-   the execution order. Preview runs asynchronously and invalidates downstream
-   schemas after edits, removals or reordering; stale responses are ignored.
+5. Reorder transformers by dragging their whole cards, including with the keyboard.
+   Double-click or press Enter to configure an inserted transformer; “Rimuovi
+   passaggio” removes it from that dialog. This order is the execution order.
+   Focus stays inside the top dialog and Escape closes only that dialog, restoring
+   focus to its opener. The editor cannot close while a launch is submitting.
+   Preview runs asynchronously and invalidates downstream schemas after edits,
+   removals or reordering; stale responses are ignored.
    Invalid selections remain visible for correction and block launch. Metadata,
    model parameters and view changes do not rerun preprocessing. Zoom supports
    50–200%, reset and fit; drag the canvas background to pan. View state is local.
@@ -283,9 +295,12 @@ to port 8000. Production and user review use Docker Compose. Browser screenshots
 are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 
 Laboratory creation forms use three columns from 1280px, two from 768px and one
-on smaller screens. The experiment page places preprocessing above the predictor,
+on smaller screens. The experiment modal places preprocessing above the predictor,
 whose three sections align on desktop and stack on smaller screens. The catalog
-collapses on mobile; configuration dialogs remain outside canvas zoom. Long
+overlays the workspace on mobile and remains reachable from its toolbar toggle.
+The editor is at most 1184px wide and 92dvh tall, with 32px desktop and 16px mobile
+margins. Its heading and footer stay visible while the workspace scrolls.
+Configuration dialogs remain outside canvas zoom. Long
 pipelines scroll inside the canvas. Collapsible parameter details retain inputs.
 Laboratory rows contain at most three cards and distribute their full width,
 including incomplete rows. Project descriptions are optional; existing descriptions
@@ -487,7 +502,7 @@ remain available for generating retained features. The first laboratory metric
 is used, with 5 permutations by default (1–100 allowed).
 
 “Usa queste feature” opens a temporary single-experiment configuration on the
-canvas page. Launching is an explicit action. An empty selection cannot start a model. Baseline-derived
+canvas modal above the laboratory. Launching is an explicit action. An empty selection cannot start a model. Baseline-derived
 configurations preserve native imputer/scaler recipes through a validated
 `baselinePresetId`; fixed recipe parameters remain in force until the model is changed. Multiple and
 HPO modes require replacing the recipe algorithm; Baseline remains available. The source experiment is unchanged.

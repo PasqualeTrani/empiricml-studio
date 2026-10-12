@@ -1,4 +1,5 @@
 import { ReactNode, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { revealInvalidField } from './revealInvalidField';
 
@@ -7,15 +8,17 @@ export function CanvasDialog({
   children,
   onClose,
   onConfirm,
+  onRemove,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   onConfirm: () => void;
+  onRemove?: () => void;
 }) {
   const focus = useRef<HTMLButtonElement>(null);
   useModalFocus(true, onClose, focus);
-  return (
+  return createPortal(
     <div
       className="editor-overlay"
       role="dialog"
@@ -38,9 +41,15 @@ export function CanvasDialog({
         </header>
         <div className="canvas-dialog-body">{children}</div>
         <footer>
+          {onRemove && (
+            <button type="button" onClick={onRemove}>
+              Rimuovi passaggio
+            </button>
+          )}
           <button className="primary-action">Conferma</button>
         </footer>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 }

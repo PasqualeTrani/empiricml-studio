@@ -7,7 +7,7 @@ import { ProjectDetailView } from './components/ProjectDetailView';
 import { LaboratoryDetailView } from './components/LaboratoryDetailView';
 import { CreateProjectModal } from './components/CreateProjectModal';
 import { CreateLaboratoryModal } from './components/CreateLaboratoryModal';
-import { CreateExperimentPage } from './components/CreateExperimentPage';
+import { CreateExperimentModal } from './components/CreateExperimentModal';
 import { ModelDetailModal } from './components/ModelDetailModal';
 import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { ToastContainer } from './components/Toast';
@@ -77,21 +77,18 @@ export default function App() {
           />
         )}
 
-        {currentView === 'lab-detail' &&
-          selectedProject &&
-          selectedLab &&
-          !isCreateExperimentOpen && (
-            <LaboratoryDetailView
-              project={selectedProject}
-              laboratory={selectedLab}
-              onBack={handleBackToProjectDetail}
-              onOpenNewExperiment={() => setIsCreateExperimentOpen(true)}
-              onAddExperiment={handleAddExperiment}
-              onInspectExperiment={(exp) => setInspectedExperiment(exp)}
-            />
-          )}
+        {currentView === 'lab-detail' && selectedProject && selectedLab && (
+          <LaboratoryDetailView
+            project={selectedProject}
+            laboratory={selectedLab}
+            onBack={handleBackToProjectDetail}
+            onOpenNewExperiment={() => setIsCreateExperimentOpen(true)}
+            onAddExperiment={handleAddExperiment}
+            onInspectExperiment={(exp) => setInspectedExperiment(exp)}
+          />
+        )}
         {selectedLab && isCreateExperimentOpen && (
-          <CreateExperimentPage
+          <CreateExperimentModal
             laboratory={selectedLab}
             onClose={() => setIsCreateExperimentOpen(false)}
             onAddExperiment={handleAddExperiment}

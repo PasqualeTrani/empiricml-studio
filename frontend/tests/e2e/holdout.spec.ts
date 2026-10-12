@@ -86,13 +86,15 @@ for (const width of [1280, 390]) {
       await selection.getByRole('button', { name: 'Avvia selezione' }).click();
       const use = selection.getByRole('button', { name: 'Usa queste feature' });
       await expect(use).toBeEnabled({ timeout: 60000 });
+      const search = page.getByRole('searchbox', { name: 'Cerca esperimenti' });
+      await search.fill('Transformed');
       await use.click();
       await expect(
         page.getByText('Log1pTarget', { exact: true }),
       ).toBeVisible();
-      await expect(page.getByLabel('Nome esperimento')).toHaveValue(
-        'Transformed source · Feature selezionate',
-      );
+      await expect(
+        page.getByRole('textbox', { name: 'Nome esperimento', exact: true }),
+      ).toHaveValue('Transformed source · Feature selezionate');
       const features = page.getByRole('region', {
         name: 'Features',
         exact: true,
@@ -100,6 +102,10 @@ for (const width of [1280, 390]) {
       await expect(features.getByText('x', { exact: true })).toBeVisible();
       await expect(features.getByText('z', { exact: true })).toHaveCount(0);
       await page.getByRole('button', { name: /Lancia Esperimento/ }).click();
+      await expect(search).toHaveValue('Transformed');
+      await expect(
+        selection.getByLabel('Esperimento completato'),
+      ).not.toHaveValue('');
       const attachment = page
         .getByRole('heading', { name: 'Associa test set' })
         .locator('..');

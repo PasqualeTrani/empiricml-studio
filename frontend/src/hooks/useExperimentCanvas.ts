@@ -5,6 +5,13 @@ import { CanvasEditing } from '../components/CanvasConfiguration';
 
 export function useExperimentCanvas(editor: PipelineEditor) {
   const [catalog, setCatalog] = useState<CatalogKind | null>(null);
+  const [catalogVisible, setCatalogVisible] = useState(true);
+  const [catalogQuery, setCatalogQuery] = useState('');
+  const openCatalog = (kind: CatalogKind) => {
+    if (kind !== catalog) setCatalogQuery('');
+    setCatalog(kind);
+    setCatalogVisible(true);
+  };
   const [editing, setEditing] = useState<CanvasEditing | null>(null);
   const add = (kind: CatalogKind, name: string) => {
     const { config, change } = editor;
@@ -14,26 +21,13 @@ export function useExperimentCanvas(editor: PipelineEditor) {
     if (kind === 'feature')
       change({ features: [...new Set([...config.features, name])] });
     if (kind === 'transformer') {
-      const transformer = editor.catalog?.transformers.find(
-        (t) => t.name === name,
-      );
-      const parameters = Object.fromEntries(
-        (transformer?.parameters || [])
-          .filter((p) => ['features', 'feature_pairs'].includes(p.name))
-          .map((p) => [p.name, []]),
-      );
       setEditing({
         kind: 'step',
-        step: { id: crypto.randomUUID(), transformer: name, parameters },
+        step: newStep(editor, name),
       });
     }
   };
-  const move = (from: number, to: number) => {
-    const steps = [...editor.config.steps];
-    const [step] = steps.splice(from, 1);
-    steps.splice(to, 0, step);
-    editor.change({ steps });
-  };
+  const move = (from: number, to: number) => reorderSteps(editor, from, to);
   const drop = (event: DragEndEvent) =>
     handleDrop(event, { editor, move, add });
   const activeCatalog =
@@ -42,7 +36,11 @@ export function useExperimentCanvas(editor: PipelineEditor) {
       : catalog;
   return {
     catalog: activeCatalog,
-    setCatalog,
+    openCatalog,
+    catalogVisible,
+    setCatalogVisible,
+    catalogQuery,
+    setCatalogQuery,
     editing,
     setEditing,
     add,
@@ -70,4 +68,33 @@ function handleDrop(
     );
   } else if (source.data.kind === target.data.kind)
     canvas.add(source.data.kind, source.data.name);
+}
+
+function newStep(editor: PipelineEditor, name: string) {
+  const transformer = editor.catalog?.transformers.find(
+    (item) => item.name === name,
+  );
+  const parameters = Object.fromEntries(
+    (transformer?.parameters || [])
+      .filter((parameter) =>
+        ['features', 'feature_pairs'].includes(parameter.name),
+      )
+      .map((parameter) => [parameter.name, []]),
+  );
+  return { id: crypto.randomUUID(), transformer: name, parameters };
+}
+
+function reorderSteps(editor: PipelineEditor, from: number, to: number) {
+  const steps = [...editor.config.steps];
+  if (
+    from < 0 ||
+    from >= steps.length ||
+    to < 0 ||
+    to >= steps.length ||
+    from === to
+  )
+    return;
+  const [step] = steps.splice(from, 1);
+  steps.splice(to, 0, step);
+  editor.change({ steps });
 }

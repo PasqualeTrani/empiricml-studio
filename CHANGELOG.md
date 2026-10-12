@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.11.0 (2026-10-12)
+
+### Feat
+
+- improve experiment editor modal and feature selection
+
 ## v0.10.0 (2026-10-12)
 
 ### Feat

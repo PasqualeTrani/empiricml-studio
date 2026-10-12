@@ -1,39 +1,7 @@
+import { laboratory, removeLaboratory } from './canvasLaboratory';
 import { addFeature, addCanvasItem, confirmCanvas } from './canvasActions';
 import { expect, test, Page } from '@playwright/test';
 
-async function laboratory(page: Page) {
-  const project = await page.request
-    .post('/api/v1/projects', { data: { name: 'Launch browser verification' } })
-    .then((r) => r.json());
-  const csv =
-    'x,y\n' +
-    Array.from({ length: 80 }, (_, i) => `${i},${2 * i + 1}`).join('\n');
-  const dataset = await page.request
-    .post('/api/v1/datasets', {
-      multipart: {
-        file: {
-          name: 'launch.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from(csv),
-        },
-      },
-    })
-    .then((r) => r.json());
-  const lab = await page.request
-    .post(`/api/v1/projects/${project.id}/laboratories`, {
-      data: {
-        name: 'Launch laboratory',
-        datasetId: dataset.id,
-        targetVariable: 'y',
-        problem: 'regression',
-        validationMethod: 'KFold',
-        cvFolds: 2,
-        metrics: ['RMSE'],
-      },
-    })
-    .then((r) => r.json());
-  return { project, dataset, lab };
-}
 async function openEditor(page: Page) {
   await page
     .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
@@ -173,8 +141,7 @@ for (const width of [390, 1280]) {
         ),
       ).toBe(true);
     } finally {
-      await page.request.delete(`/api/v1/records/${project.id}`);
-      await page.request.delete(`/api/v1/records/${dataset.id}`);
+      await removeLaboratory(page, project.id, dataset.id);
     }
   });
 }
@@ -216,9 +183,19 @@ for (const zoom of [50, 100, 200]) {
         .getByRole('button', { name: 'Aggiungi Preprocessing', exact: true })
         .click();
       const handle = page.getByRole('button', {
-        name: 'Trascina StandardScaler',
+        name: 'StandardScaler',
         exact: true,
       });
+      if (zoom === 100) {
+        await dragTo(
+          page,
+          handle,
+          page.getByRole('region', { name: 'Features', exact: true }),
+        );
+        await expect(
+          page.getByRole('dialog', { name: 'StandardScaler' }),
+        ).toHaveCount(0);
+      }
       await dragTo(
         page,
         handle,
@@ -229,7 +206,7 @@ for (const zoom of [50, 100, 200]) {
       ).toBeVisible();
       await page.getByRole('button', { name: 'Annulla', exact: true }).click();
       await expect(
-        page.getByRole('article', { name: '1. StandardScaler' }),
+        page.getByRole('button', { name: '1. StandardScaler' }),
       ).toHaveCount(0);
       await expect(
         page
@@ -243,22 +220,43 @@ for (const zoom of [50, 100, 200]) {
       await confirmCanvas(page);
       await addCanvasItem(page, 'Preprocessing', 'PowerFeatures');
       await confirmCanvas(page);
-      const first = page.getByRole('article', {
+      const first = page.getByRole('button', {
         name: '1. StandardScaler',
         exact: true,
       });
-      const second = page.getByRole('article', {
+      const second = page.getByRole('button', {
         name: '2. PowerFeatures',
         exact: true,
       });
-      await dragTo(
-        page,
-        first.getByRole('button', { name: 'Trascina passaggio 1' }),
-        second,
-      );
+      await dragTo(page, first, second);
       await expect(
-        page.getByRole('article', { name: '1. PowerFeatures', exact: true }),
+        page.getByRole('button', { name: '1. PowerFeatures', exact: true }),
       ).toBeVisible();
+      if (zoom === 100) {
+        const moved = page.getByRole('button', {
+          name: '2. StandardScaler',
+          exact: true,
+        });
+        await expect(page.locator('[data-dnd-dropping]')).toHaveCount(0);
+        await moved.focus();
+        await page.keyboard.press('Space');
+        await expect(moved).toHaveAttribute('aria-grabbed', 'true');
+        const destination = page
+          .getByRole('button', { name: '1. PowerFeatures', exact: true })
+          .locator('..');
+        for (let press = 0; press < 30; press++) {
+          await page.keyboard.press('ArrowUp');
+          if (
+            (await destination.getAttribute('class'))?.includes('drop-target')
+          )
+            break;
+        }
+        await expect(destination).toHaveClass('drop-target');
+        await page.keyboard.press('Space');
+        await expect(
+          page.getByRole('button', { name: '1. StandardScaler', exact: true }),
+        ).toBeVisible();
+      }
       await page.screenshot({
         path: info.outputPath(`drag-${zoom}.png`),
         fullPage: true,
@@ -268,8 +266,7 @@ for (const zoom of [50, 100, 200]) {
         .then((r) => r.json());
       expect(previews).toEqual([]);
     } finally {
-      await page.request.delete(`/api/v1/records/${project.id}`);
-      await page.request.delete(`/api/v1/records/${dataset.id}`);
+      await removeLaboratory(page, project.id, dataset.id);
     }
   });
 }
@@ -279,6 +276,7 @@ async function dragTo(
   source: import('@playwright/test').Locator,
   target: import('@playwright/test').Locator,
 ) {
+  await target.scrollIntoViewIfNeeded();
   await source.scrollIntoViewIfNeeded();
   const from = (await source.boundingBox())!;
   const to = (await target.boundingBox())!;

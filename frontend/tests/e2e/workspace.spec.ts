@@ -88,7 +88,9 @@ test('empty workspace through upload, generated feature, real training and reloa
   await addStep(page, 'StandardScaler', 'x_squared', '_scaled');
   await addFeature(page, 'x_squared_scaled');
   await addModel(page, 'XGBoost', '5');
-  await page.getByLabel('Nome esperimento').fill('Generated feature model');
+  await page
+    .getByRole('textbox', { name: 'Nome esperimento', exact: true })
+    .fill('Generated feature model');
   await page.screenshot({
     path: testInfo.outputPath('experiment-editor.png'),
     fullPage: true,
@@ -125,7 +127,9 @@ test('empty workspace through upload, generated feature, real training and reloa
     .click();
   await addFeature(page, 'x');
   await addModel(page, 'XGBoost', '10');
-  await page.getByLabel('Nome esperimento').fill('Candidate model');
+  await page
+    .getByRole('textbox', { name: 'Nome esperimento', exact: true })
+    .fill('Candidate model');
   await launch(page);
   await expect(
     page.getByRole('row', { name: 'Dettagli esperimento Candidate model' }),
@@ -147,7 +151,9 @@ test('empty workspace through upload, generated feature, real training and reloa
   await addStep(page, 'SimpleImputer', 'x');
   await addStep(page, 'StandardScaler', 'x');
   await addFeature(page, 'x');
-  await page.getByLabel('Nome esperimento').fill('Manual linear model');
+  await page
+    .getByRole('textbox', { name: 'Nome esperimento', exact: true })
+    .fill('Manual linear model');
   await launch(page);
   await expect(
     page.getByRole('row', {
@@ -185,6 +191,18 @@ test('empty workspace through upload, generated feature, real training and reloa
         page.getByText('Anteprima pronta', { exact: true }),
       ).toBeVisible({ timeout: 30000 });
       await addCanvasItem(page, 'Features', 'x');
+      const modal = page.getByRole('dialog', { name: 'Editor esperimento' });
+      await expect(
+        modal.getByRole('button', { name: 'Torna al laboratorio' }),
+      ).toBeInViewport();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      const panel = await page.locator('.experiment-modal').boundingBox();
+      expect(panel!.width).toBeLessThanOrEqual(1184);
+      expect(panel!.height).toBeLessThanOrEqual(920);
       await page.screenshot({
         path: testInfo.outputPath(`editor-${theme}-${width}.png`),
         fullPage: true,

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
-import { CreateExperimentPage } from './CreateExperimentPage';
+import { CreateExperimentModal } from './CreateExperimentModal';
 import { Catalog, EditorConfiguration, Laboratory } from '../types/empiric';
 
 export const catalog: Catalog = {
@@ -124,7 +124,7 @@ export async function openEditor(
   const added = vi.fn(),
     close = vi.fn();
   render(
-    <CreateExperimentPage
+    <CreateExperimentModal
       laboratory={{ ...laboratory, problem }}
       initialConfiguration={initialConfiguration}
       onClose={close}
@@ -141,11 +141,11 @@ export function choose(label: string, value: string) {
 }
 export function add(kind: string, name: string) {
   fireEvent.click(screen.getByRole('button', { name: `Aggiungi ${kind}` }));
-  fireEvent.click(screen.getByRole('button', { name: `Aggiungi ${name}` }));
+  fireEvent.doubleClick(screen.getByRole('button', { name }));
 }
 export function confirm() {
   fireEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', {
+    within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', {
       name: 'Conferma',
     }),
   );

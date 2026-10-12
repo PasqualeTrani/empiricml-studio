@@ -6,12 +6,19 @@ export function CanvasViewport({ children }: { children: ReactNode }) {
   const pan = useRef<{ x: number; y: number } | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
+  const resetScroll = () => {
+    if (!viewport.current) return;
+    viewport.current.scrollTop = 0;
+    viewport.current.scrollLeft = 0;
+  };
   const reset = () => {
+    resetScroll();
     setZoom(1);
     setPosition({ x: 0, y: 0 });
   };
   const fit = () => {
     if (!viewport.current || !content.current) return;
+    resetScroll();
     setZoom(
       Math.max(
         0.5,

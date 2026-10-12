@@ -72,6 +72,18 @@ function StepConfiguration({
   return (
     <CanvasDialog
       title={step.transformer}
+      onRemove={
+        existing < 0
+          ? undefined
+          : () => {
+              editor.change({
+                steps: editor.config.steps.filter(
+                  (item) => item.id !== step.id,
+                ),
+              });
+              onClose();
+            }
+      }
       onClose={onClose}
       onConfirm={() => {
         const steps = [...editor.config.steps];

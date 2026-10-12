@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { useDraggable } from '@dnd-kit/react';
+import { useCardActivation } from '../hooks/useCardActivation';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
 
 export type CatalogKind = 'transformer' | 'feature' | 'model' | 'target';
@@ -43,42 +43,56 @@ export function CanvasCatalog({
   kind,
   items,
   onAdd,
-  onClose,
+  hidden,
+  query,
+  onQueryChange,
 }: {
-  kind: CatalogKind;
+  kind: CatalogKind | null;
   items: CatalogItem[];
   onAdd: (name: string) => void;
-  onClose: () => void;
+  hidden: boolean;
+  query: string;
+  onQueryChange: (query: string) => void;
 }) {
-  const [query, setQuery] = useState('');
   const matches = items.filter((item) =>
     item.name.toLowerCase().includes(query.toLowerCase()),
   );
   return (
     <aside
+      id="experiment-catalog"
+      hidden={hidden}
       className="canvas-catalog"
-      aria-label={`Catalogo ${catalogTitles[kind]}`}
+      aria-label={kind ? `Catalogo ${catalogTitles[kind]}` : 'Catalogo'}
     >
-      <header>
-        <h2>{catalogTitles[kind]}</h2>
-        <button type="button" onClick={onClose} aria-label="Chiudi catalogo">
-          ×
-        </button>
-      </header>
-      <label>
-        Cerca nel catalogo
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </label>
-      <div className="catalog-items">
-        {matches.map((item) => (
-          <CatalogCard key={item.name} kind={kind} item={item} onAdd={onAdd} />
-        ))}
-      </div>
-      {!matches.length && <p>Nessun elemento disponibile.</p>}
+      <h2>{kind ? catalogTitles[kind] : 'Catalogo'}</h2>
+      {!kind ? (
+        <p>Usa i pulsanti + per esplorare il catalogo.</p>
+      ) : (
+        <>
+          <p>
+            Doppio clic o Invio per aggiungere. Spazio e frecce per trascinare.
+          </p>
+          <label>
+            Cerca nel catalogo
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+            />
+          </label>
+          <div className="catalog-items">
+            {matches.map((item) => (
+              <CatalogCard
+                key={item.name}
+                kind={kind}
+                item={item}
+                onAdd={onAdd}
+              />
+            ))}
+          </div>
+          {!matches.length && <p>Nessun elemento disponibile.</p>}
+        </>
+      )}
     </aside>
   );
 }
@@ -92,7 +106,8 @@ function CatalogCard({
   item: CatalogItem;
   onAdd: (name: string) => void;
 }) {
-  const { ref, handleRef } = useDraggable({
+  const activate = useCardActivation(() => onAdd(item.name));
+  const { ref } = useDraggable({
     id: `catalog-${kind}-${item.name}`,
     type: kind,
     data: { kind, name: item.name },
@@ -101,21 +116,13 @@ function CatalogCard({
     <article
       ref={ref}
       className="catalog-card"
-      onDoubleClick={() => onAdd(item.name)}
+      role="button"
+      aria-label={item.name}
+      tabIndex={0}
+      {...activate}
     >
-      <button
-        type="button"
-        ref={handleRef}
-        className="drag-handle"
-        aria-label={`Trascina ${item.name}`}
-      >
-        ⠿
-      </button>
       <strong>{item.name}</strong>
       {item.detail && <small>{item.detail}</small>}
-      <button type="button" onClick={() => onAdd(item.name)}>
-        Aggiungi {item.name}
-      </button>
     </article>
   );
 }

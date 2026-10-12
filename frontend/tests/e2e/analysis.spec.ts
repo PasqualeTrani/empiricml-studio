@@ -78,14 +78,15 @@ for (const problem of ['regression', 'binary'] as const) {
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();
-      await page.getByLabel('Nome esperimento').fill('Final feature search');
+      await page
+        .getByRole('textbox', { name: 'Nome esperimento', exact: true })
+        .fill('Final feature search');
       await addCanvasItem(page, 'Preprocessing', 'PowerFeatures');
       const picker = page.getByRole('group', { name: 'Feature del passaggio' });
-      await picker.getByRole('button', { name: /Seleziona feature/ }).click();
-      await picker
-        .getByRole('button', { name: 'Seleziona risultati', exact: true })
-        .click();
-      await page.keyboard.press('Escape');
+      for (let i = 0; i < 10; i++)
+        await picker
+          .getByRole('button', { name: `x${i}`, exact: true })
+          .click();
       await page.getByLabel('suffix', { exact: true }).fill('_sq');
       await confirmCanvas(page);
       await expect(

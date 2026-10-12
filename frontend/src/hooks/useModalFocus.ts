@@ -1,4 +1,5 @@
 import { useEffect, useRef, RefObject } from 'react';
+import { isTopModal, registerModal } from './modalStack';
 
 export function useModalFocus(
   isOpen: boolean,
@@ -11,20 +12,21 @@ export function useModalFocus(
   }, [onClose]);
   useEffect(() => {
     if (!isOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const dialog = inputRef.current?.closest<HTMLElement>('[role=dialog]');
+    if (!dialog) return;
     const previous = document.activeElement as HTMLElement | null;
-    const timer = setTimeout(() => inputRef.current?.focus(), 50);
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close.current();
-      if (event.key !== 'Tab') return;
-      trapFocus(event, inputRef.current?.closest('[role=dialog]'));
-    };
+    const unregister = registerModal(dialog);
+    const timer = setTimeout(() => {
+      if (isTopModal(dialog)) inputRef.current?.focus();
+    }, 50);
+    const handleKeyDown = (event: KeyboardEvent) =>
+      handleModalKey(event, dialog, close.current);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       clearTimeout(timer);
-      document.body.style.overflow = previousOverflow;
-      previous?.focus();
+      const wasTop = isTopModal(dialog);
+      unregister();
+      if (wasTop) restoreFocus(previous);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, inputRef]);
@@ -42,14 +44,18 @@ function trapFocus(event: KeyboardEvent, dialog: Element | null | undefined) {
     event.preventDefault();
     last?.focus();
   }
-  if (!event.shiftKey && document.activeElement === last) {
+  if (
+    !event.shiftKey &&
+    (document.activeElement === last ||
+      !dialog?.contains(document.activeElement))
+  ) {
     event.preventDefault();
     first?.focus();
   }
 }
 
 function isVisibleControl(item: HTMLElement) {
-  if (item.closest('[hidden]')) return false;
+  if (item.closest('[hidden], [inert]')) return false;
   let parent = item.parentElement;
   while (parent) {
     if (
@@ -61,4 +67,27 @@ function isVisibleControl(item: HTMLElement) {
     parent = parent.parentElement;
   }
   return true;
+}
+
+function handleModalKey(
+  event: KeyboardEvent,
+  dialog: HTMLElement,
+  onClose: () => void,
+) {
+  if (!isTopModal(dialog) || event.defaultPrevented) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    onClose();
+  }
+  if (event.key === 'Tab') trapFocus(event, dialog);
+}
+
+function restoreFocus(previous: HTMLElement | null) {
+  if (previous?.isConnected) previous.focus();
+  else {
+    const controls = document.querySelectorAll<HTMLElement>(
+      '[role="dialog"] button:not(:disabled), [role="dialog"] input:not(:disabled)',
+    );
+    Array.from(controls).find(isVisibleControl)?.focus();
+  }
 }

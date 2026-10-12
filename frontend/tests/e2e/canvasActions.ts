@@ -1,20 +1,20 @@
 import { expect, Page } from '@playwright/test';
 
 export async function addCanvasItem(page: Page, kind: string, name: string) {
+  await closeCatalog(page);
   await page
     .getByRole('button', { name: `Aggiungi ${kind}`, exact: true })
     .click();
-  await page
-    .getByRole('button', { name: `Aggiungi ${name}`, exact: true })
-    .click();
+  await page.getByRole('button', { name, exact: true }).dblclick();
 }
 export async function closeCatalog(page: Page) {
-  const close = page.getByRole('button', { name: 'Chiudi catalogo' });
+  const close = page.getByRole('button', { name: 'Nascondi catalogo' });
   if (await close.count()) await close.click();
 }
 export async function confirmCanvas(page: Page) {
   await page
     .getByRole('dialog')
+    .last()
     .getByRole('button', { name: 'Conferma', exact: true })
     .click();
   await closeCatalog(page);
@@ -39,11 +39,7 @@ export async function addStep(
     name: 'Feature del passaggio',
     exact: true,
   });
-  await picker.getByRole('button', { name: /Seleziona feature/ }).click();
-  await picker
-    .getByRole('checkbox', { name: new RegExp(`^${feature}( Generata)?$`) })
-    .check();
-  await page.keyboard.press('Escape');
+  await picker.getByRole('button', { name: feature, exact: true }).click();
   if (suffix) await page.getByLabel('suffix', { exact: true }).fill(suffix);
   await confirmCanvas(page);
   await expect(page.getByText('Anteprima pronta', { exact: true })).toBeVisible(

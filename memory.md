@@ -44,7 +44,9 @@ Display metadata timestamps as `YYYY-MM-DD HH:mm UTC` with UTC only at the end o
 
 Progressive preview returns completed schemas and `blockedStep` for an incomplete or failing step. Reuse only schemas from the unchanged pipeline prefix; ignore obsolete responses. Preview requests depend on steps and training partition settings, not model parameters or experiment metadata. Feature selectors preserve exact names, ordered selections and invalid choices for correction.
 
-The backend catalog supplies transformers, target transforms and all ten native baseline families. The dedicated experiment canvas starts empty and uses @dnd-kit/react 0.5.0. Preprocessing order is execution order; stable step IDs survive reordering. Algorithm and transformer edits stay local to focus-trapped dialogs until confirmation. Feature names remain exact; target and technical row identity are excluded. Zoom/pan are local view state. Baseline locks only the model and preserves prior model settings. Native baseline recipes remain per-fold after common transformations and feature selection.
+The backend catalog supplies transformers, target transforms and all ten native baseline families. The experiment canvas uses @dnd-kit/react 0.5.0 and opens empty in a modal above the mounted, inert laboratory. Preprocessing order is execution order; stable step IDs survive reordering. Algorithm and transformer edits stay local to focus-trapped dialogs until confirmation. Only the top dialog traps focus and handles Escape; dragging consumes Escape first. Closing restores focus, and submitting blocks editor dismissal.
+
+The persistent left catalog spans metadata and canvas, starts empty, and preserves category/search when hidden. Catalog and transformer cards use full-surface dragging, double-click/Enter activation and Space/arrow keyboard dragging. Existing transformers are removed from their configuration dialog. Step feature cards use the incoming schema, preserve exact ordered selections and keep unavailable selections removable. Feature names remain exact; target and technical row identity are excluded. Zoom/pan are local view state. Baseline locks only the model and preserves prior model settings. Native baseline recipes remain per-fold after common transformations and feature selection.
 
 The frontend has no saved draft calls or controls, model notes, threshold or early-stopping controls. Every new editor launch, including derived configurations, forces threshold 0.5 and early stopping off. Historical backend settings and endpoints remain compatible. Model selection is nullable in the editor and required at execution except Baseline. “Use these features” opens a temporary configuration; derived baseline recipes retain fixed parameters until the algorithm changes. Browser fixtures use the isolated Compose project/volume, never the review workspace.
 
@@ -78,6 +80,8 @@ Inputs, selects and textareas use a shared 2px theme-colored focus outline with 
 
 # Errors to Avoid
 
+Use a normal flex container for the experiment workspace; a flex fieldset can overflow its allocated height and cover the fixed footer in Chromium. Disable the workspace with inert while submitting.
+
 Before reusing a Docker image for source-mounted checks, compare installed dependency versions with the lockfile. The image tag alone does not prove it contains the currently pinned EmpiricML version. Keep temporary Docker storage under `/tmp` when the workspace lacks room for browser images.
 
 Temporary Docker storage can inherit default ACLs that remove directory traversal. Clear inherited default ACLs in isolated build/data roots before creating containers; grant read and directory traversal access to generated assets mounted into Nginx. Normalize permissions again after copying assets into the runtime image. Verify JavaScript/CSS content types and render the forwarded HTTPS page in a browser; an HTML 200 and API health alone do not prove the UI works.
@@ -101,3 +105,5 @@ Do not overwrite Git LFS hooks, exclude source data from quality checks, or assu
 Do not restore direct esbuild: it conflicts with Vite's peer range. npm ci works without legacy peer resolution. Verify version bumps in isolated fixtures.
 
 A missing current-version tag makes Commitizen's default bump prompt and incremental changelog fail. Check local and remote tags, then use a verified previous release commit as the changelog baseline with a temporary configuration, preserving existing entries. Never recreate a conflicting tag or treat missing tags as a first release.
+
+Commitizen's `--allow-no-commit` does not allow incremental changelog generation when no commits follow the current release tag. Commit pending implementation changes before the release bump in that case; include both commits in the same PR.

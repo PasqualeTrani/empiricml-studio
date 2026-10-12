@@ -1,3 +1,4 @@
+import { emptyTimeWindow, windowPayload } from './TimeWindowsFields';
 import { TestDatasetPicker } from './TestDatasetPicker';
 import { revealInvalidField } from './revealInvalidField';
 import { useDatasetUpload } from '../hooks/useDatasetUpload';
@@ -36,16 +37,18 @@ export function CreateLaboratoryModal({
   const [separator, setSeparator] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [windows, setWindows] = useState('[]');
+  const [windows, setWindows] = useState(() => [emptyTimeWindow()]);
   const dataset = datasets.find((d) => d.id === datasetId);
   useEffect(() => {
-    if (isOpen)
+    if (isOpen) {
+      setWindows([emptyTimeWindow()]);
       Promise.all([api<Dataset[]>('/datasets'), api<Catalog>('/catalogs')])
         .then(([d, c]) => {
           setDatasets((current) => mergeDatasets(d, current));
           setCatalog(c);
         })
         .catch((e) => setError(String(e)));
+    }
   }, [isOpen]);
   const { uploading, upload, uploadLock } = useDatasetUpload(
     separator,
@@ -170,12 +173,18 @@ export function CreateLaboratoryModal({
               </select>
             </label>
             <DatasetPreview dataset={dataset} />
-            <TestDatasetPicker
-              trainingId={datasetId}
-              value={testDatasetId}
-              onChange={setTestDatasetId}
-              onUploading={setTestUploading}
-            />
+            <details>
+              <summary>
+                Test set separato (opzionale)
+                {testDatasetStatus(testUploading, testDatasetId)}
+              </summary>
+              <TestDatasetPicker
+                trainingId={datasetId}
+                value={testDatasetId}
+                onChange={setTestDatasetId}
+                onUploading={setTestUploading}
+              />
+            </details>
             <label>
               Target
               <select
@@ -324,8 +333,7 @@ async function uploadSelectedFile(
   if (file) await upload(file);
 }
 
-function windowPayload(validation: string, windows: string) {
-  return validation === 'TimeSeriesSplit'
-    ? { windows: JSON.parse(windows) }
-    : {};
+function testDatasetStatus(uploading: boolean, datasetId: string) {
+  if (uploading) return ' · Caricamento test set…';
+  return datasetId ? ' · Test set selezionato' : '';
 }

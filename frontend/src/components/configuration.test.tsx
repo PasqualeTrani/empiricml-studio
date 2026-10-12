@@ -31,7 +31,7 @@ it('preserves comparison settings while submitting only the active mode', () => 
     thresholdPercent: 1.5,
     allowedWorseFolds: 1,
   });
-  expect(screen.queryByRole('spinbutton', { name: 'Alpha' })).toBeNull();
+  expect(screen.queryByRole('spinbutton', { name: 'Alpha (%)' })).toBeNull();
   fireEvent.change(screen.getByLabelText('Miglioramento minimo (%)'), {
     target: { value: '3' },
   });
@@ -47,6 +47,23 @@ it('preserves comparison settings while submitting only the active mode', () => 
     permutations: 200,
     allowedWorseFolds: 1,
   });
+  const alpha = screen.getByLabelText('Alpha (%)') as HTMLInputElement;
+  expect(alpha.value).toBe('5');
+  for (const value of ['0', '100', '-1', '101']) {
+    fireEvent.change(alpha, { target: { value } });
+    expect(alpha.checkValidity()).toBe(false);
+  }
+  fireEvent.change(alpha, { target: { value: '2.75' } });
+  expect(alpha.checkValidity()).toBe(true);
+  expect(payload()).toMatchObject({ alpha: 0.0275 });
+  fireEvent.change(screen.getByLabelText('Confronto'), {
+    target: { value: 'threshold' },
+  });
+  expect(payload()).not.toHaveProperty('alpha');
+  fireEvent.change(screen.getByLabelText('Confronto'), {
+    target: { value: 'statistical' },
+  });
+  expect(alpha.value).toBe('2.75');
   fireEvent.change(screen.getByLabelText('Confronto'), {
     target: { value: 'threshold' },
   });
@@ -72,7 +89,7 @@ it('uses catalog validation parameters and accepts every strictly positive test 
       validation="TrainTestSplit"
       setValidation={vi.fn()}
       problem="regression"
-      windows="[]"
+      windows={[]}
       setWindows={vi.fn()}
     />,
   );

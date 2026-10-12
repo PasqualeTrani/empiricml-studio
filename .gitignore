@@ -16,3 +16,7 @@ __pycache__/
 .mypy_cache/
 playwright-report/
 test-results/
+
+*.png
+*.pdf
+*.jpeg

@@ -1,5 +1,5 @@
 import { Catalog } from '../types/empiric';
-import { JsonField } from './EditorControls';
+import { TimeWindow, TimeWindowsFields } from './TimeWindowsFields';
 
 export function protocolPayload(data: FormData) {
   return Object.fromEntries(
@@ -20,8 +20,8 @@ export function ValidationFields({
   validation: string;
   setValidation: (value: string) => void;
   problem: string;
-  windows: string;
-  setWindows: (value: string) => void;
+  windows: TimeWindow[];
+  setWindows: (value: TimeWindow[]) => void;
   catalog: Catalog | null;
 }) {
   const parameters =
@@ -96,11 +96,7 @@ export function ValidationFields({
         </label>
       )}
       {parameters.includes('windows') && (
-        <JsonField
-          label="Finestre: [[inizio training, fine training, inizio validazione, fine validazione]]"
-          value={windows}
-          onChange={setWindows}
-        />
+        <TimeWindowsFields windows={windows} onChange={setWindows} />
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { expectFieldFocus } from './fieldFocus';
 import { expect, test } from '@playwright/test';
 
 const createdProjects: string[] = [];
@@ -31,9 +32,15 @@ test('empty workspace through upload, generated feature, real training and reloa
   expect(
     await page.request.get('/api/v1/projects').then((r) => r.json()),
   ).toEqual([]);
+  await expectFieldFocus(page, page.getByRole('searchbox'));
   await page
     .getByRole('button', { name: 'Nuovo Progetto', exact: true })
     .click();
+  await expectFieldFocus(page, page.getByLabel('Nome del Progetto'));
+  await expectFieldFocus(
+    page,
+    page.getByRole('textbox', { name: 'Descrizione', exact: true }),
+  );
   await page.getByLabel('Nome del Progetto').fill('End to end research');
   await page.getByRole('button', { name: /Crea Progetto/ }).click();
   await page
@@ -139,6 +146,11 @@ test('empty workspace through upload, generated feature, real training and reloa
   });
   await page.keyboard.press('Escape');
   await expect(resultRow).toBeFocused();
+  await expectFieldFocus(page, page.getByRole('searchbox'));
+  await expectFieldFocus(
+    page,
+    page.getByLabel('Permutazioni per feature').first(),
+  );
   await page.getByRole('searchbox').fill('unmatched');
   await expect(
     page.getByText('Nessun esperimento corrisponde alla ricerca.'),

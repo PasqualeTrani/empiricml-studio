@@ -7,7 +7,7 @@ import { ProjectDetailView } from './components/ProjectDetailView';
 import { LaboratoryDetailView } from './components/LaboratoryDetailView';
 import { CreateProjectModal } from './components/CreateProjectModal';
 import { CreateLaboratoryModal } from './components/CreateLaboratoryModal';
-import { CreateExperimentModal } from './components/CreateExperimentModal';
+import { CreateExperimentPage } from './components/CreateExperimentPage';
 import { ModelDetailModal } from './components/ModelDetailModal';
 import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { ToastContainer } from './components/Toast';
@@ -77,13 +77,24 @@ export default function App() {
           />
         )}
 
-        {currentView === 'lab-detail' && selectedProject && selectedLab && (
-          <LaboratoryDetailView
-            project={selectedProject}
+        {currentView === 'lab-detail' &&
+          selectedProject &&
+          selectedLab &&
+          !isCreateExperimentOpen && (
+            <LaboratoryDetailView
+              project={selectedProject}
+              laboratory={selectedLab}
+              onBack={handleBackToProjectDetail}
+              onOpenNewExperiment={() => setIsCreateExperimentOpen(true)}
+              onAddExperiment={handleAddExperiment}
+              onInspectExperiment={(exp) => setInspectedExperiment(exp)}
+            />
+          )}
+        {selectedLab && isCreateExperimentOpen && (
+          <CreateExperimentPage
             laboratory={selectedLab}
-            onBack={handleBackToProjectDetail}
-            onOpenNewExperiment={() => setIsCreateExperimentOpen(true)}
-            onInspectExperiment={(exp) => setInspectedExperiment(exp)}
+            onClose={() => setIsCreateExperimentOpen(false)}
+            onAddExperiment={handleAddExperiment}
           />
         )}
       </main>
@@ -102,15 +113,6 @@ export default function App() {
           projectName={selectedProject.name}
           onClose={() => setIsCreateLabOpen(false)}
           onCreateLab={handleCreateLab}
-        />
-      )}
-
-      {selectedLab && (
-        <CreateExperimentModal
-          isOpen={isCreateExperimentOpen}
-          laboratory={selectedLab}
-          onClose={() => setIsCreateExperimentOpen(false)}
-          onAddExperiment={handleAddExperiment}
         />
       )}
 

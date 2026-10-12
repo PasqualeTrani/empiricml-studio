@@ -6,8 +6,12 @@ export async function startExperiment(
   config: EditorConfiguration,
 ) {
   const { editor, ...configuration } = config;
+  if (editor?.mode !== 'baseline' && !config.modelAlgorithm)
+    throw new Error('Seleziona un algoritmo');
   const common = {
     ...configuration,
+    earlyStopping: false,
+    classificationThreshold: 0.5,
     name: config.name || 'Esperimento senza nome',
   };
   const path = `/laboratories/${laboratoryId}`;

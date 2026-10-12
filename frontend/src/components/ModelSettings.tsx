@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Catalog, Configuration } from '../types/empiric';
-import { NumberField } from './NumberField';
+import { Catalog, EditorConfiguration } from '../types/empiric';
 import { ParameterEditor } from './EditorControls';
 export function ModelParameters({
   catalog,
@@ -10,11 +9,22 @@ export function ModelParameters({
 }: {
   catalog: Catalog | null;
   varyingParameter?: string;
-  config: Configuration;
-  change: (values: Partial<Configuration>) => void;
+  config: EditorConfiguration;
+  change: (values: Partial<EditorConfiguration>) => void;
 }) {
   const [search, setSearch] = useState('');
-  const parameters = catalog?.models[config.modelAlgorithm] || [];
+  const removedTrainingControls = [
+    'early_stopping',
+    'early_stopping_rounds',
+    'validation_fraction',
+    'od_pval',
+    'od_wait',
+    'od_type',
+    'use_best_model',
+  ];
+  const parameters = (
+    catalog?.models[config.modelAlgorithm || ''] || []
+  ).filter((p) => !removedTrainingControls.includes(p.name));
   const render = (p: (typeof parameters)[number]) =>
     p.editable === false ? (
       <label key={p.name}>
@@ -22,9 +32,9 @@ export function ModelParameters({
         <input
           aria-label={p.name}
           disabled
-          value={p.reason || 'Controlled by the application'}
+          value={JSON.stringify(p.default) ?? 'Automatico'}
+          title={p.reason || 'Controlled by the application'}
         />
-        <small>{p.reason}</small>
       </label>
     ) : (
       <fieldset key={p.name} disabled={p.name === varyingParameter}>
@@ -59,62 +69,5 @@ export function ModelParameters({
         </div>
       </details>
     </fieldset>
-  );
-}
-
-export function EarlyStoppingSettings({
-  enabled,
-  config,
-  change,
-}: {
-  config: Configuration;
-  change: (values: Partial<Configuration>) => void;
-  enabled: boolean;
-}) {
-  return (
-    <>
-      <NumberField
-        id="classification-threshold"
-        label="Soglia di classificazione (problemi binari)"
-        min="0.001"
-        max="0.999"
-        step="any"
-        value={config.classificationThreshold}
-        onChange={(classificationThreshold) =>
-          change({ classificationThreshold })
-        }
-      />
-      {enabled && (
-        <label>
-          <input
-            type="checkbox"
-            checked={config.earlyStopping}
-            onChange={(e) => change({ earlyStopping: e.target.checked })}
-          />
-          Early stopping (partizione interna al training; fold esterno riservato
-          alla valutazione)
-        </label>
-      )}
-      {enabled && config.earlyStopping && (
-        <>
-          <NumberField
-            id="validation-fraction"
-            label="Frazione di validazione"
-            min="0.01"
-            max="0.49"
-            step="any"
-            value={config.validationFraction}
-            onChange={(validationFraction) => change({ validationFraction })}
-          />
-          <NumberField
-            id="early-stopping-rounds"
-            label="Iterazioni di pazienza"
-            min={1}
-            value={config.earlyStoppingRounds}
-            onChange={(earlyStoppingRounds) => change({ earlyStoppingRounds })}
-          />
-        </>
-      )}
-    </>
   );
 }

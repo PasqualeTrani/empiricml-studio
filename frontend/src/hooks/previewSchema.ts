@@ -59,7 +59,7 @@ export function schemaAccessors(
   const available = (index: number) =>
     columns(index)
       .map((column) => column.name)
-      .filter((name) => name !== target);
+      .filter((name) => name !== target && name !== '__studio_row_id__');
   const generated = (index: number) =>
     available(index).filter(
       (name) => !dataset?.columns.some((column) => column.name === name),

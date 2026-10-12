@@ -1,6 +1,6 @@
 import { ExperimentAnalysisPanel } from './ExperimentAnalysisPanel';
 import { TestDatasetPanel } from './TestDatasetPanel';
-import { CreateExperimentModal } from './CreateExperimentModal';
+import { CreateExperimentPage } from './CreateExperimentPage';
 import { FeatureImportancePanel } from './FeatureImportancePanel';
 import { HpoLaunches } from './HpoLaunches';
 import { useState } from 'react';
@@ -21,6 +21,7 @@ interface Props {
   laboratory: Laboratory;
   onBack: () => void;
   onOpenNewExperiment: () => void;
+  onAddExperiment?: () => void | Promise<void>;
   onInspectExperiment: (experiment: Experiment) => void;
 }
 export function LaboratoryDetailView({
@@ -29,12 +30,22 @@ export function LaboratoryDetailView({
   onBack,
   onOpenNewExperiment,
   onInspectExperiment,
+  onAddExperiment,
 }: Props) {
   const [query, setQuery] = useState('');
   const [derived, setDerived] = useState<EditorConfiguration>();
   const pending = laboratory.experiments.filter(
     (e) => e.status !== 'completed',
   );
+  if (derived)
+    return (
+      <CreateExperimentPage
+        laboratory={laboratory}
+        initialConfiguration={derived}
+        onClose={() => setDerived(undefined)}
+        onAddExperiment={onAddExperiment || (() => {})}
+      />
+    );
   return (
     <div className="space-y-6 pb-16">
       <nav
@@ -146,15 +157,6 @@ export function LaboratoryDetailView({
         laboratory={laboratory}
         kind="test-evaluations"
       />
-      {derived && (
-        <CreateExperimentModal
-          isOpen
-          laboratory={laboratory}
-          initialConfiguration={derived}
-          onClose={() => setDerived(undefined)}
-          onAddExperiment={() => setDerived(undefined)}
-        />
-      )}
 
       <FeatureImportancePanel
         key={`importance-${laboratory.id}`}

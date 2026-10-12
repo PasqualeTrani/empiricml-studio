@@ -4,7 +4,7 @@ import { revealInvalidField } from './revealInvalidField';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ModelDetailModal } from './ModelDetailModal';
-import { emptyConfiguration } from './CreateExperimentModal';
+import { emptyConfiguration } from '../hooks/usePipelineEditor';
 import { Experiment } from '../types/empiric';
 
 it('traps keyboard focus, closes on Escape and restores the opener', async () => {

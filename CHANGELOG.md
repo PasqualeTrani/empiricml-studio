@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.10.0 (2026-10-12)
+
+### Feat
+
+- Add a dedicated experiment canvas with searchable catalogs, drag-and-drop configuration, ordered preprocessing, zoom and pan.
+- Configure algorithms and transformers in confirmation dialogs across Single, Multiple, Baseline and HPO launches.
+- Replace saved frontend drafts with temporary configurations and standardize new launches on threshold 0.5 with early stopping disabled.
+
 ## v0.9.0 (2026-10-12)
 
 ### Feat

@@ -45,10 +45,13 @@ export interface EditorSettings {
   parameter: string;
   values: unknown[];
 }
-export interface EditorConfiguration extends Configuration {
+export interface EditorConfiguration
+  extends Omit<Configuration, 'modelAlgorithm'> {
+  modelAlgorithm: string | null;
   editor?: EditorSettings;
 }
 export interface Catalog {
+  targetTransforms?: { name: string; domain: string }[];
   baselines?: BaselinePreset[];
   validationMethods: {
     name: string;

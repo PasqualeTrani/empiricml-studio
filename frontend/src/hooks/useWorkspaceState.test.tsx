@@ -123,3 +123,13 @@ it('applies completed polls while a newer poll is still pending and stops on cle
     vi.useRealTimers();
   }
 });
+
+it('closes the experiment page when navigating away from its laboratory', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([])));
+  const hook = renderHook(() => useWorkspaceState());
+  await act(async () => {});
+  act(() => hook.result.current.setIsCreateExperimentOpen(true));
+  const { workspaceActions } = await import('./workspaceActions');
+  act(() => workspaceActions(hook.result.current).handleBackToProjects());
+  expect(hook.result.current.isCreateExperimentOpen).toBe(false);
+});

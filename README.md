@@ -19,7 +19,7 @@ See [Codespaces port forwarding](https://docs.github.com/en/codespaces/developin
 
 `make up` starts the services in the background and waits for health checks.
 `make down` stops services while keeping the named `workspace` volume. Database,
-uploaded datasets, pipeline drafts, fold models and predictions survive restarts.
+uploaded datasets, fold models and predictions survive restarts.
 Removing the volume permanently deletes those data.
 
 ## Run an experiment
@@ -42,23 +42,29 @@ Removing the volume permanently deletes those data.
    The optional separate test set starts collapsed; expand it to select or upload
    a dataset. Collapsing it preserves selection, separator and any ongoing upload.
    Laboratory creation waits for uploads to finish.
-3. Create an experiment and choose a model. Add, configure and reorder native transformer steps.
-   Repeated instances are supported. Searchable feature selectors support lists,
-   ordered two-column tuples and explicit pairs; output names remain text fields.
-   Other structured parameters accept JSON. Required parameters must be supplied.
-4. Select model features with the searchable multi-select, including generated
-   columns. Bulk selection affects only search results. Names and selection order
-   are preserved; all feature selections start empty. Preview runs asynchronously
-   and keeps completed step schemas when a later step is incomplete or fails.
-   Editing or reordering a step invalidates downstream schemas. Model settings
-   and experiment metadata do not rerun transformers.
-   Invalid selections remain visible. Save a draft at any time, including with
-   no model features. Starting training requires at least one model feature.
-5. Choose a CPU model and override only the desired native parameters. Advanced
-   parameters are searchable. Optional early stopping uses an internal 20% split,
-   keeping the outer validation fold untouched. LightGBM `subsample_freq=0`
-   disables row sampling. CatBoost has no L1 parameter. GPU, ranking and Python
-   callbacks are outside the supported scope.
+3. Open “Nuovo Esperimento” to reach the dedicated “Crea il tuo Esperimento”
+   page. Select Single (default), Multiple, Baseline or HPO. All four canvas slots
+   start empty: Preprocessing, Features, Algorithm and Target Transformation.
+4. Open a slot's searchable catalog with `+`. Double-click a catalog card, drag
+   its handle onto the slot, or use its Add button. Transformer and algorithm
+   settings open above the canvas; Confirm applies the changes, while Cancel or
+   Escape discards them. Configure native input features, parameters and output
+   naming options. Advanced model parameters include structured JSON values.
+   Features and the optional single regression target transform are added directly.
+   Feature names, types and generated origins come from the current preview;
+   target and technical row identifiers cannot be selected. Duplicate features
+   are ignored and a new target transform replaces the previous one.
+5. Reorder transformers by their handles or Move up/down buttons. This order is
+   the execution order. Preview runs asynchronously and invalidates downstream
+   schemas after edits, removals or reordering; stale responses are ignored.
+   Invalid selections remain visible for correction and block launch. Metadata,
+   model parameters and view changes do not rerun preprocessing. Zoom supports
+   50–200%, reset and fit; drag the canvas background to pan. View state is local.
+   Launch requires valid features, a selected algorithm (except Baseline), a
+   current preview and valid search settings. The fixed footer remains accessible.
+   New editor launches use threshold 0.5 and disabled early stopping, including
+   configurations derived from historical experiments. Saved drafts and their
+   controls are retired from the frontend; historical backend contracts remain.
 6. Inspect real fold metrics, training/inference times, effective parameters,
    requested configuration and package versions. The table preserves every native
    result column, groups metric columns and initially ranks by the first metric
@@ -79,8 +85,8 @@ preprocessing; every stage is recreated and fitted on each training fold.
 Multi-run varies one editable model parameter, including advanced and structured
 JSON values. Supply at least two distinct values in execution order. Other model,
 training and transformation settings stay identical. Changing the model clears the
-variable parameter; returning to Single preserves its fixed value. Drafts retain
-the launch mode and values; older drafts default to Single.
+variable parameter; returning to Single preserves its fixed value. Launch settings remain in the temporary editor configuration. Baseline locks only
+the algorithm; returning to another mode restores the previous model settings.
 
 Each launch is validated and queued atomically. The existing worker executes jobs
 sequentially, and one training failure does not block subsequent jobs. Each job has
@@ -92,8 +98,8 @@ results and comparisons remain in the existing table.
 `POST /api/v1/laboratories/{id}/base-experiments` accepts `name`, `description`,
 `steps`, `features` and `classificationThreshold`. `POST .../multi-run-experiments`
 accepts `configuration` (the single-experiment contract), `parameter` and `values`.
-Both return HTTP 202 with `{launchId, experiments}`. Draft-only `editor` metadata
-is accepted by pipeline endpoints and excluded from training and preview requests.
+Both return HTTP 202 with `{launchId, experiments}`. Local `editor` metadata is excluded from training and preview requests; historical
+pipeline endpoints remain compatible.
 
 ### Hyperparameter search and feature importance
 
@@ -103,8 +109,8 @@ structured values. Search values override matching fixed parameters; all other
 pipeline and training settings stay unchanged. The editor previews combination,
 experiment and fold-evaluation counts. The grid is limited to 10,000 combinations
 because the native generator materializes it; each launch allows at most 256 trials.
-Random Search defaults to seed 0 and min(64, combinations) trials. Drafts preserve
-search settings; changing the model clears the parameter space.
+Random Search defaults to seed 0 and min(64, combinations) trials. The temporary
+configuration preserves search settings; changing the model clears the parameter space.
 
 Each search summary is derived from surviving launch records and native results.
 The chosen laboratory metric determines the best finite completed result using
@@ -153,12 +159,12 @@ provides ordered main parameters, constructor-derived searchable advanced parame
 locked parameter reasons and early stopping capabilities.
 Empty fields use native defaults; lists and dictionaries accept JSON.
 
-The Pipeline card contains ordered transformers and their preview, followed by the
-model selector, features, parameters and early stopping settings. Transformers,
-including `SimpleImputer` and `StandardScaler`, are added and configured manually.
-Changing models preserves existing steps and never proposes or inserts transformers.
-Saved drafts retain their step IDs, parameters and features, including steps accepted
-from earlier preparation suggestions. EmpiricML transformers do not promise numerical
+The canvas contains ordered transformers above Features, Algorithm and Target
+Transformation. Transformers, including `SimpleImputer` and `StandardScaler`, are
+configured manually in confirmation dialogs. Changing models preserves existing
+steps and never proposes or inserts transformers. Historical backend configurations
+retain their step IDs, parameters and features, including steps accepted from
+earlier preparation suggestions. EmpiricML transformers do not promise numerical
 equivalence with scikit-learn.
 
 No hidden imputation, encoding or scaling is performed. `precomputed` kernels and
@@ -168,7 +174,8 @@ positive. SVC always uses `probability=True` for the binary probability contract
 This adds calibration training cost; the parameter is deprecated in the pinned
 scikit-learn 1.9.1 and is retained without a dependency upgrade in this change.
 
-Application early stopping is available only for the four boosting families.
+For historical/API configurations, application early stopping is supported only
+for the four boosting families. New canvas launches disable it.
 HistGradientBoosting receives the transformed internal partition via `X_val` and
 `y_val`, respecting groups/time and fitting transformers only on inner training.
 Its native automatic split is disabled. MLP uses `early_stopping=False`; its normal
@@ -201,7 +208,8 @@ label, regardless of browser timezone; API timestamps retain full precision.
 Queue entries and failures are shown separately from result rows.
 
 The model adapter recreates models and native transformers on every `fit`.
-Early stopping splits the outer training partition before fitting transformations.
+When requested by historical/API configurations, early stopping splits the outer
+training partition before fitting transformations.
 Time validation and internal early stopping compare parsed timestamps, including
 non-padded string dates, while preserving dataset values and row order. Equal
 timestamps stay together in the internal split. Previously affected time-based
@@ -265,13 +273,20 @@ objects to configurations or loading untrusted model artifacts.
 
 Backend tests use a temporary filesystem. Browser tests publish port 3001 and
 remove only their isolated volume on completion; the review workspace stays empty.
+On hosts with Playwright browser dependencies installed, `E2E_LOCAL_BROWSER=1 make test-e2e`
+runs Chromium locally while keeping the API, worker and data in the same isolated
+Compose project. Set `PLAYWRIGHT_BROWSERS_PATH` to a directory under `/tmp` when
+Docker storage is limited. `E2E_SKIP_BUILD=1` reuses images only after verifying
+that their sources and dependency versions match the working tree.
 For frontend development, `npm ci && npm run dev` starts Vite and proxies `/api`
 to port 8000. Production and user review use Docker Compose. Browser screenshots
 are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 
-Creation forms use three columns from 1280px, two from 768px and one on smaller
-screens. At 1920×1080, long sections scroll independently while headings, identity
-fields and actions remain visible. Collapsible details retain entered values.
+Laboratory creation forms use three columns from 1280px, two from 768px and one
+on smaller screens. The experiment page places preprocessing above the predictor,
+whose three sections align on desktop and stack on smaller screens. The catalog
+collapses on mobile; configuration dialogs remain outside canvas zoom. Long
+pipelines scroll inside the canvas. Collapsible parameter details retain inputs.
 Laboratory rows contain at most three cards and distribute their full width,
 including incomplete rows. Project descriptions are optional; existing descriptions
 are preserved. Metadata timestamps display `YYYY-MM-DD HH:mm UTC`; dataset values
@@ -471,11 +486,11 @@ removed. Undefined values are not converted to zero. Original source columns
 remain available for generating retained features. The first laboratory metric
 is used, with 5 permutations by default (1–100 allowed).
 
-“Usa queste feature” opens an unsaved single-experiment draft. Saving and starting
-are explicit actions. An empty selection cannot start a model. Baseline-derived
-drafts preserve native imputer/scaler recipes through a validated
-`baselinePresetId`; fixed recipe parameters and single mode remain in force until
-the model is changed. The source experiment is unchanged.
+“Usa queste feature” opens a temporary single-experiment configuration on the
+canvas page. Launching is an explicit action. An empty selection cannot start a model. Baseline-derived
+configurations preserve native imputer/scaler recipes through a validated
+`baselinePresetId`; fixed recipe parameters remain in force until the model is changed. Multiple and
+HPO modes require replacing the recipe algorithm; Baseline remains available. The source experiment is unchanged.
 
 A laboratory may attach one optional external test dataset at creation or later.
 It must differ from training, include every original training column and target,

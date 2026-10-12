@@ -8,7 +8,7 @@ import {
 import { afterEach, expect, it, vi } from 'vitest';
 import { AnalysisResults } from './AnalysisResults';
 import { ExperimentAnalysisPanel } from './ExperimentAnalysisPanel';
-import { CreateExperimentModal } from './CreateExperimentModal';
+import { CreateExperimentPage } from './CreateExperimentPage';
 import { AnalysisJob, Laboratory } from '../types/empiric';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
 
@@ -22,6 +22,7 @@ const laboratory = {
 const draft = {
   ...emptyConfiguration(),
   name: 'Derived',
+  modelAlgorithm: 'LinearRegression',
   features: ['x'],
   targetTransform: 'Log1pTarget',
   baselinePresetId: 'LinearRegression',
@@ -105,8 +106,7 @@ it('preserves the derived configuration after asynchronous editor initialization
   );
   vi.stubGlobal('fetch', fetch);
   render(
-    <CreateExperimentModal
-      isOpen
+    <CreateExperimentPage
       laboratory={laboratory}
       initialConfiguration={draft}
       onClose={vi.fn()}
@@ -123,14 +123,11 @@ it('preserves the derived configuration after asynchronous editor initialization
       response({ models: { XGBoost: [] }, transformers: [], metrics: [] }),
     ),
   );
-  expect(
-    (screen.getByLabelText('Trasformazione del target') as HTMLSelectElement)
-      .value,
-  ).toBe('Log1pTarget');
-  expect(
-    (screen.getByLabelText('Nome esperimento') as HTMLInputElement).value,
-  ).toBe('Derived');
-  expect(screen.queryByLabelText('Modalità esperimento')).toBeNull();
+  expect(screen.getByText('Log1pTarget')).toBeTruthy();
+  expect(screen.getByLabelText('Nome esperimento')).toHaveProperty(
+    'value',
+    'Derived',
+  );
   expect(fetch.mock.calls.some(([path]) => path.endsWith('/experiments'))).toBe(
     false,
   );

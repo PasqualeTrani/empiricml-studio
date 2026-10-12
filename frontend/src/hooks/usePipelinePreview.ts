@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { Configuration, Preview } from '../types/empiric';
+import { Configuration, EditorConfiguration, Preview } from '../types/empiric';
 import {
   PreviewSnapshot,
   previewConfiguration,
@@ -38,7 +38,7 @@ export async function requestPreview(
 
 export function usePipelinePreview(
   labId: string,
-  config: Configuration,
+  config: EditorConfiguration,
   enabled: boolean,
 ) {
   const requestKey = JSON.stringify({

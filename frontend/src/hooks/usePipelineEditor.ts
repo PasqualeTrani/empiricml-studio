@@ -1,7 +1,7 @@
 import { startExperiment } from './experimentLaunch';
 import { schemaAccessors } from './previewSchema';
 import { useEffect, useState } from 'react';
-import { api, post } from '../api';
+import { api } from '../api';
 import {
   Catalog,
   EditorConfiguration,
@@ -13,7 +13,7 @@ import { usePipelinePreview } from './usePipelinePreview';
 export const emptyConfiguration = (): EditorConfiguration => ({
   name: '',
   description: '',
-  modelAlgorithm: 'XGBoost',
+  modelAlgorithm: null,
   steps: [],
   features: [],
   hyperparameters: {},
@@ -22,7 +22,6 @@ export const emptyConfiguration = (): EditorConfiguration => ({
   validationFraction: 0.2,
   classificationThreshold: 0.5,
 });
-type Draft = { id: string; configuration: EditorConfiguration };
 export function usePipelineEditor(
   isOpen: boolean,
   laboratory: Laboratory,
@@ -31,32 +30,32 @@ export function usePipelineEditor(
   const [config, setConfig] = useState<EditorConfiguration>(emptyConfiguration);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [dataset, setDataset] = useState<Dataset | null>(null);
-  const [drafts, setDrafts] = useState<Draft[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const previewState = usePipelinePreview(
     laboratory.id,
-    config.editor?.mode === 'baseline'
-      ? { ...config, earlyStopping: false }
-      : config,
+    config,
     isOpen && !!dataset,
   );
   useEffect(() => {
     if (!isOpen) return;
     let disposed = false;
-    setConfig(initialConfiguration || emptyConfiguration());
+    setConfig({
+      ...(initialConfiguration || emptyConfiguration()),
+      earlyStopping: false,
+      classificationThreshold: 0.5,
+      ...(laboratory.problem === 'binary' ? { targetTransform: null } : {}),
+    });
     setError('');
     setDataset(null);
     Promise.all([
       api<Catalog>(`/catalogs?problem=${laboratory.problem}`),
       api<Dataset>(`/datasets/${laboratory.datasetId}`),
-      api<Draft[]>(`/laboratories/${laboratory.id}/pipelines`),
     ])
-      .then(([c, d, p]) => {
+      .then(([c, d]) => {
         if (!disposed) {
           setCatalog(c);
           setDataset(d);
-          setDrafts(p);
         }
       })
       .catch((e) => {
@@ -74,20 +73,12 @@ export function usePipelineEditor(
   ]);
   const change = (values: Partial<EditorConfiguration>) =>
     setConfig((current) => updateConfiguration(current, values));
-  const saveDraft = async () => {
-    const saved = await post<Draft>(
-      `/laboratories/${laboratory.id}/pipelines`,
-      { ...config, name: config.name || 'Esperimento senza nome' },
-    );
-    setDrafts((current) => [...current, saved]);
-    setError('Bozza salvata.');
-  };
   return {
     config,
     setConfig,
     change,
     catalog,
-    drafts,
+    dataset,
     ...schemaAccessors(
       dataset,
       previewState.preview,
@@ -98,18 +89,17 @@ export function usePipelineEditor(
     setError,
     busy,
     setBusy,
-    saveDraft,
     startExperiment: () => startExperiment(laboratory.id, config),
     ...previewState,
   };
 }
 
-function updateConfiguration(
+export function updateConfiguration(
   current: EditorConfiguration,
   values: Partial<EditorConfiguration>,
 ) {
   if (
-    !values.modelAlgorithm ||
+    values.modelAlgorithm === undefined ||
     values.modelAlgorithm === current.modelAlgorithm
   )
     return { ...current, ...values };

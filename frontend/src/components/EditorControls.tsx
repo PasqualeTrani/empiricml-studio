@@ -109,7 +109,7 @@ function ParameterInput({
     setPreviousValue(textValue);
   }
   return (
-    <label title={parameter.description}>
+    <label>
       {parameter.name}
       {parameter.required ? ' *' : ''}
       <input
@@ -142,11 +142,6 @@ function ParameterInput({
         }}
       />
       <StringOverride type={parameter.type} value={value} onChange={onChange} />
-      {structured && (
-        <small>
-          JSON: liste, coppie, etichette, numeri o stringhe tra virgolette
-        </small>
-      )}
       {invalid && <small role="alert">Inserisci JSON valido.</small>}
     </label>
   );

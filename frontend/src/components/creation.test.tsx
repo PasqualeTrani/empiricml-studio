@@ -8,7 +8,7 @@ import {
 import { expect, it, vi } from 'vitest';
 import { CreateLaboratoryModal } from './CreateLaboratoryModal';
 import { CreateProjectModal } from './CreateProjectModal';
-import { emptyConfiguration } from './CreateExperimentModal';
+import { emptyConfiguration } from '../hooks/usePipelineEditor';
 
 it('validates the project name and submits trimmed input', () => {
   const onCreate = vi.fn();

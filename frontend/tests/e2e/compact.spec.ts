@@ -1,3 +1,9 @@
+import {
+  addStep,
+  addCanvasItem,
+  confirmCanvas,
+  closeCatalog,
+} from './canvasActions';
 import { expectFieldFocus } from './fieldFocus';
 import { expect, test, Page, TestInfo } from '@playwright/test';
 import {
@@ -81,9 +87,6 @@ async function fixture(page: Page, count = 5) {
   );
   await page.route('**/api/v1/datasets/compact-data', (route) =>
     route.fulfill({ json: dataset }),
-  );
-  await page.route('**/api/v1/laboratories/*/pipelines', (route) =>
-    route.fulfill({ json: [{ id: 'long-draft', configuration }] }),
   );
   let steps = configuration.steps;
   await page.route('**/api/v1/laboratories/*/previews', (route) => {
@@ -226,25 +229,37 @@ for (const viewport of [
     await expect(
       page.getByText(/Seleziona le feature del modello\./),
     ).toHaveCount(0);
-    await page
-      .getByRole('option', { name: 'XGBoost', exact: true })
-      .waitFor({ state: 'attached' });
-    await geometry(page, desktop);
-    await capture(page, info, 'experiment-initial-light');
-    await page.getByLabel('Bozze salvate').selectOption('long-draft');
     await expect(
       page.getByText('Anteprima pronta', { exact: true }),
     ).toBeVisible();
-    const step = page.getByRole('group', {
-      name: '1. StandardScaler',
-      exact: true,
-    });
-    const summary = step.locator('summary').first();
-    await summary.click();
-    await summary.click();
-    await expect(step.getByLabel('suffix', { exact: true })).toHaveValue(
-      '_scaled_0',
-    );
+    await capture(page, info, 'experiment-initial-light');
+    await page
+      .getByRole('button', { name: 'Aggiungi Features', exact: true })
+      .click();
+    const back = page.getByRole('button', { name: 'Torna al laboratorio' });
+    expect(
+      await back.evaluate((button) => {
+        const rect = button.getBoundingClientRect();
+        return button.contains(
+          document.elementFromPoint(
+            rect.x + rect.width / 2,
+            rect.y + rect.height / 2,
+          ),
+        );
+      }),
+    ).toBe(true);
+    await closeCatalog(page);
+    for (let i = 0; i < 8; i++)
+      await addStep(page, 'StandardScaler', 'feature_0', `_scaled_${i}`);
+    await page
+      .getByRole('button', { name: 'Aggiungi Features', exact: true })
+      .click();
+    for (const column of columns)
+      await page
+        .getByRole('button', { name: `Aggiungi ${column.name}`, exact: true })
+        .click();
+    await closeCatalog(page);
+    await addCanvasItem(page, 'Algoritmo', 'CatBoost');
     await page.getByText('Parametri avanzati', { exact: true }).click();
     const parameter = page.getByLabel('monotone_constraints', { exact: true });
     await parameter.fill('[1,');
@@ -253,35 +268,26 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.getByText('Parametri avanzati', { exact: true }).click();
     await expect(parameter).toHaveValue('[1,');
-    await parameter.fill('');
-    await page.getByText('Note del modello', { exact: true }).click();
+    await parameter.fill('[]');
+    await expectFieldFocus(page, parameter);
+    await capture(page, info, 'algorithm-dialog');
+    await confirmCanvas(page);
+    await page.getByRole('button', { name: 'Adatta alla vista' }).click();
     await page
-      .getByRole('group', { name: 'Feature del modello', exact: true })
-      .getByRole('button', { name: /Seleziona feature/ })
-      .click();
-    await geometry(page, desktop);
-    await expectFieldFocus(
-      page,
-      page
-        .getByRole('group', { name: 'Feature del modello', exact: true })
-        .getByRole('searchbox'),
-    );
-    await capture(page, info, 'experiment-expanded-light');
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toBeVisible();
-    await page.evaluate(() => document.documentElement.classList.add('dark'));
-    await geometry(page, desktop);
-    await expectFieldFocus(
-      page,
-      page.getByLabel('Iterazioni di pazienza', { exact: true }),
-    );
-    await capture(page, info, 'experiment-expanded-dark');
-    await page.getByRole('button', { name: 'Annulla', exact: true }).focus();
-    await page.keyboard.press('Tab');
+      .getByRole('button', { name: /Lancia Esperimento/ })
+      .scrollIntoViewIfNeeded();
     await expect(
-      page.getByRole('button', { name: 'Salva bozza' }),
-    ).toBeFocused();
-    await page.keyboard.press('Escape');
+      page.getByRole('button', { name: /Lancia Esperimento/ }),
+    ).toBeInViewport();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await capture(page, info, 'experiment-expanded-light');
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await capture(page, info, 'experiment-expanded-dark');
+    await page.getByRole('button', { name: 'Torna al laboratorio' }).click();
   });
 }
 

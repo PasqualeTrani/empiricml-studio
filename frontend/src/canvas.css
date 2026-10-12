@@ -1,0 +1,244 @@
+.experiment-page {
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg-canvas);
+}
+
+.experiment-page h1 {
+  text-align: center;
+  font-size: 1.65rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.experiment-page .experiment-editable {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.experiment-identity {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+}
+
+.experiment-modes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.experiment-modes button {
+  flex: 1;
+}
+
+.experiment-modes [aria-selected='true'] {
+  background: var(--accent-primary);
+  color: var(--accent-primary-fg);
+}
+
+.experiment-workspace {
+  display: flex;
+  min-height: 440px;
+  margin-top: 1rem;
+  position: relative;
+}
+
+.canvas-workarea {
+  flex: 1;
+  min-width: 0;
+}
+
+.canvas-toolbar {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.5rem;
+}
+
+.canvas-viewport {
+  height: 62dvh;
+  min-height: 360px;
+  overflow: auto;
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 18px 18px;
+  padding: 24px;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.canvas-content {
+  transform-origin: top left;
+  width: 100%;
+  cursor: default;
+}
+
+.canvas-slot,
+.canvas-predictor {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 1rem;
+  min-width: 0;
+}
+
+.canvas-slot h3,
+.canvas-predictor h2 {
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+
+.canvas-predictor-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.canvas-arrow {
+  text-align: center;
+  font-size: 1.5rem;
+  color: var(--accent-primary);
+}
+
+.canvas-node,
+.catalog-card {
+  padding: 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-canvas);
+  overflow-wrap: anywhere;
+  margin-bottom: 0.5rem;
+}
+
+.canvas-node strong,
+.catalog-card strong,
+.catalog-card small {
+  display: block;
+}
+
+.node-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+
+.experiment-page .canvas-add {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border: 1px dashed var(--accent-primary);
+  font-size: 1.5rem;
+  color: var(--accent-primary);
+}
+
+.drag-handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+.drop-target {
+  outline: 2px solid var(--accent-primary);
+}
+
+.canvas-catalog {
+  width: 270px;
+  flex-shrink: 0;
+  padding: 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.canvas-catalog header,
+.canvas-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.catalog-items {
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+
+.experiment-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-strong);
+  padding: 0.75rem;
+}
+
+.experiment-footer > div {
+  flex: 1;
+  min-width: 150px;
+}
+
+.canvas-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+
+.canvas-dialog-body {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 0.5rem;
+}
+
+.canvas-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.75rem;
+}
+
+@media (width < 900px) {
+  .canvas-predictor-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .canvas-catalog {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: min(290px, 90%);
+    z-index: 15;
+    box-shadow: var(--card-shadow);
+  }
+}
+
+@media (width < 600px) {
+  .experiment-identity {
+    grid-template-columns: 1fr;
+  }
+
+  .experiment-page {
+    padding: 0.5rem;
+  }
+
+  .canvas-viewport {
+    padding: 12px;
+  }
+
+  .experiment-footer > div {
+    flex-basis: 100%;
+  }
+}

@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { DragEndEvent } from '@dnd-kit/react';
+import { CatalogKind, PipelineEditor } from '../components/CanvasCatalog';
+import { CanvasEditing } from '../components/CanvasConfiguration';
+
+export function useExperimentCanvas(editor: PipelineEditor) {
+  const [catalog, setCatalog] = useState<CatalogKind | null>(null);
+  const [editing, setEditing] = useState<CanvasEditing | null>(null);
+  const add = (kind: CatalogKind, name: string) => {
+    const { config, change } = editor;
+    if (kind === 'model' && config.editor?.mode !== 'baseline')
+      setEditing({ kind, name });
+    if (kind === 'target') change({ targetTransform: name });
+    if (kind === 'feature')
+      change({ features: [...new Set([...config.features, name])] });
+    if (kind === 'transformer') {
+      const transformer = editor.catalog?.transformers.find(
+        (t) => t.name === name,
+      );
+      const parameters = Object.fromEntries(
+        (transformer?.parameters || [])
+          .filter((p) => ['features', 'feature_pairs'].includes(p.name))
+          .map((p) => [p.name, []]),
+      );
+      setEditing({
+        kind: 'step',
+        step: { id: crypto.randomUUID(), transformer: name, parameters },
+      });
+    }
+  };
+  const move = (from: number, to: number) => {
+    const steps = [...editor.config.steps];
+    const [step] = steps.splice(from, 1);
+    steps.splice(to, 0, step);
+    editor.change({ steps });
+  };
+  const drop = (event: DragEndEvent) =>
+    handleDrop(event, { editor, move, add });
+  const activeCatalog =
+    editor.config.editor?.mode === 'baseline' && catalog === 'model'
+      ? null
+      : catalog;
+  return {
+    catalog: activeCatalog,
+    setCatalog,
+    editing,
+    setEditing,
+    add,
+    move,
+    drop,
+  };
+}
+
+function handleDrop(
+  event: DragEndEvent,
+  canvas: {
+    editor: PipelineEditor;
+    move: (from: number, to: number) => void;
+    add: (kind: CatalogKind, name: string) => void;
+  },
+) {
+  if (event.canceled) return;
+  const { source, target } = event.operation;
+  if (!source || !target) return;
+  if (source.data.stepId && target.data.stepId) {
+    const steps = canvas.editor.config.steps;
+    canvas.move(
+      steps.findIndex((s) => s.id === source.data.stepId),
+      steps.findIndex((s) => s.id === target.data.stepId),
+    );
+  } else if (source.data.kind === target.data.kind)
+    canvas.add(source.data.kind, source.data.name);
+}

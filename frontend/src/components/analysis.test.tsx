@@ -23,7 +23,11 @@ const lab = {
       id: 'source',
       name: 'Source',
       status: 'completed',
-      configuration: { ...emptyConfiguration(), features: ['x', 'x_sq'] },
+      configuration: {
+        ...emptyConfiguration(),
+        modelAlgorithm: 'XGBoost',
+        features: ['x', 'x_sq'],
+      },
     },
     { id: 'pending', name: 'Pending', status: 'running' },
   ],
@@ -196,6 +200,7 @@ it('does not send inactive random-search limits in grid mode', async () => {
   vi.stubGlobal('fetch', fetch);
   await startExperiment('lab', {
     ...emptyConfiguration(),
+    modelAlgorithm: 'XGBoost',
     editor: {
       mode: 'hpo',
       parameter: '',

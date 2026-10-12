@@ -8,3 +8,10 @@ afterEach(() => {
 });
 
 window.scrollTo = vi.fn();
+
+// JSDOM has no layout observers; geometry and drag behavior are covered in Chromium.
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

@@ -1,3 +1,9 @@
+import {
+  addCanvasItem,
+  addModel,
+  addFeature,
+  closeCatalog,
+} from './canvasActions';
 import { expect, test } from '@playwright/test';
 
 for (const width of [1280, 390]) {
@@ -64,20 +70,12 @@ for (const width of [1280, 390]) {
       await page
         .getByRole('textbox', { name: 'Nome esperimento', exact: true })
         .fill('Transformed source');
-      await page
-        .getByLabel('Trasformazione del target')
-        .selectOption('Log1pTarget');
-      await page
-        .getByRole('combobox', { name: 'Modello', exact: true })
-        .selectOption('DecisionTree');
-      const picker = page.getByRole('group', { name: 'Feature del modello' });
-      await picker.getByRole('button', { name: /Seleziona feature/ }).click();
-      await page.getByRole('checkbox', { name: 'x', exact: true }).check();
-      await page.getByRole('checkbox', { name: 'z', exact: true }).check();
-      await page.keyboard.press('Escape');
-      await page
-        .getByRole('button', { name: 'Avvia esperimento', exact: true })
-        .click();
+      await addCanvasItem(page, 'Trasformazione Target', 'Log1pTarget');
+      await closeCatalog(page);
+      await addModel(page, 'DecisionTree');
+      await addFeature(page, 'x');
+      await addFeature(page, 'z');
+      await page.getByRole('button', { name: /Lancia Esperimento/ }).click();
       const selection = page.getByRole('region', {
         name: 'Selezione automatica delle feature',
       });
@@ -89,23 +87,19 @@ for (const width of [1280, 390]) {
       const use = selection.getByRole('button', { name: 'Usa queste feature' });
       await expect(use).toBeEnabled({ timeout: 60000 });
       await use.click();
-      await expect(page.getByLabel('Trasformazione del target')).toHaveValue(
-        'Log1pTarget',
+      await expect(
+        page.getByText('Log1pTarget', { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByLabel('Nome esperimento')).toHaveValue(
+        'Transformed source · Feature selezionate',
       );
-      await expect(
-        page.getByRole('textbox', { name: 'Nome esperimento', exact: true }),
-      ).toHaveValue('Transformed source · Feature selezionate');
-      await picker.getByRole('button', { name: /Seleziona feature/ }).click();
-      await expect(
-        page.getByRole('checkbox', { name: 'x', exact: true }),
-      ).toBeChecked();
-      await expect(
-        page.getByRole('checkbox', { name: 'z', exact: true }),
-      ).not.toBeChecked();
-      await page.keyboard.press('Escape');
-      await page
-        .getByRole('button', { name: 'Avvia esperimento', exact: true })
-        .click();
+      const features = page.getByRole('region', {
+        name: 'Features',
+        exact: true,
+      });
+      await expect(features.getByText('x', { exact: true })).toBeVisible();
+      await expect(features.getByText('z', { exact: true })).toHaveCount(0);
+      await page.getByRole('button', { name: /Lancia Esperimento/ }).click();
       const attachment = page
         .getByRole('heading', { name: 'Associa test set' })
         .locator('..');

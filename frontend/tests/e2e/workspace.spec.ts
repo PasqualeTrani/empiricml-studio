@@ -1,3 +1,11 @@
+import {
+  addStep,
+  addFeature,
+  addModel,
+  launch,
+  addCanvasItem,
+  closeCatalog,
+} from './canvasActions';
 import { expectFieldFocus } from './fieldFocus';
 import { expect, test } from '@playwright/test';
 
@@ -74,62 +82,18 @@ test('empty workspace through upload, generated feature, real training and reloa
     .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
     .click();
   await expect(
-    page.getByRole('button', { name: 'Avvia esperimento' }),
+    page.getByRole('button', { name: /Lancia Esperimento/ }),
   ).toBeDisabled();
-  await page
-    .getByLabel('Aggiungi trasformatore', { exact: true })
-    .selectOption('PowerFeatures');
-  const stepPicker = page.getByRole('group', {
-    name: 'Feature del passaggio',
-    exact: true,
-  });
-  await stepPicker.getByRole('button', { name: /Seleziona feature/ }).click();
-  await stepPicker.getByRole('checkbox', { name: 'x', exact: true }).check();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByLabel('suffix', { exact: true }).fill('_squared');
-  await expect(page.getByText('Anteprima pronta', { exact: true })).toBeVisible(
-    {
-      timeout: 30000,
-    },
-  );
-  await page
-    .getByLabel('Aggiungi trasformatore', { exact: true })
-    .selectOption('StandardScaler');
-  const secondStep = page.getByRole('group', {
-    name: '2. StandardScaler',
-    exact: true,
-  });
-  await secondStep.getByRole('button', { name: /Seleziona feature/ }).click();
-  await secondStep
-    .getByRole('checkbox', { name: 'x_squared Generata', exact: true })
-    .check();
-  await page.keyboard.press('Escape');
-  await secondStep.getByLabel('suffix', { exact: true }).fill('_scaled');
-  await expect(page.getByText('Anteprima pronta', { exact: true })).toBeVisible(
-    { timeout: 30000 },
-  );
-  const modelPicker = page.getByRole('group', {
-    name: 'Feature del modello',
-    exact: true,
-  });
-  await modelPicker.getByRole('button', { name: /Seleziona feature/ }).click();
-  await modelPicker.getByRole('searchbox').fill('x_squared_scaled');
-  await modelPicker
-    .getByRole('checkbox', { name: 'x_squared_scaled Generata', exact: true })
-    .check();
-  await page.keyboard.press('Escape');
-  await page.getByLabel('n_estimators', { exact: true }).fill('5');
-  await page
-    .getByRole('textbox', { name: 'Nome esperimento', exact: true })
-    .fill('Generated feature model');
-  await page.getByRole('button', { name: 'Salva bozza' }).click();
-  await expect(page.getByText('Bozza salvata.')).toBeVisible();
+  await addStep(page, 'PowerFeatures', 'x', '_squared');
+  await addStep(page, 'StandardScaler', 'x_squared', '_scaled');
+  await addFeature(page, 'x_squared_scaled');
+  await addModel(page, 'XGBoost', '5');
+  await page.getByLabel('Nome esperimento').fill('Generated feature model');
   await page.screenshot({
     path: testInfo.outputPath('experiment-editor.png'),
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Avvia esperimento' }).click();
+  await launch(page);
   const resultRow = page.getByRole('row', {
     name: 'Dettagli esperimento Generated feature model',
   });
@@ -159,14 +123,10 @@ test('empty workspace through upload, generated feature, real training and reloa
   await page
     .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
     .click();
-  await page
-    .getByLabel('Bozze salvate')
-    .selectOption({ label: 'Generated feature model' });
-  await page
-    .getByRole('textbox', { name: 'Nome esperimento', exact: true })
-    .fill('Candidate model');
-  await page.getByLabel('n_estimators', { exact: true }).fill('10');
-  await page.getByRole('button', { name: 'Avvia esperimento' }).click();
+  await addFeature(page, 'x');
+  await addModel(page, 'XGBoost', '10');
+  await page.getByLabel('Nome esperimento').fill('Candidate model');
+  await launch(page);
   await expect(
     page.getByRole('row', { name: 'Dettagli esperimento Candidate model' }),
   ).toBeVisible({ timeout: 60000 });
@@ -183,36 +143,12 @@ test('empty workspace through upload, generated feature, real training and reloa
   await page
     .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
     .click();
-  await page
-    .getByRole('combobox', { name: 'Modello', exact: true })
-    .selectOption('LinearRegression');
-  for (const name of ['1. SimpleImputer', '2. StandardScaler']) {
-    await page
-      .getByLabel('Aggiungi trasformatore', { exact: true })
-      .selectOption(name.split('. ')[1]);
-    const step = page.getByRole('group', { name, exact: true });
-    await step.getByRole('button', { name: /Seleziona feature/ }).click();
-    await step.getByRole('checkbox', { name: 'x', exact: true }).check();
-    await page.keyboard.press('Escape');
-    await expect(
-      step.getByText('Schema di output e colonne generate', { exact: true }),
-    ).toBeVisible({ timeout: 30000 });
-  }
-  const manualFeatures = page.getByRole('group', {
-    name: 'Feature del modello',
-    exact: true,
-  });
-  await manualFeatures
-    .getByRole('button', { name: /Seleziona feature/ })
-    .click();
-  await manualFeatures
-    .getByRole('checkbox', { name: 'x', exact: true })
-    .check();
-  await page.keyboard.press('Escape');
-  await page
-    .getByRole('textbox', { name: 'Nome esperimento', exact: true })
-    .fill('Manual linear model');
-  await page.getByRole('button', { name: 'Avvia esperimento' }).click();
+  await addModel(page, 'LinearRegression');
+  await addStep(page, 'SimpleImputer', 'x');
+  await addStep(page, 'StandardScaler', 'x');
+  await addFeature(page, 'x');
+  await page.getByLabel('Nome esperimento').fill('Manual linear model');
+  await launch(page);
   await expect(
     page.getByRole('row', {
       name: 'Dettagli esperimento Manual linear model',
@@ -245,49 +181,16 @@ test('empty workspace through upload, generated feature, real training and reloa
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();
-      await page
-        .getByLabel('Bozze salvate')
-        .selectOption({ label: 'Generated feature model' });
       await expect(
         page.getByText('Anteprima pronta', { exact: true }),
       ).toBeVisible({ timeout: 30000 });
-      await page
-        .getByRole('group', { name: 'Feature del modello', exact: true })
-        .getByRole('button', { name: /Seleziona feature/ })
-        .click();
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= window.innerWidth,
-        ),
-      ).toBe(true);
-      const pipeline = page.getByRole('group', {
-        name: 'Pipeline',
-        exact: true,
-      });
-      await expect(pipeline).toHaveCount(1);
-      expect(
-        await page
-          .locator('.editor-panel')
-          .evaluate((panel) => panel.scrollWidth <= panel.clientWidth),
-      ).toBe(true);
-      const transformers = await pipeline
-        .getByLabel('Aggiungi trasformatore')
-        .boundingBox();
-      const model = await pipeline
-        .getByRole('combobox', { name: 'Modello', exact: true })
-        .boundingBox();
-      if (width >= 1280) {
-        expect(transformers!.x + transformers!.width).toBeLessThan(model!.x);
-      } else {
-        expect(transformers!.y).toBeLessThan(model!.y);
-      }
+      await addCanvasItem(page, 'Features', 'x');
       await page.screenshot({
         path: testInfo.outputPath(`editor-${theme}-${width}.png`),
         fullPage: true,
       });
-      await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toBeVisible();
-      await page.keyboard.press('Escape');
+      await closeCatalog(page);
+      await page.getByRole('button', { name: 'Torna al laboratorio' }).click();
     }
   }
   await page.reload();

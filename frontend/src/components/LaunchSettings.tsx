@@ -1,7 +1,8 @@
+import { navigateTabs } from './tabNavigation';
 import {
   BaselinePreset,
   Catalog,
-  Configuration,
+  EditorConfiguration,
   EditorSettings,
 } from '../types/empiric';
 import { hpoCounts } from './HpoSettings';
@@ -20,28 +21,40 @@ export function multiRunReady(settings: EditorSettings) {
 export function LaunchSettings({
   settings,
   onChange,
+  fixedRecipe = false,
 }: {
+  fixedRecipe?: boolean;
   settings: EditorSettings;
   onChange: (settings: EditorSettings) => void;
 }) {
   return (
-    <label>
-      Modalità esperimento
-      <select
-        value={settings.mode}
-        onChange={(event) =>
-          onChange({
-            ...settings,
-            mode: event.target.value as EditorSettings['mode'],
-          })
-        }
-      >
-        <option value="single">Singolo</option>
-        <option value="baseline">Baseline</option>
-        <option value="multi-run">Multi-run</option>
-        <option value="hpo">HPO</option>
-      </select>
-    </label>
+    <div
+      className="experiment-modes"
+      role="tablist"
+      onKeyDown={navigateTabs}
+      aria-label="Modalità esperimento"
+    >
+      {(
+        [
+          ['single', 'Esperimento Singolo'],
+          ['multi-run', 'Esperimento Multiplo'],
+          ['baseline', 'Esperimento Baseline'],
+          ['hpo', 'HPO'],
+        ] as const
+      ).map(([mode, label]) => (
+        <button
+          type="button"
+          role="tab"
+          key={mode}
+          disabled={fixedRecipe && (mode === 'multi-run' || mode === 'hpo')}
+          aria-selected={settings.mode === mode}
+          tabIndex={settings.mode === mode ? 0 : -1}
+          onClick={() => onChange({ ...settings, mode })}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -53,12 +66,12 @@ export function MultiRunSettings({
 }: {
   settings: EditorSettings;
   catalog: Catalog | null;
-  config: Configuration;
+  config: EditorConfiguration;
   onChange: (settings: EditorSettings) => void;
 }) {
-  const parameters = (catalog?.models[config.modelAlgorithm] || []).filter(
-    (p) => p.editable !== false,
-  );
+  const parameters = (
+    catalog?.models[config.modelAlgorithm || ''] || []
+  ).filter((p) => p.editable !== false);
   const selected = parameters.find((p) => p.name === settings.parameter);
   return (
     <fieldset>
@@ -180,9 +193,8 @@ export function LaunchButton({
         (settings.mode === 'hpo' && !hpo.valid)
       }
     >
-      {settings.mode === 'single'
-        ? 'Avvia esperimento'
-        : `Avvia ${count} esperimenti`}
+      Lancia Esperimento{' '}
+      {settings.mode !== 'single' && <span> · {count} esperimenti</span>}
     </button>
   );
 }

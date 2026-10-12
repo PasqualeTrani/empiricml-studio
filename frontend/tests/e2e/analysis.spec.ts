@@ -1,3 +1,9 @@
+import {
+  addCanvasItem,
+  addFeature,
+  confirmCanvas,
+  launch,
+} from './canvasActions';
 import { expect, Page, test } from '@playwright/test';
 
 async function createAnalysisLab(page: Page, problem: 'regression' | 'binary') {
@@ -39,42 +45,6 @@ async function createAnalysisLab(page: Page, problem: 'regression' | 'binary') {
       },
     })
     .then((r) => r.json());
-  const configuration = {
-    name: 'Final feature search',
-    description: '',
-    modelAlgorithm: 'XGBoost',
-    steps: [
-      {
-        id: 'square',
-        transformer: 'PowerFeatures',
-        parameters: { features, suffix: '_sq' },
-      },
-    ],
-    features: [...features, ...features.map((name) => `${name}_sq`)],
-    hyperparameters: {},
-    earlyStopping: true,
-    earlyStoppingRounds: 2,
-    validationFraction: 0.2,
-    classificationThreshold: 0.7,
-    editor: {
-      mode: 'hpo',
-      parameter: '',
-      values: [],
-      hpo: {
-        parameters: [{ name: 'n_estimators', values: [2, 4] }],
-        searchType: 'grid',
-        randomSeed: 0,
-        primaryMetric: lab.metrics[0],
-      },
-    },
-  };
-  expect(
-    (
-      await page.request.post(`/api/v1/laboratories/${lab.id}/pipelines`, {
-        data: configuration,
-      })
-    ).status(),
-  ).toBe(201);
   return { project, dataset, lab };
 }
 
@@ -108,10 +78,30 @@ for (const problem of ['regression', 'binary'] as const) {
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();
+      await page.getByLabel('Nome esperimento').fill('Final feature search');
+      await addCanvasItem(page, 'Preprocessing', 'PowerFeatures');
+      const picker = page.getByRole('group', { name: 'Feature del passaggio' });
+      await picker.getByRole('button', { name: /Seleziona feature/ }).click();
+      await picker
+        .getByRole('button', { name: 'Seleziona risultati', exact: true })
+        .click();
+      await page.keyboard.press('Escape');
+      await page.getByLabel('suffix', { exact: true }).fill('_sq');
+      await confirmCanvas(page);
+      await expect(
+        page.getByText('Anteprima pronta', { exact: true }),
+      ).toBeVisible({ timeout: 30000 });
+      for (let i = 0; i < 10; i++) {
+        await addFeature(page, `x${i}`);
+        await addFeature(page, `x${i}_sq`);
+      }
+      await page.getByRole('tab', { name: 'HPO', exact: true }).click();
+      await addCanvasItem(page, 'Algoritmo', 'XGBoost');
       await page
-        .getByLabel('Bozze salvate')
-        .selectOption({ label: 'Final feature search' });
-      await expect(page.getByLabel('Modalità esperimento')).toHaveValue('hpo');
+        .getByRole('button', { name: 'Aggiungi parametro HPO' })
+        .click();
+      await page.getByLabel('Parametro HPO 1').selectOption('n_estimators');
+      await page.getByLabel('Candidati HPO 1').fill('[2,4]');
       await expect(
         page.getByText(
           '2 combinazioni · 2 esperimenti · 4 valutazioni sui fold.',
@@ -121,7 +111,8 @@ for (const problem of ['regression', 'binary'] as const) {
         path: testInfo.outputPath('hpo-editor.png'),
         fullPage: true,
       });
-      await page.getByRole('button', { name: 'Avvia 2 esperimenti' }).click();
+      await confirmCanvas(page);
+      await launch(page);
       const searches = page.getByRole('region', { name: 'Ricerche HPO' });
       await expect(searches.getByText(/2 completate/)).toBeVisible({
         timeout: 60000,

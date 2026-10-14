@@ -4,12 +4,14 @@ import { add, choose, confirm, openEditor } from './canvasTestUtils';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('opens an empty persistent catalog and retains its search when hidden', async () => {
+it('opens a categorized persistent catalog and retains its search when hidden', async () => {
   await openEditor();
   expect(
     screen.getByRole('dialog', { name: 'Editor esperimento' }),
   ).toBeTruthy();
-  expect(screen.getByText(/Usa i pulsanti/)).toBeTruthy();
+  expect(
+    screen.getByRole('heading', { name: 'Catalogo Componenti' }),
+  ).toBeTruthy();
   fireEvent.click(
     screen.getByRole('button', { name: 'Aggiungi Preprocessing' }),
   );
@@ -25,10 +27,11 @@ it('opens an empty persistent catalog and retains its search when hidden', async
 
 it('cancels only the top dialog and restores focus to its catalog card', async () => {
   const { close } = await openEditor();
-  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi Algoritmo' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi Algoritmi' }));
   const card = screen.getByRole('button', { name: 'XGBoost' });
   card.focus();
   fireEvent.doubleClick(card);
+  choose('Modalità n_estimators', 'fixed');
   choose('n_estimators', '99');
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(close).not.toHaveBeenCalled();
@@ -93,7 +96,7 @@ it('keeps feature edits local until confirmation and discards cancellation', asy
 it('blocks dismissal during submission and restores it after an API failure', async () => {
   const { close } = await openEditor();
   add('Features', 'x');
-  add('Algoritmo', 'XGBoost');
+  add('Algoritmi', 'XGBoost');
   confirm();
   let reject: (error: Error) => void = () => {};
   vi.mocked(fetch).mockImplementationOnce(

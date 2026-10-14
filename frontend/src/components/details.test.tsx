@@ -20,6 +20,20 @@ it('traps keyboard focus, closes on Escape and restores the opener', async () =>
             open
               ? ({
                   id: 'queued',
+                  launch: {
+                    id: 'group',
+                    type: 'batch',
+                    name: 'Comparison',
+                    position: 1,
+                    total: 1,
+                  },
+                  batch: {
+                    id: 'batch',
+                    sourceConfigurationId: 'tree',
+                    targetTransform: null,
+                    position: 12,
+                    total: 34,
+                  },
                   name: 'Queued model',
                   modelAlgorithm: 'XGBoost',
                   status: 'queued',
@@ -44,6 +58,9 @@ it('traps keyboard focus, closes on Escape and restores the opener', async () =>
   const close = screen.getByRole('button', { name: 'Chiudi' });
   await waitFor(() => expect(document.activeElement).toBe(close));
   expect(screen.getByRole('dialog').textContent).toContain('In coda');
+  expect(
+    screen.getByText('Batch · 12 di 34 esperimenti · Target: Originale'),
+  ).toBeTruthy();
   expect(document.body.style.overflow).toBe('hidden');
   fireEvent.keyDown(close, { key: 'Tab' });
   expect(document.activeElement).toBe(close);

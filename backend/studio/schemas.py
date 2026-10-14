@@ -152,13 +152,52 @@ class ComparisonInput(Contract):
     candidateId: str
 
 
-class HpoInput(Contract):
-    configuration: PipelineInput
+class SearchInput(Contract):
     parameterGrid: dict[str, list[Any]] = Field(min_length=1)
     searchType: Literal['grid', 'random'] = 'grid'
     numSamples: int | None = Field(default=None, ge=1, le=256, strict=True)
     randomSeed: int = Field(default=0, ge=0, le=4294967295, strict=True)
     primaryMetric: str | None = None
+
+
+class HpoInput(SearchInput):
+    configuration: PipelineInput
+
+
+class ManualAlgorithmInput(Contract):
+    id: str = Field(min_length=1)
+    kind: Literal['manual'] = 'manual'
+    modelAlgorithm: str
+    hyperparameters: dict[str, Any] = Field(default_factory=dict)
+    baselinePresetId: str | None = None
+    search: SearchInput | None = None
+
+
+class BaselineBatteryInput(Contract):
+    id: str = Field(min_length=1)
+    kind: Literal['baseline']
+
+
+class ExperimentBatchInput(Contract):
+    common: CommonPipelineInput
+    algorithms: list[ManualAlgorithmInput | BaselineBatteryInput] = Field(
+        min_length=1, max_length=256
+    )
+    targetTransforms: list[str | None] = Field(default_factory=list, max_length=6)
+
+    @model_validator(mode='after')
+    def unique_sources(self):
+        if len({item.id for item in self.algorithms}) != len(self.algorithms):
+            raise ValueError('Algorithm configuration IDs must be unique')
+        if sum(item.kind == 'baseline' for item in self.algorithms) > 1:
+            raise ValueError('The baseline battery can be added only once')
+        if len(set(self.targetTransforms)) != len(self.targetTransforms):
+            raise ValueError('Target alternatives must be distinct')
+        if self.common.targetTransform or self.common.classificationThreshold != 0.5:
+            raise ValueError(
+                'Batch targets belong in targetTransforms; threshold is 0.5'
+            )
+        return self
 
 
 class FeatureImportanceInput(Contract):

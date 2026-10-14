@@ -33,28 +33,31 @@ export function CanvasViewport({ children }: { children: ReactNode }) {
   };
   return (
     <div className="canvas-workarea">
-      <div className="canvas-toolbar" aria-label="Vista canvas">
-        <button
-          type="button"
-          aria-label="Riduci zoom"
-          onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
-        >
-          −
-        </button>
-        <button type="button" aria-label="Ripristina vista" onClick={reset}>
-          {Math.round(zoom * 100)}%
-        </button>
-        <button
-          type="button"
-          aria-label="Aumenta zoom"
-          onClick={() => setZoom((z) => Math.min(2, z + 0.25))}
-        >
-          +
-        </button>
-        <button type="button" onClick={fit}>
-          Adatta alla vista
-        </button>
-      </div>
+      <details className="canvas-view">
+        <summary>Vista</summary>
+        <div className="canvas-toolbar" aria-label="Vista canvas">
+          <button
+            type="button"
+            aria-label="Riduci zoom"
+            onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}
+          >
+            −
+          </button>
+          <button type="button" aria-label="Ripristina vista" onClick={reset}>
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            type="button"
+            aria-label="Aumenta zoom"
+            onClick={() => setZoom((z) => Math.min(2, z + 0.25))}
+          >
+            +
+          </button>
+          <button type="button" onClick={fit}>
+            Adatta alla vista
+          </button>
+        </div>
+      </details>
       <div
         ref={viewport}
         className="canvas-viewport"

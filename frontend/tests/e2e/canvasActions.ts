@@ -20,8 +20,13 @@ export async function confirmCanvas(page: Page) {
   await closeCatalog(page);
 }
 export async function addModel(page: Page, name: string, count?: string) {
-  await addCanvasItem(page, 'Algoritmo', name);
-  if (count) await page.getByLabel('n_estimators', { exact: true }).fill(count);
+  await addCanvasItem(page, 'Algoritmi', name);
+  if (count) {
+    await page
+      .getByLabel('Modalità n_estimators', { exact: true })
+      .selectOption('fixed');
+    await page.getByLabel('n_estimators', { exact: true }).fill(count);
+  }
   await confirmCanvas(page);
 }
 export async function addFeature(page: Page, name: string) {

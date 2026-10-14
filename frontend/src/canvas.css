@@ -1,27 +1,26 @@
 .editor-overlay.experiment-overlay {
-  --experiment-margin: 32px;
-
-  padding: var(--experiment-margin);
+  padding: 0;
 }
 
 .editor-panel.experiment-modal {
   display: flex;
   flex-direction: column;
-  width: min(100%, 1184px);
-  max-height: min(92dvh, calc(100dvh - 2 * var(--experiment-margin)));
   overflow: hidden;
   padding: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  background: var(--bg-canvas);
 }
 
 .experiment-heading {
-  padding: 1rem;
   border-bottom: 1px solid var(--border-subtle);
-}
-
-.experiment-heading h1 {
-  text-align: center;
-  font-size: 1.5rem;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6rem;
+  min-height: 60px;
+  padding: 0.75rem 2rem;
 }
 
 .experiment-modal .experiment-editable {
@@ -35,41 +34,27 @@
 }
 
 .catalog-toolbar {
-  padding: 0.5rem 1rem;
-  border-bottom: 1px solid var(--border-subtle);
+  position: absolute;
+  top: 70px;
+  right: 1.5rem;
+  z-index: 20;
 }
 
 .experiment-main {
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 1rem;
+  padding: 1.75rem;
 }
 
 .experiment-identity {
   display: grid;
-  grid-template-columns: 1fr 2fr;
   gap: 1rem;
-  padding: 1rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
   border-radius: 0.75rem;
-}
-
-.experiment-modes {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.experiment-modes button {
-  flex: 1;
-}
-
-.experiment-modes [aria-selected='true'] {
-  background: var(--accent-primary);
-  color: var(--accent-primary-fg);
+  grid-template-columns: 1fr 1.1fr;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .experiment-workspace {
@@ -88,50 +73,31 @@
   display: flex;
   gap: 0.4rem;
   padding: 0.5rem;
+  justify-content: flex-end;
 }
 
 .canvas-viewport {
-  height: 62dvh;
-  min-height: 360px;
-  overflow: auto;
-  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
-  background-size: 18px 18px;
-  padding: 24px;
   touch-action: pan-y;
   cursor: grab;
+  height: auto;
+  min-height: 0;
+  padding: 0 0 2rem 4.25rem;
+  background: none;
+  overflow: auto;
 }
 
 .canvas-content {
   transform-origin: top left;
   width: 100%;
   cursor: default;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
-.canvas-slot,
-.canvas-predictor {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  padding: 1rem;
-  min-width: 0;
-}
-
-.canvas-slot h3,
-.canvas-predictor h2 {
+.canvas-slot h3 {
   font-weight: 700;
   margin-bottom: 0.75rem;
-}
-
-.canvas-predictor-columns {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.canvas-arrow {
-  text-align: center;
-  font-size: 1.5rem;
-  color: var(--accent-primary);
 }
 
 .canvas-node,
@@ -152,18 +118,21 @@
 
 .node-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.25rem;
-  margin: 0.5rem 0;
+  margin: 0;
+  flex-wrap: nowrap;
 }
 
 .experiment-modal .canvas-add {
   display: block;
-  width: 100%;
-  min-height: 52px;
   border: 1px dashed var(--accent-primary);
-  font-size: 1.5rem;
-  color: var(--accent-primary);
+  width: auto;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  border-color: var(--section-accent);
+  color: var(--text-primary);
 }
 
 .catalog-card,
@@ -178,13 +147,13 @@
 }
 
 .canvas-catalog {
-  width: 270px;
   flex-shrink: 0;
-  padding: 1rem;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 0;
   overflow-y: auto;
+  width: 315px;
+  padding: 1.5rem;
 }
 
 .canvas-catalog header,
@@ -208,10 +177,13 @@
   gap: 0.75rem;
   background: var(--bg-surface);
   border-top: 1px solid var(--border-strong);
-  padding: 0.75rem;
+  padding: 1.25rem 1.75rem;
+  border-radius: 12px 12px 0 0;
 }
 
 .experiment-footer > div {
+  max-height: 24dvh;
+  overflow-y: auto;
   flex: 1;
   min-width: 150px;
 }
@@ -237,14 +209,6 @@
 }
 
 @media (width < 900px) {
-  .editor-overlay.experiment-overlay {
-    --experiment-margin: 16px;
-  }
-
-  .canvas-predictor-columns {
-    grid-template-columns: 1fr;
-  }
-
   .canvas-catalog {
     position: absolute;
     inset: 0 auto 0 0;
@@ -296,4 +260,354 @@
 .transformer-node:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
+}
+
+/* Full-screen composition keeps the laboratory mounted behind the dialog. */
+
+.experiment-brand,
+.experiment-heading nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.experiment-brand {
+  font-size: 1.2rem;
+}
+
+.experiment-brand svg,
+.experiment-brand span,
+.experiment-heading nav strong {
+  color: var(--accent-primary);
+}
+
+.experiment-modal .experiment-editable,
+.experiment-workspace {
+  flex: 1;
+}
+
+.experiment-main > h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+}
+
+.parameter-candidates label {
+  min-width: 0;
+  flex: 1;
+}
+
+.experiment-modal .experiment-identity > label {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.canvas-catalog h2 {
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+}
+
+.catalog-categories {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.catalog-categories button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.catalog-categories span {
+  flex: 1;
+}
+
+.catalog-categories small,
+.canvas-node small {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-secondary);
+}
+
+.catalog-categories svg {
+  color: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.experiment-modal .canvas-view {
+  padding: 0;
+  margin: 0;
+  text-align: right;
+}
+
+.canvas-view[open] {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.canvas-view summary {
+  cursor: pointer;
+}
+
+.canvas-slot {
+  --section-accent: var(--accent-primary);
+
+  min-width: 0;
+  border-radius: 12px;
+
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  position: relative;
+  min-height: 106px;
+  border: 1px solid color-mix(in srgb, var(--section-accent) 45%, transparent);
+  border-left: 6px solid var(--section-accent);
+  padding: 1rem;
+  background: color-mix(in srgb, var(--section-accent) 5%, var(--bg-surface));
+}
+
+.slot-feature {
+  --section-accent: #0891b2;
+}
+
+.slot-target {
+  --section-accent: #a16207;
+}
+
+.dark .experiment-modal {
+  --bg-canvas: #001b18;
+  --bg-surface: #03231f;
+  --border-strong: #15554c;
+  --border-subtle: #103e38;
+  --accent-primary: #00e5c4;
+  --accent-primary-fg: #00231c;
+}
+
+.dark .slot-feature {
+  --section-accent: #00c9ec;
+}
+
+.dark .slot-target {
+  --section-accent: #f5d329;
+}
+
+.section-number {
+  position: absolute;
+  left: -4.5rem;
+  top: 1.5rem;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid var(--section-accent);
+  background: var(--bg-canvas);
+  font-size: 1.5rem;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--section-accent) 40%, transparent);
+}
+
+.canvas-slot:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: -3.1rem;
+  top: 4.5rem;
+  bottom: -2.8rem;
+  border-left: 2px dashed var(--accent-primary);
+}
+
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 245px;
+  flex-shrink: 0;
+}
+
+.section-label > svg {
+  color: var(--section-accent);
+  box-sizing: content-box;
+  padding: 0.8rem;
+  background: color-mix(in srgb, var(--section-accent) 10%, transparent);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.section-label h3 {
+  margin-bottom: 0.25rem;
+}
+
+.section-items,
+.baseline-recipes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.section-items {
+  flex: 1;
+}
+
+.section-items[hidden] {
+  display: none;
+}
+
+.canvas-node {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  margin: 0;
+  min-height: 58px;
+  border-color: color-mix(in srgb, var(--section-accent) 40%, transparent);
+  font-size: 0.8rem;
+}
+
+.node-actions button {
+  padding: 0.4rem;
+}
+
+.section-count {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.section-toggle {
+  color: var(--section-accent);
+  border: 0;
+  padding: 0.25rem;
+}
+
+.baseline-battery {
+  width: 100%;
+}
+
+.baseline-battery header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.baseline-recipes .canvas-node {
+  display: block;
+}
+
+.experiment-footer > button {
+  min-height: 52px;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.algorithm-parameter {
+  min-width: 0;
+}
+
+.parameter-candidates > div {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+@media (width < 1400px) {
+  .section-label {
+    width: 180px;
+  }
+
+  .section-label > svg {
+    display: none;
+  }
+
+  .canvas-catalog {
+    width: 260px;
+  }
+
+  .section-count {
+    display: none;
+  }
+}
+
+@media (width < 900px) {
+  .experiment-modal .canvas-view {
+    margin: 0.5rem 0;
+  }
+
+  .experiment-heading {
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .experiment-heading nav {
+    font-size: 0.8rem;
+  }
+
+  .canvas-catalog {
+    width: min(315px, 85%);
+  }
+
+  .canvas-slot {
+    flex-wrap: wrap;
+  }
+
+  .section-label {
+    width: 100%;
+  }
+
+  .section-items {
+    flex-basis: 100%;
+  }
+
+  .section-toggle {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+  }
+}
+
+@media (width < 600px) {
+  .experiment-main {
+    padding: 1rem;
+  }
+
+  .experiment-identity {
+    grid-template-columns: 1fr;
+  }
+
+  .experiment-main > h1 {
+    font-size: 1.5rem;
+  }
+
+  .canvas-viewport {
+    padding-left: 2.75rem;
+  }
+
+  .section-number {
+    left: -3.25rem;
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+  }
+
+  .canvas-slot:not(:last-child)::after {
+    left: -2.35rem;
+    top: 3.8rem;
+  }
+
+  .experiment-footer {
+    padding: 0.75rem;
+    font-size: 0.8rem;
+  }
+
+  .experiment-heading nav {
+    display: none;
+  }
 }

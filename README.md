@@ -45,8 +45,8 @@ Removing the volume permanently deletes those data.
 3. Choose “Nuovo Esperimento” to open “Crea il tuo Esperimento” above the laboratory.
    The laboratory stays mounted, blurred and inactive; closing restores its search,
    selections, scroll position and focus. Clicking the backdrop does not close it.
-   Select Single (default), Multiple, Baseline or HPO. All four canvas slots start empty: Preprocessing, Features, Algorithm and Target Transformation.
-4. The left catalog starts empty and spans the metadata and canvas workspace.
+   The editor fills the screen with four numbered sections: Preprocessing, Features, Algorithms and Target Transformations.
+4. The left catalog starts with four categories and spans the metadata and canvas workspace.
    Open a slot's searchable catalog with `+`; the toolbar toggles its visibility
    without clearing the category or search. Double-click a card, press Enter, or
    drag its whole surface onto the matching slot. A single click adds nothing.
@@ -58,10 +58,10 @@ Removing the volume permanently deletes those data.
    names and selection order are preserved. Unavailable choices remain removable;
    loading and preview errors are shown without fabricating columns. Advanced model
    parameters include structured JSON values.
-   Features and the optional single regression target transform are added directly.
+   Features and independent regression target alternatives are added directly.
    Feature names, types and generated origins come from the current preview;
    target and technical row identifiers cannot be selected. Duplicate features
-   are ignored and a new target transform replaces the previous one.
+   and target alternatives are ignored.
 5. Reorder transformers by dragging their whole cards, including with the keyboard.
    Double-click or press Enter to configure an inserted transformer; “Rimuovi
    passaggio” removes it from that dialog. This order is the execution order.
@@ -72,7 +72,7 @@ Removing the volume permanently deletes those data.
    Invalid selections remain visible for correction and block launch. Metadata,
    model parameters and view changes do not rerun preprocessing. Zoom supports
    50–200%, reset and fit; drag the canvas background to pan. View state is local.
-   Launch requires valid features, a selected algorithm (except Baseline), a
+   Launch requires valid features, at least one algorithm or baseline battery, a
    current preview and valid search settings. The fixed footer remains accessible.
    New editor launches use threshold 0.5 and disabled early stopping, including
    configurations derived from historical experiments. Saved drafts and their
@@ -87,18 +87,25 @@ Removing the volume permanently deletes those data.
 
 There are no starter projects, experiments or synthetic scores. The old browser
 workspace is removed; the browser theme preference survives. Each run is an individual
-experiment. The editor supports Single, Baseline, Multi-run and HPO launches. Baseline
-queues all ten native EmpiricML 0.2.3 recipes in catalog order, preserving their
-scikit-learn imputation and scaling. Studio enforces CPU/thread limits, SVC
-probabilities and disabled early stopping (including automatic histogram boosting
-stopping). Common optional transformations run before feature selection and native
-preprocessing; every stage is recreated and fitted on each training fold.
+experiment. The full-screen editor composes ordered preprocessing, shared model
+features, independent algorithm configurations and target alternatives. Multiple
+configurations of the same algorithm have independent IDs and can be edited or
+removed separately. The native baseline battery can be added once alongside
+manual algorithms; its ten fixed recipes are visible individually and removed as
+a group. Native imputation/scaling and Studio CPU/thread controls remain intact.
 
-Multi-run varies one editable model parameter, including advanced and structured
-JSON values. Supply at least two distinct values in execution order. Other model,
-training and transformation settings stay identical. Changing the model clears the
-variable parameter; returning to Single preserves its fixed value. Launch settings remain in the temporary editor configuration. Baseline locks only
-the algorithm; returning to another mode restores the previous model settings.
+Every editable model parameter explicitly selects Default (omitted from the
+request), a fixed typed value, or an individually editable list of candidates.
+A fixed architecture `[64, 32]` differs from two candidates `[[64], [64, 32]]`.
+Explicit null, false, zero and empty strings are retained. Application-owned
+parameters remain locked. Grid/Random controls appear when candidates are used.
+
+The experiment count is the sum of generated algorithm configurations multiplied
+by the number of target alternatives. Empty target selection means the original
+target only; with transformations selected, include the original explicitly using
+“No transformation”. Alternatives are deduplicated and each applies to the
+original target. Binary laboratories allow only the original target. One fixed
+algorithm, a 2-by-3 grid and ten baseline recipes on two targets yield 34 jobs.
 
 Each launch is validated and queued atomically. The existing worker executes jobs
 sequentially, and one training failure does not block subsequent jobs. Each job has
@@ -107,22 +114,32 @@ interrupts active work while preserving queued jobs. Launch membership, baseline
 preset, preprocessing and effective parameters are available in experiment details;
 results and comparisons remain in the existing table.
 
-`POST /api/v1/laboratories/{id}/base-experiments` accepts `name`, `description`,
-`steps`, `features` and `classificationThreshold`. `POST .../multi-run-experiments`
-accepts `configuration` (the single-experiment contract), `parameter` and `values`.
-Both return HTTP 202 with `{launchId, experiments}`. Local `editor` metadata is excluded from training and preview requests; historical
-pipeline endpoints remain compatible.
+`POST /api/v1/laboratories/{id}/experiment-batches` accepts
+`{common, algorithms, targetTransforms}` and returns HTTP 202 with
+`{batchId, experiments}`. Common fields are name, description, ordered steps and
+features. Each algorithm has a unique `id` and either `kind: "baseline"` or
+`kind: "manual"`, `modelAlgorithm`, fixed `hyperparameters` and optional `search`.
+Search supplies `parameterGrid`, `searchType`, optional `numSamples`, `randomSeed`
+and `primaryMetric`. A parameter cannot be both fixed and searched.
+
+The backend validates the entire expanded batch before inserting any jobs in one
+transaction. Persisted experiments still contain one resolved model and target;
+`batch` metadata retains source configuration ID, target and overall position.
+No table migration is required. Historical single, baseline, multi-run, HPO and
+pipeline endpoints remain compatible. Historical and feature-selection-derived
+configurations open as one algorithm card, retaining fixed baseline recipes.
 
 ### Hyperparameter search and feature importance
 
-HPO searches multiple editable model parameters using native Grid Search or seeded
-Random Search. Supply a JSON list of candidates for each parameter, including
-structured values. Search values override matching fixed parameters; all other
-pipeline and training settings stay unchanged. The editor previews combination,
-experiment and fold-evaluation counts. The grid is limited to 10,000 combinations
-because the native generator materializes it; each launch allows at most 256 trials.
-Random Search defaults to seed 0 and min(64, combinations) trials. The temporary
-configuration preserves search settings; changing the model clears the parameter space.
+Each algorithm can search multiple editable model parameters using native Grid
+Search or seeded Random Search. Search spaces allow at most 10,000 theoretical
+combinations; the whole batch allows at most 256 actual experiments across all
+algorithms, recipes and targets. The editor shows experiment and fold-evaluation
+counts and blocks oversized launches without reducing trials. Random defaults to
+seed 0 and min(64, combinations) trials. The backend samples each algorithm once
+and reuses its ordered trials for every target. Expansion preserves algorithm,
+target and trial order. Every algorithm-search/target pair receives its own HPO
+group, progress and best result.
 
 Each search summary is derived from surviving launch records and native results.
 The chosen laboratory metric determines the best finite completed result using
@@ -169,11 +186,11 @@ Regression (binary), KNN, SVM (SVR/SVC), Random Forest, Decision Tree,
 HistGradientBoosting, MLP, XGBoost, LightGBM and CatBoost. The backend catalog
 provides ordered main parameters, constructor-derived searchable advanced parameters,
 locked parameter reasons and early stopping capabilities.
-Empty fields use native defaults; lists and dictionaries accept JSON.
+Default mode uses native defaults; fixed lists and dictionaries accept JSON.
 
-The canvas contains ordered transformers above Features, Algorithm and Target
-Transformation. Transformers, including `SimpleImputer` and `StandardScaler`, are
-configured manually in confirmation dialogs. Changing models preserves existing
+The canvas contains numbered Preprocessing, Features, Algorithms and Target
+Transformations sections. Transformers, including `SimpleImputer` and `StandardScaler`, are
+configured manually in confirmation dialogs. Adding or removing algorithms preserves existing
 steps and never proposes or inserts transformers. Historical backend configurations
 retain their step IDs, parameters and features, including steps accepted from
 earlier preparation suggestions. EmpiricML transformers do not promise numerical
@@ -474,7 +491,8 @@ the source branch. This workflow does not create a GitHub Release.
 
 ## Target transformations, feature selection, and external test evaluation
 
-Regression experiments offer an optional target transformation in the editor.
+Regression experiments offer independent target alternatives in the editor.
+Each persisted experiment has one optional target transformation.
 It applies after feature preprocessing, so target encoders still use original
 units. The native EmpiricML `TransformedTargetRegressor` inverts predictions once;
 CV metrics, importance, HPO rankings and external-test scores use original units.
@@ -502,10 +520,10 @@ remain available for generating retained features. The first laboratory metric
 is used, with 5 permutations by default (1–100 allowed).
 
 “Usa queste feature” opens a temporary single-experiment configuration on the
-canvas modal above the laboratory. Launching is an explicit action. An empty selection cannot start a model. Baseline-derived
+full-screen editor above the mounted laboratory. Launching is an explicit action. An empty selection cannot start a model. Baseline-derived
 configurations preserve native imputer/scaler recipes through a validated
-`baselinePresetId`; fixed recipe parameters remain in force until the model is changed. Multiple and
-HPO modes require replacing the recipe algorithm; Baseline remains available. The source experiment is unchanged.
+`baselinePresetId`; fixed recipe parameters remain in force. Add a separate manual
+algorithm card for custom parameters or search. The source experiment is unchanged.
 
 A laboratory may attach one optional external test dataset at creation or later.
 It must differ from training, include every original training column and target,

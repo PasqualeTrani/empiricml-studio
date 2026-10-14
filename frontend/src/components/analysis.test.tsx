@@ -216,6 +216,6 @@ it('does not send inactive random-search limits in grid mode', async () => {
   });
   const options = (fetch.mock.calls[0] as unknown as [string, RequestInit])[1];
   const body = JSON.parse(String(options.body));
-  expect(body).not.toHaveProperty('numSamples');
-  expect(body.randomSeed).toBe(0);
+  expect(body.algorithms[0].search).not.toHaveProperty('numSamples');
+  expect(body.algorithms[0].search.randomSeed).toBe(0);
 });

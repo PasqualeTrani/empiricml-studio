@@ -4,7 +4,8 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import { ExperimentWorkspace } from './ExperimentWorkspace';
 import { EditorConfiguration, Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
-import { LaunchSettings, LaunchButton } from './LaunchSettings';
+import { FlaskConical, ChevronRight, Play } from 'lucide-react';
+import { compositionCounts } from '../hooks/experimentComposition';
 
 interface Props {
   initialConfiguration?: EditorConfiguration;
@@ -29,11 +30,10 @@ export function CreateExperimentModal({
     },
     focus,
   );
-  const settings = config.editor || {
-    mode: 'single',
-    parameter: '',
-    values: [],
-  };
+  const counts = compositionCounts(
+    config,
+    editor.catalog?.baselines?.length || 0,
+  );
   const submit = async () => {
     if (sending.current) return;
     sending.current = true;
@@ -59,10 +59,23 @@ export function CreateExperimentModal({
     >
       <section className="editor-panel experiment-modal">
         <header className="experiment-heading">
-          <h1>Crea il tuo Esperimento</h1>
+          <div className="experiment-brand">
+            <FlaskConical />
+            <strong>
+              EmpiricML <span>Studio</span>
+            </strong>
+          </div>
+          <nav aria-label="Percorso">
+            <span>Laboratorio</span>
+            <ChevronRight size={16} />
+            <span>Esperimenti</span>
+            <ChevronRight size={16} />
+            <strong>Nuovo Esperimento</strong>
+          </nav>
         </header>
         <div inert={busy} aria-busy={busy} className="experiment-editable">
           <ExperimentWorkspace editor={editor} laboratory={laboratory}>
+            <h1>Crea il tuo Esperimento</h1>
             <div className="experiment-identity">
               <label>
                 Nome esperimento
@@ -80,27 +93,6 @@ export function CreateExperimentModal({
                   onChange={(e) => change({ description: e.target.value })}
                 />
               </label>
-              <LaunchSettings
-                fixedRecipe={!!config.baselinePresetId}
-                settings={settings}
-                onChange={(value) =>
-                  change({
-                    editor: {
-                      ...value,
-                      ...(value.mode === 'hpo' && !value.hpo
-                        ? {
-                            hpo: {
-                              parameters: [],
-                              searchType: 'grid',
-                              randomSeed: 0,
-                              primaryMetric: laboratory.metrics[0],
-                            },
-                          }
-                        : {}),
-                    },
-                  })
-                }
-              />
             </div>
           </ExperimentWorkspace>
         </div>
@@ -112,7 +104,14 @@ export function CreateExperimentModal({
           }}
         >
           <div>
+            <strong>Anteprima pipeline</strong>
             <p role="status">{editor.previewStatus}</p>
+            <p>
+              {counts.total} esperimenti ·{' '}
+              {counts.total * (laboratory.partitionCount ?? laboratory.cvFolds)}{' '}
+              valutazioni sui fold
+            </p>
+            {counts.error && <p role="alert">{counts.error}</p>}
             {error && <p role="alert">{error}</p>}
             {!!editor.preview?.invalidFeatures.length && (
               <p role="alert">
@@ -125,16 +124,18 @@ export function CreateExperimentModal({
           <button type="button" disabled={busy} onClick={onClose}>
             Torna al laboratorio
           </button>
-          <LaunchButton
-            settings={settings}
+          <button
+            className="primary-action"
             disabled={
               busy ||
               !config.features.length ||
               !editor.previewReady ||
               !!editor.preview?.invalidFeatures.length ||
-              (settings.mode !== 'baseline' && !config.modelAlgorithm)
+              !counts.valid
             }
-          />
+          >
+            <Play size={18} /> Lancia Esperimento
+          </button>
         </form>
       </section>
     </div>,

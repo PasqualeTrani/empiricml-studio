@@ -1,6 +1,6 @@
 import {
   addCanvasItem,
-  addFeature,
+  closeCatalog,
   confirmCanvas,
   launch,
 } from './canvasActions';
@@ -92,17 +92,31 @@ for (const problem of ['regression', 'binary'] as const) {
       await expect(
         page.getByText('Anteprima pronta', { exact: true }),
       ).toBeVisible({ timeout: 30000 });
-      for (let i = 0; i < 10; i++) {
-        await addFeature(page, `x${i}`);
-        await addFeature(page, `x${i}_sq`);
-      }
-      await page.getByRole('tab', { name: 'HPO', exact: true }).click();
-      await addCanvasItem(page, 'Algoritmo', 'XGBoost');
       await page
-        .getByRole('button', { name: 'Aggiungi parametro HPO' })
+        .getByRole('button', { name: 'Aggiungi Features', exact: true })
         .click();
-      await page.getByLabel('Parametro HPO 1').selectOption('n_estimators');
-      await page.getByLabel('Candidati HPO 1').fill('[2,4]');
+      for (let i = 0; i < 10; i++) {
+        await page
+          .getByRole('button', { name: `x${i}`, exact: true })
+          .dblclick();
+        await page
+          .getByRole('button', { name: `x${i}_sq`, exact: true })
+          .dblclick();
+      }
+      await closeCatalog(page);
+      await addCanvasItem(page, 'Algoritmi', 'XGBoost');
+      await page
+        .getByLabel('Modalità n_estimators', { exact: true })
+        .selectOption('list');
+      await page
+        .getByLabel('n_estimators candidato 1', { exact: true })
+        .fill('2');
+      await page
+        .getByRole('button', { name: 'Aggiungi candidato n_estimators' })
+        .click();
+      await page
+        .getByLabel('n_estimators candidato 2', { exact: true })
+        .fill('4');
       await expect(
         page.getByText(
           '2 combinazioni · 2 esperimenti · 4 valutazioni sui fold.',

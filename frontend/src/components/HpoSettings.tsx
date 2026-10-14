@@ -1,5 +1,4 @@
-import { HpoSettings, Laboratory, Parameter } from '../types/empiric';
-import { ParameterEditor } from './EditorControls';
+import { HpoSettings, Laboratory } from '../types/empiric';
 
 export function hpoCounts(settings?: HpoSettings) {
   const parameters = settings?.parameters || [];
@@ -13,7 +12,8 @@ export function hpoCounts(settings?: HpoSettings) {
   const distinct = parameters.every(
     (p) =>
       p.name &&
-      new Set(p.values.map((v) => JSON.stringify(v))).size === p.values.length,
+      p.values.every((v) => v !== undefined) &&
+      new Set(p.values.map(candidateKey)).size === p.values.length,
   );
   const uniqueParameters =
     new Set(parameters.map((p) => p.name)).size === parameters.length;
@@ -26,98 +26,19 @@ export function hpoCounts(settings?: HpoSettings) {
   return { combinations, trials, valid };
 }
 
-export function HpoSettingsPanel({
+export function SearchControls({
   settings,
-  parameters,
   laboratory,
   onChange,
 }: {
   settings: HpoSettings;
-  parameters: Parameter[];
   laboratory: Laboratory;
   onChange: (value: HpoSettings) => void;
 }) {
   const counts = hpoCounts(settings);
-  const editable = parameters.filter((p) => p.editable !== false);
-  const updateParameter = (
-    index: number,
-    value: HpoSettings['parameters'][number],
-  ) =>
-    onChange({
-      ...settings,
-      parameters: settings.parameters.map((p, i) => (i === index ? value : p)),
-    });
   return (
     <fieldset className="hpo-settings">
       <legend>Ricerca iperparametri</legend>
-      <p>
-        I valori della ricerca sostituiscono i parametri fissi corrispondenti.
-      </p>
-      {settings.parameters.map((parameter, index) => (
-        <div key={index} className="hpo-parameter">
-          <label>
-            Parametro HPO {index + 1}
-            <select
-              value={parameter.name}
-              required
-              onChange={(event) =>
-                updateParameter(index, { name: event.target.value, values: [] })
-              }
-            >
-              <option value="">Seleziona parametro</option>
-              {editable.map((p) => (
-                <option
-                  key={p.name}
-                  disabled={settings.parameters.some(
-                    (other, i) => i !== index && other.name === p.name,
-                  )}
-                >
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ParameterEditor
-            parameter={{
-              name: `Candidati HPO ${index + 1}`,
-              type: 'JSON',
-              required: true,
-              default: null,
-              description:
-                'Lista JSON, ad esempio [2, 4] oppure [{"0":1,"1":2}, null]',
-            }}
-            value={parameter.values}
-            onChange={(value) =>
-              updateParameter(index, {
-                ...parameter,
-                values: Array.isArray(value) ? value : [],
-              })
-            }
-          />
-          <button
-            type="button"
-            onClick={() =>
-              onChange({
-                ...settings,
-                parameters: settings.parameters.filter((_, i) => i !== index),
-              })
-            }
-          >
-            Rimuovi parametro {index + 1}
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        onClick={() =>
-          onChange({
-            ...settings,
-            parameters: [...settings.parameters, { name: '', values: [] }],
-          })
-        }
-      >
-        Aggiungi parametro HPO
-      </button>
       <label>
         Tipo di ricerca
         <select
@@ -193,4 +114,15 @@ export function HpoSettingsPanel({
       </p>
     </fieldset>
   );
+}
+
+function candidateKey(value: unknown) {
+  return JSON.stringify(value, (_key, item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+    return Object.fromEntries(
+      Object.keys(item)
+        .sort()
+        .map((key) => [key, item[key]]),
+    );
+  });
 }

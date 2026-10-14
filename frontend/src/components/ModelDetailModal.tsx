@@ -45,9 +45,12 @@ export function ModelDetailModal({
             <h3>
               Lancio{' '}
               {
-                { baseline: 'Baseline', 'multi-run': 'Multi-run', hpo: 'HPO' }[
-                  experiment.launch.type
-                ]
+                {
+                  baseline: 'Baseline',
+                  'multi-run': 'Multi-run',
+                  hpo: 'HPO',
+                  batch: 'Batch',
+                }[experiment.launch.type]
               }
             </h3>
             <p>
@@ -55,6 +58,13 @@ export function ModelDetailModal({
               {experiment.launch.total}
             </p>
             <p>ID lancio: {experiment.launch.id}</p>
+            {experiment.batch && (
+              <p>
+                Batch · {experiment.batch.position} di {experiment.batch.total}{' '}
+                esperimenti · Target:{' '}
+                {experiment.batch.targetTransform || 'Originale'}
+              </p>
+            )}
             {experiment.launch.type === 'hpo' && (
               <p>
                 Metrica: {experiment.launch.primaryMetric} ·{' '}

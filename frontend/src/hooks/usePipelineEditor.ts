@@ -1,9 +1,11 @@
+import { toComposition } from './experimentComposition';
 import { startExperiment } from './experimentLaunch';
 import { schemaAccessors } from './previewSchema';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import {
   Catalog,
+  ExperimentComposition,
   EditorConfiguration,
   Dataset,
   Laboratory,
@@ -27,7 +29,9 @@ export function usePipelineEditor(
   laboratory: Laboratory,
   initialConfiguration?: EditorConfiguration,
 ) {
-  const [config, setConfig] = useState<EditorConfiguration>(emptyConfiguration);
+  const [config, setConfig] = useState<ExperimentComposition>(() =>
+    toComposition(emptyConfiguration()),
+  );
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [error, setError] = useState('');
@@ -40,12 +44,12 @@ export function usePipelineEditor(
   useEffect(() => {
     if (!isOpen) return;
     let disposed = false;
-    setConfig({
-      ...(initialConfiguration || emptyConfiguration()),
-      earlyStopping: false,
-      classificationThreshold: 0.5,
-      ...(laboratory.problem === 'binary' ? { targetTransform: null } : {}),
-    });
+    setConfig(
+      toComposition(
+        initialConfiguration || emptyConfiguration(),
+        laboratory.problem,
+      ),
+    );
     setError('');
     setDataset(null);
     Promise.all([
@@ -71,8 +75,8 @@ export function usePipelineEditor(
     laboratory.problem,
     initialConfiguration,
   ]);
-  const change = (values: Partial<EditorConfiguration>) =>
-    setConfig((current) => updateConfiguration(current, values));
+  const change = (values: Partial<ExperimentComposition>) =>
+    setConfig((current) => ({ ...current, ...values }));
   return {
     config,
     setConfig,
@@ -91,28 +95,5 @@ export function usePipelineEditor(
     setBusy,
     startExperiment: () => startExperiment(laboratory.id, config),
     ...previewState,
-  };
-}
-
-export function updateConfiguration(
-  current: EditorConfiguration,
-  values: Partial<EditorConfiguration>,
-) {
-  if (
-    values.modelAlgorithm === undefined ||
-    values.modelAlgorithm === current.modelAlgorithm
-  )
-    return { ...current, ...values };
-  const editor = current.editor;
-  return {
-    ...current,
-    ...values,
-    baselinePresetId: null,
-    editor: {
-      mode: editor?.mode || 'single',
-      parameter: '',
-      values: [],
-      ...(editor?.hpo ? { hpo: { ...editor.hpo, parameters: [] } } : {}),
-    },
   };
 }

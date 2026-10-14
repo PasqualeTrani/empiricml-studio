@@ -72,6 +72,11 @@ for (const problem of ['regression', 'binary'] as const) {
     await page.route('https://fonts.googleapis.com/**', (route) =>
       route.abort(),
     );
+    const hpoRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().endsWith('/hpo-launches'))
+        hpoRequests.push(request.url());
+    });
     const { project, dataset, lab } = await createAnalysisLab(page, problem);
     try {
       await openLab(page, problem);
@@ -126,13 +131,29 @@ for (const problem of ['regression', 'binary'] as const) {
         path: testInfo.outputPath('hpo-editor.png'),
         fullPage: true,
       });
+      await expect(page.getByLabel('Metrica HPO')).toHaveCount(0);
       await confirmCanvas(page);
       await launch(page);
-      const searches = page.getByRole('region', { name: 'Ricerche HPO' });
-      await expect(searches.getByText(/2 completate/)).toBeVisible({
-        timeout: 60000,
-      });
-      await expect(searches.getByText(/Migliore disponibile/)).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'Ricerche HPO' }),
+      ).toHaveCount(0);
+      await expect
+        .poll(
+          async () => {
+            const summaries = await page.request
+              .get(`/api/v1/laboratories/${lab.id}/hpo-launches`)
+              .then((r) => r.json());
+            return summaries[0]?.counts.completed;
+          },
+          { timeout: 60000 },
+        )
+        .toBe(2);
+      const summaries = await page.request
+        .get(`/api/v1/laboratories/${lab.id}/hpo-launches`)
+        .then((r) => r.json());
+      expect(summaries[0].best).toBeNull();
+      expect(summaries[0].launch.primaryMetric).toBeNull();
+      expect(hpoRequests).toEqual([]);
       const panel = page.getByRole('region', {
         name: 'Importanza delle feature',
       });

@@ -4,7 +4,7 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import { ExperimentWorkspace } from './ExperimentWorkspace';
 import { EditorConfiguration, Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
-import { FlaskConical, ChevronRight, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { compositionCounts } from '../hooks/experimentComposition';
 
 interface Props {
@@ -58,21 +58,6 @@ export function CreateExperimentModal({
       aria-label="Editor esperimento"
     >
       <section className="editor-panel experiment-modal">
-        <header className="experiment-heading">
-          <div className="experiment-brand">
-            <FlaskConical />
-            <strong>
-              EmpiricML <span>Studio</span>
-            </strong>
-          </div>
-          <nav aria-label="Percorso">
-            <span>Laboratorio</span>
-            <ChevronRight size={16} />
-            <span>Esperimenti</span>
-            <ChevronRight size={16} />
-            <strong>Nuovo Esperimento</strong>
-          </nav>
-        </header>
         <div inert={busy} aria-busy={busy} className="experiment-editable">
           <ExperimentWorkspace editor={editor} laboratory={laboratory}>
             <h1>Crea il tuo Esperimento</h1>

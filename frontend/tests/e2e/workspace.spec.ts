@@ -201,12 +201,40 @@ test('empty workspace through upload, generated feature, real training and reloa
         ),
       ).toBe(true);
       const panel = await page.locator('.experiment-modal').boundingBox();
-      expect(panel!.width).toBe(width);
-      expect(panel!.height).toBe(941);
+      const margin = width < 600 ? 8 : 24;
+      expect(panel).toMatchObject({
+        x: margin,
+        y: margin,
+        width: width - margin * 2,
+        height: 941 - margin * 2,
+      });
+      await expect(modal.getByRole('navigation')).toHaveCount(0);
+      await expect(modal.getByText('EmpiricML')).toHaveCount(0);
       await page.screenshot({
         path: testInfo.outputPath(`editor-${theme}-${width}.png`),
         fullPage: true,
       });
+      await closeCatalog(page);
+      await page.getByText('Vista', { exact: true }).click();
+      for (let step = 0; step < 4; step++)
+        await page.getByRole('button', { name: 'Aumenta zoom' }).click();
+      const catalog = page.getByRole('complementary');
+      expect((await catalog.boundingBox())!.width).toBe(56);
+      await expect(
+        catalog.getByRole('button', { name: 'Mostra catalogo' }),
+      ).toBeInViewport();
+      await catalog.getByRole('button', { name: 'Mostra catalogo' }).click();
+      await expect(
+        catalog.getByRole('button', { name: 'Nascondi catalogo' }),
+      ).toBeInViewport();
+      await expect(
+        page.getByRole('button', { name: 'Torna al laboratorio' }),
+      ).toBeInViewport();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
       await closeCatalog(page);
       await page.getByRole('button', { name: 'Torna al laboratorio' }).click();
     }

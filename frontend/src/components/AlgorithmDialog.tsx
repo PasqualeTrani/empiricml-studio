@@ -46,7 +46,7 @@ export function AlgorithmDialog({
     parameters: [],
     searchType: 'grid',
     randomSeed: 0,
-    primaryMetric: laboratory.metrics[0],
+    primaryMetric: null,
   };
   return (
     <CanvasDialog

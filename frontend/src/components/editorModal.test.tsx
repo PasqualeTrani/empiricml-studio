@@ -12,12 +12,24 @@ it('opens a categorized persistent catalog and retains its search when hidden', 
   expect(
     screen.getByRole('heading', { name: 'Catalogo Componenti' }),
   ).toBeTruthy();
+  expect(screen.queryByRole('navigation', { name: 'Percorso' })).toBeNull();
+  expect(screen.queryByText('EmpiricML')).toBeNull();
   fireEvent.click(
     screen.getByRole('button', { name: 'Aggiungi Preprocessing' }),
   );
   choose('Cerca nel catalogo', 'Simple');
   fireEvent.click(screen.getByRole('button', { name: 'Nascondi catalogo' }));
-  expect(screen.queryByRole('complementary')).toBeNull();
+  const catalog = screen.getByRole('complementary');
+  const toggle = within(catalog).getByRole('button', {
+    name: 'Mostra catalogo',
+  });
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(toggle.getAttribute('aria-controls')).toBe('experiment-catalog');
+  expect(within(catalog).queryAllByRole('button')).toHaveLength(1);
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  expect(
+    screen.queryByRole('heading', { name: 'Catalogo Componenti' }),
+  ).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Mostra catalogo' }));
   expect(screen.getByLabelText('Cerca nel catalogo')).toHaveProperty(
     'value',

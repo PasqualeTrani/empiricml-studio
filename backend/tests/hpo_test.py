@@ -108,7 +108,9 @@ def test_failure_restart_and_deletion_update_summary():
     config.update(modelAlgorithm='KNN', hyperparameters={})
     trials = enqueue(
         lab,
-        search(config, parameterGrid={'n_neighbors': [1000, 1, 2, 3]}),
+        search(
+            config, parameterGrid={'n_neighbors': [1000, 1, 2, 3]}, primaryMetric='RMSE'
+        ),
         'hpo-experiments',
     )['experiments']
     assert result(trials[0])['status'] == 'failed'
@@ -155,4 +157,35 @@ def test_metric_selection_excludes_other_searches_nonfinite_values_and_resolves_
         for row in table['rows'][:4]:
             row['cv_mean_score_2'] = None
         update(record, results=table)
+    assert summaries(lab)[0]['best'] is None
+
+
+@pytest.mark.parametrize('options', [{}, {'primaryMetric': None}])
+@pytest.mark.parametrize('search_type', ['grid', 'random'])
+def test_search_without_metric_never_selects_a_winner(options, search_type):
+    _, _, lab, config = setup_lab()
+    trials = enqueue(
+        lab,
+        search(
+            config,
+            parameterGrid={'n_estimators': [2, 4]},
+            searchType=search_type,
+            **options,
+        ),
+        'hpo-experiments',
+    )['experiments']
+    assert all(trial['launch']['primaryMetric'] is None for trial in trials)
+    for trial in trials:
+        assert result(trial)['status'] == 'completed'
+    summary = summaries(lab)[0]
+    assert summary['counts']['completed'] == 2
+    assert not summary['provisional']
+    assert summary['best'] is None
+    # Historical records may omit the field entirely.
+    with session() as db:
+        for trial in trials:
+            record = db.get(Record, trial['id'])
+            launch = deepcopy(record.data['launch'])
+            launch.pop('primaryMetric')
+            update(record, launch=launch)
     assert summaries(lab)[0]['best'] is None

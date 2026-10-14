@@ -45,10 +45,12 @@ Removing the volume permanently deletes those data.
 3. Choose “Nuovo Esperimento” to open “Crea il tuo Esperimento” above the laboratory.
    The laboratory stays mounted, blurred and inactive; closing restores its search,
    selections, scroll position and focus. Clicking the backdrop does not close it.
-   The editor fills the screen with four numbered sections: Preprocessing, Features, Algorithms and Target Transformations.
+   The rounded editor leaves a 24 px margin (8 px below 600 px) around four numbered sections: Preprocessing, Features, Algorithms and Target Transformations.
 4. The left catalog starts with four categories and spans the metadata and canvas workspace.
-   Open a slot's searchable catalog with `+`; the toolbar toggles its visibility
-   without clearing the category or search. Double-click a card, press Enter, or
+   Open a slot's searchable catalog with `+`; the arrow inside its fixed header
+   collapses it to a 56 px rail without clearing the category or search. The arrow
+   stays accessible while catalog contents scroll; the closed rail retains only
+   the reopen button. On mobile, the open catalog overlays the canvas. Double-click a card, press Enter, or
    drag its whole surface onto the matching slot. A single click adds nothing.
    For keyboard dragging, use Space, arrows and Space to drop; Escape cancels.
    Transformer and algorithm settings open above the canvas; Confirm applies the changes, while Cancel or
@@ -87,7 +89,7 @@ Removing the volume permanently deletes those data.
 
 There are no starter projects, experiments or synthetic scores. The old browser
 workspace is removed; the browser theme preference survives. Each run is an individual
-experiment. The full-screen editor composes ordered preprocessing, shared model
+experiment. The overlay editor composes ordered preprocessing, shared model
 features, independent algorithm configurations and target alternatives. Multiple
 configurations of the same algorithm have independent IDs and can be edited or
 removed separately. The native baseline battery can be added once alongside
@@ -139,10 +141,15 @@ counts and blocks oversized launches without reducing trials. Random defaults to
 seed 0 and min(64, combinations) trials. The backend samples each algorithm once
 and reuses its ordered trials for every target. Expansion preserves algorithm,
 target and trial order. Every algorithm-search/target pair receives its own HPO
-group, progress and best result.
+group and progress metadata.
 
 Each search summary is derived from surviving launch records and native results.
-The chosen laboratory metric determines the best finite completed result using
+New editor launches, including derived configurations, send `primaryMetric: null`
+and have no automatic winner. All laboratory metrics are still calculated. The
+laboratory has no HPO summary panel or metric selector. API requests with a missing
+or null metric return `best: null`, including after completion. Historical records
+and API requests with an explicit valid laboratory metric remain supported:
+that metric determines the best finite completed result using
 `select_hpo_best`; ties select the earliest trial. A winner remains provisional
 while trials are active and does not imply statistical significance. Failed or
 interrupted trials do not stop the queue. Deleting trials updates the summary.
@@ -520,7 +527,7 @@ remain available for generating retained features. The first laboratory metric
 is used, with 5 permutations by default (1–100 allowed).
 
 “Usa queste feature” opens a temporary single-experiment configuration on the
-full-screen editor above the mounted laboratory. Launching is an explicit action. An empty selection cannot start a model. Baseline-derived
+overlay editor above the mounted laboratory. Launching is an explicit action. An empty selection cannot start a model. Baseline-derived
 configurations preserve native imputer/scaler recipes through a validated
 `baselinePresetId`; fixed recipe parameters remain in force. Add a separate manual
 algorithm card for custom parameters or search. The source experiment is unchanged.

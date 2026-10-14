@@ -35,8 +35,8 @@ def submit_hpo(db, laboratory_id, body):
     if body.configuration.baselinePresetId:
         raise ValueError('Baseline recipes require single mode')
     lab = require(db, laboratory_id, 'laboratory').data
-    metric = body.primaryMetric or lab['metrics'][0]
-    if metric not in lab['metrics']:
+    metric = body.primaryMetric
+    if metric is not None and metric not in lab['metrics']:
         raise ValueError('Select a laboratory metric')
     combinations, count = search_combinations(body)
     trials = generate_params_list(
@@ -66,7 +66,9 @@ def submit_hpo(db, laboratory_id, body):
 
 
 def best_trial(lab, trials):
-    metric = trials[0]['launch']['primaryMetric']
+    metric = trials[0]['launch'].get('primaryMetric')
+    if metric is None:
+        return None
     index = lab['metrics'].index(metric)
     columns = metric_columns(lab)
     score = columns.name('cv_mean_score', index + 1)

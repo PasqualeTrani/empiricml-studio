@@ -46,7 +46,20 @@ test('preserves the laboratory and traps only the top dialog, including keyboard
     const card = page.getByRole('button', { name: 'XGBoost', exact: true });
     await page.getByLabel('Cerca nel catalogo').fill('XGBoost');
     await closeCatalog(page);
-    await page.getByRole('button', { name: 'Mostra catalogo' }).click();
+    const catalog = page.getByRole('complementary');
+    const toggle = catalog.getByRole('button', { name: 'Mostra catalogo' });
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect((await catalog.boundingBox())!.width).toBe(56);
+    await expect(card).toBeHidden();
+    await toggle.press('Tab');
+    await expect(page.getByLabel('Nome esperimento')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(toggle).toBeFocused();
+    await toggle.press('Enter');
+    await expect(
+      catalog.getByRole('button', { name: 'Nascondi catalogo' }),
+    ).toBeFocused();
     await expect(page.getByLabel('Cerca nel catalogo')).toHaveValue('XGBoost');
     await card.click();
     await expect(page.getByRole('dialog', { name: 'XGBoost' })).toHaveCount(0);
@@ -120,6 +133,17 @@ test('touch toggles feature cards and drags from the whole catalog card', async 
     await page
       .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
       .tap();
+    await page
+      .getByRole('complementary')
+      .getByRole('button', { name: 'Nascondi catalogo' })
+      .tap();
+    await page
+      .getByRole('complementary')
+      .getByRole('button', { name: 'Mostra catalogo' })
+      .tap();
+    await expect(
+      page.getByRole('heading', { name: 'Catalogo Componenti' }),
+    ).toBeVisible();
     await page
       .getByRole('button', { name: 'Aggiungi Preprocessing', exact: true })
       .tap();

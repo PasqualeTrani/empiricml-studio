@@ -1,4 +1,11 @@
-import { Database, Layers, Network, Target, ChevronRight } from 'lucide-react';
+import {
+  Database,
+  Layers,
+  Network,
+  Target,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { useDraggable } from '@dnd-kit/react';
 import { useCardActivation } from '../hooks/useCardActivation';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
@@ -48,6 +55,7 @@ export function CanvasCatalog({
   items,
   onAdd,
   hidden,
+  onToggle,
   query,
   onQueryChange,
   onCategory,
@@ -59,6 +67,7 @@ export function CanvasCatalog({
   items: CatalogItem[];
   onAdd: (name: string) => void;
   hidden: boolean;
+  onToggle: () => void;
   query: string;
   onQueryChange: (query: string) => void;
 }) {
@@ -67,64 +76,77 @@ export function CanvasCatalog({
   );
   return (
     <aside
-      id="experiment-catalog"
-      hidden={hidden}
-      className="canvas-catalog"
+      className={`canvas-catalog${hidden ? ' collapsed' : ''}`}
       aria-label={kind ? `Catalogo ${catalogTitles[kind]}` : 'Catalogo'}
     >
-      <h2>Catalogo Componenti</h2>
-      {!kind ? (
-        <div className="catalog-categories">
-          {(Object.keys(catalogTitles) as CatalogKind[]).map((category) => (
-            <button
-              type="button"
-              key={category}
-              disabled={targetDisabled && category === 'target'}
-              onClick={() => onCategory(category)}
-            >
-              <CategoryIcon kind={category} />
-              <span>
-                <strong>
-                  {category === 'transformer'
-                    ? 'Trasformazioni'
-                    : catalogTitles[category]}
-                </strong>
-                <small>{categoryDescriptions[category]}</small>
-              </span>
-              <ChevronRight size={18} />
-            </button>
-          ))}
-        </div>
-      ) : (
-        <>
-          <button type="button" onClick={() => onCategory(null)}>
-            ← Tutte le categorie
-          </button>
-          <h3>{catalogTitles[kind]}</h3>
-          <p>
-            Doppio clic o Invio per aggiungere. Spazio e frecce per trascinare.
-          </p>
-          <label>
-            Cerca nel catalogo
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-            />
-          </label>
-          <div className="catalog-items">
-            {matches.map((item) => (
-              <CatalogCard
-                key={item.name}
-                kind={kind}
-                item={item}
-                onAdd={onAdd}
-              />
+      <header>
+        <h2 hidden={hidden}>Catalogo Componenti</h2>
+        <button
+          type="button"
+          aria-label={hidden ? 'Mostra catalogo' : 'Nascondi catalogo'}
+          title={hidden ? 'Mostra catalogo' : 'Nascondi catalogo'}
+          aria-expanded={!hidden}
+          aria-controls="experiment-catalog"
+          onClick={onToggle}
+        >
+          {hidden ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+        </button>
+      </header>
+      <div id="experiment-catalog" className="catalog-content" hidden={hidden}>
+        {!kind ? (
+          <div className="catalog-categories">
+            {(Object.keys(catalogTitles) as CatalogKind[]).map((category) => (
+              <button
+                type="button"
+                key={category}
+                disabled={targetDisabled && category === 'target'}
+                onClick={() => onCategory(category)}
+              >
+                <CategoryIcon kind={category} />
+                <span>
+                  <strong>
+                    {category === 'transformer'
+                      ? 'Trasformazioni'
+                      : catalogTitles[category]}
+                  </strong>
+                  <small>{categoryDescriptions[category]}</small>
+                </span>
+                <ChevronRight size={18} />
+              </button>
             ))}
           </div>
-          {!matches.length && <p>Nessun elemento disponibile.</p>}
-        </>
-      )}
+        ) : (
+          <>
+            <button type="button" onClick={() => onCategory(null)}>
+              ← Tutte le categorie
+            </button>
+            <h3>{catalogTitles[kind]}</h3>
+            <p>
+              Doppio clic o Invio per aggiungere. Spazio e frecce per
+              trascinare.
+            </p>
+            <label>
+              Cerca nel catalogo
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+              />
+            </label>
+            <div className="catalog-items">
+              {matches.map((item) => (
+                <CatalogCard
+                  key={item.name}
+                  kind={kind}
+                  item={item}
+                  onAdd={onAdd}
+                />
+              ))}
+            </div>
+            {!matches.length && <p>Nessun elemento disponibile.</p>}
+          </>
+        )}
+      </div>
     </aside>
   );
 }

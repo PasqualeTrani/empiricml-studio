@@ -152,7 +152,7 @@ export interface Experiment {
   launch?: {
     id: string;
     type: 'baseline' | 'multi-run' | 'hpo' | 'batch';
-    primaryMetric?: string;
+    primaryMetric?: string | null;
     combination?: Record<string, unknown>;
     name: string;
     position: number;
@@ -212,7 +212,7 @@ export interface HpoSettings {
   searchType: 'grid' | 'random';
   numSamples?: number;
   randomSeed: number;
-  primaryMetric: string;
+  primaryMetric: string | null;
 }
 export interface HpoSummary {
   launch: NonNullable<Experiment['launch']>;

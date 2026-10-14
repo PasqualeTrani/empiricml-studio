@@ -1,5 +1,5 @@
 .editor-overlay.experiment-overlay {
-  padding: 0;
+  padding: 24px;
 }
 
 .editor-panel.experiment-modal {
@@ -8,19 +8,10 @@
   overflow: hidden;
   padding: 0;
   width: 100%;
-  height: 100dvh;
-  max-height: 100dvh;
-  border-radius: 0;
+  height: 100%;
+  max-height: 100%;
+  border-radius: 16px;
   background: var(--bg-canvas);
-}
-
-.experiment-heading {
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  gap: 6rem;
-  min-height: 60px;
-  padding: 0.75rem 2rem;
 }
 
 .experiment-modal .experiment-editable {
@@ -31,13 +22,6 @@
   padding: 0;
   margin: 0;
   min-width: 0;
-}
-
-.catalog-toolbar {
-  position: absolute;
-  top: 70px;
-  right: 1.5rem;
-  z-index: 20;
 }
 
 .experiment-main {
@@ -151,9 +135,10 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   width: 315px;
-  padding: 1.5rem;
 }
 
 .canvas-catalog header,
@@ -162,6 +147,23 @@
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
+}
+
+.canvas-catalog header {
+  flex-shrink: 0;
+  padding: 12px 6px;
+}
+
+.canvas-catalog.collapsed {
+  position: static;
+  width: 56px;
+  box-shadow: none;
+}
+
+.catalog-content {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 0 1rem 1rem;
 }
 
 .catalog-items {
@@ -262,25 +264,6 @@
   outline-offset: -2px;
 }
 
-/* Full-screen composition keeps the laboratory mounted behind the dialog. */
-
-.experiment-brand,
-.experiment-heading nav {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.experiment-brand {
-  font-size: 1.2rem;
-}
-
-.experiment-brand svg,
-.experiment-brand span,
-.experiment-heading nav strong {
-  color: var(--accent-primary);
-}
-
 .experiment-modal .experiment-editable,
 .experiment-workspace {
   flex: 1;
@@ -307,7 +290,7 @@
 
 .canvas-catalog h2 {
   font-weight: 700;
-  margin-bottom: 1.25rem;
+  margin: 0 0 0 0.5rem;
 }
 
 .catalog-categories {
@@ -508,6 +491,15 @@
   align-items: center;
 }
 
+.canvas-catalog header button {
+  flex-shrink: 0;
+  width: 42px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
 .algorithm-parameter {
   min-width: 0;
 }
@@ -539,15 +531,6 @@
 @media (width < 900px) {
   .experiment-modal .canvas-view {
     margin: 0.5rem 0;
-  }
-
-  .experiment-heading {
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-
-  .experiment-heading nav {
-    font-size: 0.8rem;
   }
 
   .canvas-catalog {
@@ -607,7 +590,7 @@
     font-size: 0.8rem;
   }
 
-  .experiment-heading nav {
-    display: none;
+  .editor-overlay.experiment-overlay {
+    padding: 8px;
   }
 }

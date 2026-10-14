@@ -10,6 +10,7 @@ it.each(['Adatta alla vista', 'Ripristina vista'])(
         <div>Pipeline content</div>
       </CanvasViewport>,
     );
+    fireEvent.click(screen.getByText('Vista'));
     const viewport = screen.getByLabelText('Canvas esperimento');
     viewport.scrollTop = 500;
     viewport.scrollLeft = 100;

@@ -260,8 +260,11 @@ for (const viewport of [
         .getByRole('button', { name: column.name, exact: true })
         .dblclick();
     await closeCatalog(page);
-    await addCanvasItem(page, 'Algoritmo', 'CatBoost');
+    await addCanvasItem(page, 'Algoritmi', 'CatBoost');
     await page.getByText('Parametri avanzati', { exact: true }).click();
+    await page
+      .getByLabel('Modalità monotone_constraints', { exact: true })
+      .selectOption('fixed');
     const parameter = page.getByLabel('monotone_constraints', { exact: true });
     await parameter.fill('[1,');
     await page.getByText('Parametri avanzati', { exact: true }).click();
@@ -273,6 +276,7 @@ for (const viewport of [
     await expectFieldFocus(page, parameter);
     await capture(page, info, 'algorithm-dialog');
     await confirmCanvas(page);
+    await page.getByText('Vista', { exact: true }).click();
     await page.getByRole('button', { name: 'Adatta alla vista' }).click();
     await page
       .getByRole('button', { name: /Lancia Esperimento/ })

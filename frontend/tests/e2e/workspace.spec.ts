@@ -164,8 +164,8 @@ test('empty workspace through upload, generated feature, real training and reloa
     await page.evaluate((value) => {
       document.documentElement.classList.toggle('dark', value === 'dark');
     }, theme);
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 1000 });
+    for (const width of [1672, 1280, 390]) {
+      await page.setViewportSize({ width, height: 941 });
       await page.evaluate(() => window.scrollTo(0, 0));
       expect(
         await page.evaluate(
@@ -201,8 +201,8 @@ test('empty workspace through upload, generated feature, real training and reloa
         ),
       ).toBe(true);
       const panel = await page.locator('.experiment-modal').boundingBox();
-      expect(panel!.width).toBeLessThanOrEqual(1184);
-      expect(panel!.height).toBeLessThanOrEqual(920);
+      expect(panel!.width).toBe(width);
+      expect(panel!.height).toBe(941);
       await page.screenshot({
         path: testInfo.outputPath(`editor-${theme}-${width}.png`),
         fullPage: true,

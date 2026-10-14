@@ -55,9 +55,9 @@ for (const width of [390, 1280]) {
         .getByRole('textbox', { name: 'Nome esperimento', exact: true })
         .fill('Baseline comparison');
       await page
-        .getByRole('tab', { name: 'Esperimento Baseline', exact: true })
+        .getByRole('button', { name: 'Aggiungi baseline', exact: true })
         .click();
-      await expect(page.getByRole('listitem')).toHaveCount(10);
+      await expect(page.locator('.baseline-recipes article')).toHaveCount(10);
       await expect(
         page.getByRole('button', { name: /Lancia Esperimento/ }),
       ).toBeInViewport();
@@ -82,7 +82,7 @@ for (const width of [390, 1280]) {
         .click();
       await page
         .getByRole('row', {
-          name: 'Dettagli esperimento Baseline comparison · linear_regression_base',
+          name: 'Dettagli esperimento Baseline comparison · 1 · Original · linear_regression_base · 1',
           exact: true,
         })
         .press('Enter');
@@ -90,25 +90,26 @@ for (const width of [390, 1280]) {
         page.getByRole('heading', { name: 'Lancio Baseline' }),
       ).toBeVisible();
       await expect(
-        page.getByText('Baseline comparison · 1 di 10'),
+        page.getByText('Baseline comparison · 1 · Original · 1 di 10'),
       ).toBeVisible();
       await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
       await openEditor(page);
       await page
         .getByRole('textbox', { name: 'Nome esperimento', exact: true })
         .fill('Tree comparison');
+      await addCanvasItem(page, 'Algoritmi', 'XGBoost');
       await page
-        .getByRole('tab', { name: 'Esperimento Multiplo', exact: true })
+        .getByLabel('Modalità n_estimators', { exact: true })
+        .selectOption('list');
+      await page
+        .getByLabel('n_estimators candidato 1', { exact: true })
+        .fill('2');
+      await page
+        .getByRole('button', { name: 'Aggiungi candidato n_estimators' })
         .click();
-      await addCanvasItem(page, 'Algoritmo', 'XGBoost');
       await page
-        .getByLabel('Parametro da variare')
-        .selectOption('n_estimators');
-      await page.getByLabel('Valore 1', { exact: true }).fill('2');
-      await page.getByLabel('Valore 2', { exact: true }).fill('4');
-      await expect(
-        page.getByLabel('n_estimators', { exact: true }),
-      ).toBeDisabled();
+        .getByLabel('n_estimators candidato 2', { exact: true })
+        .fill('4');
       await confirmCanvas(page);
       await expect(
         page.getByRole('button', { name: /Lancia Esperimento/ }),
@@ -121,20 +122,20 @@ for (const width of [390, 1280]) {
       await completed(page, lab.id, 12);
       await expect(
         page.getByRole('row', {
-          name: 'Dettagli esperimento Tree comparison · n_estimators=4',
+          name: 'Dettagli esperimento Tree comparison · 1 · Original · XGBoost · 2',
           exact: true,
         }),
       ).toBeVisible({ timeout: 10000 });
       await page
         .getByRole('row', {
-          name: 'Dettagli esperimento Tree comparison · n_estimators=4',
+          name: 'Dettagli esperimento Tree comparison · 1 · Original · XGBoost · 2',
           exact: true,
         })
         .press('Enter');
-      await expect(page.getByText('Tree comparison · 2 di 2')).toBeVisible();
       await expect(
-        page.getByText('n_estimators=4', { exact: true }),
+        page.getByText('Tree comparison · 1 · Original · 2 di 2'),
       ).toBeVisible();
+      await expect(page.getByText(/"n_estimators":4/)).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -170,6 +171,7 @@ for (const zoom of [50, 100, 200]) {
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();
       await page.getByText('Anteprima pronta', { exact: true }).waitFor();
+      await page.getByText('Vista', { exact: true }).click();
       const adjust = zoom < 100 ? 'Riduci zoom' : 'Aumenta zoom';
       for (let i = 0; i < Math.abs(zoom - 100) / 25; i++)
         await page.getByRole('button', { name: adjust }).click();
@@ -179,6 +181,14 @@ for (const zoom of [50, 100, 200]) {
       await page.mouse.down();
       await page.mouse.move(box.x + 25, box.y + 20, { steps: 5 });
       await page.mouse.up();
+      if (zoom > 100)
+        await expect
+          .poll(() =>
+            viewport.evaluate(
+              (element) => element.scrollWidth / element.clientWidth,
+            ),
+          )
+          .toBeGreaterThan(1);
       await page
         .getByRole('button', { name: 'Aggiungi Preprocessing', exact: true })
         .click();
@@ -245,7 +255,7 @@ for (const zoom of [50, 100, 200]) {
           .getByRole('button', { name: '1. PowerFeatures', exact: true })
           .locator('..');
         for (let press = 0; press < 30; press++) {
-          await page.keyboard.press('ArrowUp');
+          await page.keyboard.press('ArrowLeft');
           if (
             (await destination.getAttribute('class'))?.includes('drop-target')
           )

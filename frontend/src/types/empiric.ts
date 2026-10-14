@@ -34,6 +34,7 @@ export interface Transformer {
   parameters: Parameter[];
 }
 export interface BaselinePreset {
+  parameters?: Record<string, unknown>;
   id: string;
   modelAlgorithm: string;
   version: string;
@@ -116,10 +117,41 @@ export interface Result {
   versions: Record<string, string>;
   classes: unknown[] | null;
 }
+export interface ManualAlgorithm {
+  id: string;
+  kind: 'manual';
+  modelAlgorithm: string;
+  hyperparameters: Record<string, unknown>;
+  baselinePresetId?: string | null;
+  search?: HpoSettings;
+}
+export type AlgorithmConfiguration =
+  | ManualAlgorithm
+  | { id: string; kind: 'baseline' };
+export interface ExperimentComposition
+  extends Pick<
+    Configuration,
+    | 'name'
+    | 'description'
+    | 'steps'
+    | 'features'
+    | 'earlyStopping'
+    | 'validationFraction'
+  > {
+  algorithms: AlgorithmConfiguration[];
+  targetTransforms: (string | null)[];
+}
 export interface Experiment {
+  batch?: {
+    id: string;
+    sourceConfigurationId: string;
+    targetTransform: string | null;
+    position: number;
+    total: number;
+  };
   launch?: {
     id: string;
-    type: 'baseline' | 'multi-run' | 'hpo';
+    type: 'baseline' | 'multi-run' | 'hpo' | 'batch';
     primaryMetric?: string;
     combination?: Record<string, unknown>;
     name: string;

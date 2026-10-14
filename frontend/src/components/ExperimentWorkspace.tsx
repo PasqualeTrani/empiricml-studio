@@ -1,3 +1,4 @@
+import { ChevronsLeft, PanelLeftOpen } from 'lucide-react';
 import { ReactNode } from 'react';
 import {
   DragDropProvider,
@@ -37,15 +38,29 @@ export function ExperimentWorkspace({
       <div className="catalog-toolbar">
         <button
           type="button"
+          aria-label={
+            canvas.catalogVisible ? 'Nascondi catalogo' : 'Mostra catalogo'
+          }
+          title={
+            canvas.catalogVisible ? 'Nascondi catalogo' : 'Mostra catalogo'
+          }
           aria-expanded={canvas.catalogVisible}
           aria-controls="experiment-catalog"
           onClick={() => canvas.setCatalogVisible(!canvas.catalogVisible)}
         >
-          {canvas.catalogVisible ? 'Nascondi catalogo' : 'Mostra catalogo'}
+          {canvas.catalogVisible ? (
+            <ChevronsLeft size={20} />
+          ) : (
+            <PanelLeftOpen size={20} />
+          )}
         </button>
       </div>
       <div className="experiment-workspace">
         <CanvasCatalog
+          targetDisabled={laboratory.problem === 'binary'}
+          onCategory={(kind) =>
+            kind ? canvas.openCatalog(kind) : canvas.setCatalog(null)
+          }
           kind={canvas.catalog}
           hidden={!canvas.catalogVisible}
           query={canvas.catalogQuery}

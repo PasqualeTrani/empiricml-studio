@@ -15,9 +15,16 @@ export function useExperimentCanvas(editor: PipelineEditor) {
   const [editing, setEditing] = useState<CanvasEditing | null>(null);
   const add = (kind: CatalogKind, name: string) => {
     const { config, change } = editor;
-    if (kind === 'model' && config.editor?.mode !== 'baseline')
-      setEditing({ kind, name });
-    if (kind === 'target') change({ targetTransform: name });
+    if (kind === 'model') setEditing({ kind, name });
+    if (kind === 'target')
+      change({
+        targetTransforms: [
+          ...new Set([
+            ...config.targetTransforms,
+            name === 'Nessuna trasformazione' ? null : name,
+          ]),
+        ],
+      });
     if (kind === 'feature')
       change({ features: [...new Set([...config.features, name])] });
     if (kind === 'transformer') {
@@ -30,12 +37,9 @@ export function useExperimentCanvas(editor: PipelineEditor) {
   const move = (from: number, to: number) => reorderSteps(editor, from, to);
   const drop = (event: DragEndEvent) =>
     handleDrop(event, { editor, move, add });
-  const activeCatalog =
-    editor.config.editor?.mode === 'baseline' && catalog === 'model'
-      ? null
-      : catalog;
   return {
-    catalog: activeCatalog,
+    catalog,
+    setCatalog,
     openCatalog,
     catalogVisible,
     setCatalogVisible,

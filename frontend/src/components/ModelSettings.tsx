@@ -1,73 +1,80 @@
 import { useState } from 'react';
-import { Catalog, EditorConfiguration } from '../types/empiric';
-import { ParameterEditor } from './EditorControls';
-export function ModelParameters({
-  catalog,
-  config,
-  change,
-  varyingParameter,
+import { HpoSettings, ManualAlgorithm, Parameter } from '../types/empiric';
+import { AlgorithmParameter } from './AlgorithmParameter';
+
+export function AlgorithmFields({
+  algorithm,
+  search,
+  parameters,
+  onChange,
 }: {
-  catalog: Catalog | null;
-  varyingParameter?: string;
-  config: EditorConfiguration;
-  change: (values: Partial<EditorConfiguration>) => void;
+  algorithm: ManualAlgorithm;
+  search: HpoSettings;
+  parameters: Parameter[];
+  onChange: (value: ManualAlgorithm) => void;
 }) {
-  const [search, setSearch] = useState('');
-  const removedTrainingControls = [
-    'early_stopping',
-    'early_stopping_rounds',
-    'validation_fraction',
-    'od_pval',
-    'od_wait',
-    'od_type',
-    'use_best_model',
-  ];
-  const parameters = (
-    catalog?.models[config.modelAlgorithm || ''] || []
-  ).filter((p) => !removedTrainingControls.includes(p.name));
-  const render = (p: (typeof parameters)[number]) =>
-    p.editable === false ? (
-      <label key={p.name}>
-        {p.name}
-        <input
-          aria-label={p.name}
-          disabled
-          value={JSON.stringify(p.default) ?? 'Automatico'}
-          title={p.reason || 'Controlled by the application'}
-        />
-      </label>
-    ) : (
-      <fieldset key={p.name} disabled={p.name === varyingParameter}>
-        <ParameterEditor
-          parameter={p}
-          value={config.hyperparameters[p.name]}
-          onChange={(value) => {
-            const hyperparameters = { ...config.hyperparameters };
-            if (value === undefined) delete hyperparameters[p.name];
-            else hyperparameters[p.name] = value;
-            change({ hyperparameters });
-          }}
-        />
-      </fieldset>
-    );
+  const [query, setQuery] = useState('');
+  const renderParameter = (p: Parameter) => (
+    <AlgorithmParameter
+      key={p.name}
+      parameter={p}
+      fixed={algorithm.hyperparameters}
+      candidates={search.parameters.find((v) => v.name === p.name)?.values}
+      onChange={(mode, value) =>
+        onChange(
+          updateAlgorithmParameter(algorithm, search, {
+            name: p.name,
+            mode,
+            value,
+          }),
+        )
+      }
+    />
+  );
   return (
-    <fieldset>
-      <legend>Parametri del modello</legend>
+    <>
       <div className="parameter-grid">
-        {parameters.filter((p) => !p.advanced).map(render)}
+        {parameters.filter((p) => !p.advanced).map(renderParameter)}
       </div>
       <details>
         <summary>Parametri avanzati</summary>
         <label>
           Cerca parametri
-          <input value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <div className="parameter-grid">
           {parameters
-            .filter((p) => p.advanced && p.name.includes(search))
-            .map(render)}
+            .filter((p) => p.advanced && p.name.includes(query))
+            .map(renderParameter)}
         </div>
       </details>
-    </fieldset>
+    </>
   );
+}
+
+function updateAlgorithmParameter(
+  algorithm: ManualAlgorithm,
+  search: HpoSettings,
+  change: { name: string; mode: string; value: unknown },
+): ManualAlgorithm {
+  const hyperparameters = { ...algorithm.hyperparameters };
+  delete hyperparameters[change.name];
+  if (change.mode === 'fixed') hyperparameters[change.name] = change.value;
+  const candidates = new Map(search.parameters.map((p) => [p.name, p.values]));
+  if (change.mode === 'list')
+    candidates.set(change.name, change.value as unknown[]);
+  else candidates.delete(change.name);
+  return {
+    ...algorithm,
+    hyperparameters,
+    search: candidates.size
+      ? {
+          ...search,
+          parameters: [...candidates].map(([name, values]) => ({
+            name,
+            values,
+          })),
+        }
+      : undefined,
+  };
 }

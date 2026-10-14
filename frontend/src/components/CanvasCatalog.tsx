@@ -1,3 +1,4 @@
+import { Database, Layers, Network, Target, ChevronRight } from 'lucide-react';
 import { useDraggable } from '@dnd-kit/react';
 import { useCardActivation } from '../hooks/useCardActivation';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
@@ -6,8 +7,8 @@ export type CatalogKind = 'transformer' | 'feature' | 'model' | 'target';
 export const catalogTitles: Record<CatalogKind, string> = {
   transformer: 'Preprocessing',
   feature: 'Features',
-  model: 'Algoritmo',
-  target: 'Trasformazione Target',
+  model: 'Algoritmi',
+  target: 'Trasformazioni Target',
 };
 export interface CatalogItem {
   name: string;
@@ -24,10 +25,13 @@ export function catalogItems(
   if (kind === 'model')
     return Object.keys(catalog?.models || {}).map((name) => ({ name }));
   if (kind === 'target')
-    return (catalog?.targetTransforms || []).map((t) => ({
-      name: t.name,
-      detail: t.domain,
-    }));
+    return [
+      { name: 'Nessuna trasformazione', detail: 'Target originale' },
+      ...(catalog?.targetTransforms || []).map((t) => ({
+        name: t.name,
+        detail: t.domain,
+      })),
+    ];
   const columns = config.steps.length
     ? preview?.steps[config.steps.length - 1]?.columns
     : dataset?.columns;
@@ -46,7 +50,11 @@ export function CanvasCatalog({
   hidden,
   query,
   onQueryChange,
+  onCategory,
+  targetDisabled = false,
 }: {
+  targetDisabled?: boolean;
+  onCategory: (kind: CatalogKind | null) => void;
   kind: CatalogKind | null;
   items: CatalogItem[];
   onAdd: (name: string) => void;
@@ -64,11 +72,35 @@ export function CanvasCatalog({
       className="canvas-catalog"
       aria-label={kind ? `Catalogo ${catalogTitles[kind]}` : 'Catalogo'}
     >
-      <h2>{kind ? catalogTitles[kind] : 'Catalogo'}</h2>
+      <h2>Catalogo Componenti</h2>
       {!kind ? (
-        <p>Usa i pulsanti + per esplorare il catalogo.</p>
+        <div className="catalog-categories">
+          {(Object.keys(catalogTitles) as CatalogKind[]).map((category) => (
+            <button
+              type="button"
+              key={category}
+              disabled={targetDisabled && category === 'target'}
+              onClick={() => onCategory(category)}
+            >
+              <CategoryIcon kind={category} />
+              <span>
+                <strong>
+                  {category === 'transformer'
+                    ? 'Trasformazioni'
+                    : catalogTitles[category]}
+                </strong>
+                <small>{categoryDescriptions[category]}</small>
+              </span>
+              <ChevronRight size={18} />
+            </button>
+          ))}
+        </div>
       ) : (
         <>
+          <button type="button" onClick={() => onCategory(null)}>
+            ← Tutte le categorie
+          </button>
+          <h3>{catalogTitles[kind]}</h3>
           <p>
             Doppio clic o Invio per aggiungere. Spazio e frecce per trascinare.
           </p>
@@ -125,4 +157,20 @@ function CatalogCard({
       {item.detail && <small>{item.detail}</small>}
     </article>
   );
+}
+
+export const categoryDescriptions: Record<CatalogKind, string> = {
+  transformer: 'Pulisci e prepara i dati',
+  feature: 'Selezione e configurazione delle feature',
+  model: 'Modelli di machine learning',
+  target: 'Alternative applicate al target originale',
+};
+export function CategoryIcon({ kind }: { kind: CatalogKind }) {
+  const Icon = {
+    transformer: Database,
+    feature: Layers,
+    model: Network,
+    target: Target,
+  }[kind];
+  return <Icon aria-hidden="true" size={28} />;
 }

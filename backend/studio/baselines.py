@@ -42,6 +42,7 @@ def baseline_catalog(problem):
             'id': name,
             'modelAlgorithm': models[type(final_estimator(model))],
             'preprocessing': preprocessing(model),
+            'parameters': json_safe(final_estimator(model).get_params()),
             'version': version('empiricml'),
         }
         for name, model in native_baselines(problem).items()

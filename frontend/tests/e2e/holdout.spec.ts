@@ -70,7 +70,7 @@ for (const width of [1280, 390]) {
       await page
         .getByRole('textbox', { name: 'Nome esperimento', exact: true })
         .fill('Transformed source');
-      await addCanvasItem(page, 'Trasformazione Target', 'Log1pTarget');
+      await addCanvasItem(page, 'Trasformazioni Target', 'Log1pTarget');
       await closeCatalog(page);
       await addModel(page, 'DecisionTree');
       await addFeature(page, 'x');

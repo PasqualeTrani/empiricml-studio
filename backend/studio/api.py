@@ -6,6 +6,7 @@ from sqlalchemy import select
 from studio.analyses import analysis_history as child_history
 from studio.analyses import submit_analysis
 from studio.baselines import baseline_catalog
+from studio.batches import submit_batch
 from studio.catalog import (
     model_catalog,
     model_metadata,
@@ -33,6 +34,7 @@ from studio.schemas import (
     BaseExperimentsInput,
     ComparisonInput,
     DraftInput,
+    ExperimentBatchInput,
     FeatureImportanceInput,
     HpoInput,
     LaboratoryInput,
@@ -298,3 +300,9 @@ def start_test(identifier: str, body: TestEvaluationInput):
 def test_history(identifier: str):
     with session() as db:
         return child_history(db, identifier, 'test-evaluation')
+
+
+@app.post(PREFIX + '/laboratories/{identifier}/experiment-batches', status_code=202)
+def start_batch(identifier: str, body: ExperimentBatchInput):
+    with session() as db:
+        return submit_batch(db, identifier, body)

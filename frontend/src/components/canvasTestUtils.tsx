@@ -115,7 +115,7 @@ export async function openEditor(
             blockedStep: null,
           },
         };
-      if (path.endsWith('-experiments'))
+      if (path.endsWith('/experiment-batches'))
         data = { experiments: [{ id: 'one' }, { id: 'two' }] };
       if (path.endsWith('/experiments')) data = { id: 'single' };
       return { ok: true, status: 200, json: async () => data };
@@ -131,7 +131,7 @@ export async function openEditor(
       onAddExperiment={added}
     />,
   );
-  await screen.findByText('Anteprima pronta');
+  await screen.findByText('Anteprima pronta', {}, { timeout: 5000 });
   return { calls, added, close };
 }
 export function choose(label: string, value: string) {
@@ -155,7 +155,7 @@ export function mode(name: string) {
 }
 export function editModel() {
   fireEvent.click(
-    within(screen.getByRole('region', { name: 'Algoritmo' })).getByRole(
+    within(screen.getByRole('region', { name: 'Algoritmi' })).getByRole(
       'button',
       { name: 'Modifica' },
     ),

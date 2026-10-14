@@ -33,13 +33,15 @@ test('preserves the laboratory and traps only the top dialog, including keyboard
     await opener.click();
     const editor = page.getByRole('dialog', { name: 'Editor esperimento' });
     await expect(editor).toBeVisible();
-    await expect(page.getByText(/Usa i pulsanti/)).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Catalogo Componenti' }),
+    ).toBeVisible();
     await expect(search).toHaveValue('preserved search');
     expect(await search.evaluate((el) => !!el.closest('[inert]'))).toBe(true);
     await page.mouse.click(2, 2);
     await expect(editor).toBeVisible();
     await page
-      .getByRole('button', { name: 'Aggiungi Algoritmo', exact: true })
+      .getByRole('button', { name: 'Aggiungi Algoritmi', exact: true })
       .click();
     const card = page.getByRole('button', { name: 'XGBoost', exact: true });
     await page.getByLabel('Cerca nel catalogo').fill('XGBoost');

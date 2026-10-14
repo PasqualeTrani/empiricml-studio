@@ -1,14 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
-import {
-  openEditor,
-  add,
-  confirm,
-  mode,
-  choose,
-  editModel,
-} from './canvasTestUtils';
+import { openEditor, add, confirm, choose, editModel } from './canvasTestUtils';
 vi.setConfig({ testTimeout: 15000 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,59 +13,62 @@ it('launches baseline with shared features and a fixed threshold', async () => {
   expect(
     screen.queryByRole('button', { name: 'Aggiungi __studio_row_id__' }),
   ).toBeNull();
-  mode('Esperimento Baseline');
+  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi baseline' }));
   fireEvent.click(screen.getByRole('button', { name: /Lancia Esperimento/ }));
   await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
   expect(
-    calls.find((c) => c.path.endsWith('/base-experiments'))?.body,
-  ).toMatchObject({ features: ['x'], classificationThreshold: 0.5, steps: [] });
+    calls.find((c) => c.path.endsWith('/experiment-batches'))?.body,
+  ).toMatchObject({
+    common: { features: ['x'], steps: [] },
+    algorithms: [{ kind: 'baseline' }],
+  });
 });
-it('keeps fixed parameters and ordered multi-run values without rerunning preview', async () => {
+it('keeps fixed parameters and ordered candidates without rerunning preview', async () => {
   const { calls, added } = await openEditor();
   add('Features', 'x');
-  mode('Esperimento Multiplo');
-  add('Algoritmo', 'XGBoost');
-  choose('n_estimators', '42');
-  choose('Parametro da variare', 'n_estimators');
-  choose('Valore 1', '100');
-  choose('Valore 2', '100');
+  add('Algoritmi', 'XGBoost');
+  choose('Modalità n_estimators', 'list');
+  choose('n_estimators candidato 1', '100');
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Aggiungi candidato n_estimators' }),
+  );
+  choose('n_estimators candidato 2', '100');
   confirm();
-  expect(
-    screen.getByRole('button', { name: /Lancia Esperimento/ }),
-  ).toHaveProperty('disabled', true);
-  editModel();
-  choose('Valore 2', '200');
+  expect(screen.getByRole('dialog', { name: 'XGBoost' })).toBeTruthy();
+  expect(screen.getByRole('alert').textContent).toContain('distinti');
+  choose('n_estimators candidato 2', '200');
   confirm();
   fireEvent.click(screen.getByRole('button', { name: /Lancia Esperimento/ }));
   await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
   expect(
-    calls.find((c) => c.path.endsWith('/multi-run-experiments'))?.body,
+    calls.find((c) => c.path.endsWith('/experiment-batches'))?.body,
   ).toMatchObject({
-    parameter: 'n_estimators',
-    values: [100, 200],
-    configuration: {
-      hyperparameters: { n_estimators: 42 },
-      earlyStopping: false,
-      classificationThreshold: 0.5,
-    },
+    algorithms: [
+      {
+        hyperparameters: {},
+        search: {
+          parameterGrid: { n_estimators: [100, 200] },
+          searchType: 'grid',
+        },
+      },
+    ],
   });
   expect(calls.filter((c) => c.path.endsWith('/previews'))).toHaveLength(1);
 });
-it('configures structured HPO, excludes locked parameters and preserves settings after cancellation', async () => {
+it('configures structured candidates and preserves search after cancellation', async () => {
   const { calls, added } = await openEditor();
   add('Features', 'x');
-  mode('HPO');
-  add('Algoritmo', 'XGBoost');
+  add('Algoritmi', 'XGBoost');
+  fireEvent.click(screen.getByText('Parametri avanzati'));
+  choose('Modalità interaction_constraints', 'list');
+  choose('interaction_constraints candidato 1', '[[0,1]]');
   fireEvent.click(
-    screen.getByRole('button', { name: 'Aggiungi parametro HPO' }),
-  );
-  choose('Parametro HPO 1', 'interaction_constraints');
-  choose('Candidati HPO 1', '[[[0,1]],[[0],[1]]]');
-  expect(
-    within(screen.getByLabelText('Parametro HPO 1')).queryByRole('option', {
-      name: 'n_jobs',
+    screen.getByRole('button', {
+      name: 'Aggiungi candidato interaction_constraints',
     }),
-  ).toBeNull();
+  );
+  choose('interaction_constraints candidato 2', '[[0],[1]]');
+  expect(screen.getByLabelText('n_jobs')).toHaveProperty('disabled', true);
   choose('Tipo di ricerca', 'random');
   choose('Numero di prove', '1');
   choose('Metrica HPO', 'MAE');
@@ -83,13 +79,18 @@ it('configures structured HPO, excludes locked parameters and preserves settings
   fireEvent.click(screen.getByRole('button', { name: /Lancia Esperimento/ }));
   await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
   expect(
-    calls.find((c) => c.path.endsWith('/hpo-experiments'))?.body,
+    calls.find((c) => c.path.endsWith('/experiment-batches'))?.body,
   ).toMatchObject({
-    searchType: 'random',
-    numSamples: 1,
-    primaryMetric: 'MAE',
-    parameterGrid: { interaction_constraints: [[[0, 1]], [[0], [1]]] },
-    configuration: { earlyStopping: false, classificationThreshold: 0.5 },
+    algorithms: [
+      {
+        search: {
+          searchType: 'random',
+          numSamples: 1,
+          primaryMetric: 'MAE',
+          parameterGrid: { interaction_constraints: [[[0, 1]], [[0], [1]]] },
+        },
+      },
+    ],
   });
 });
 it('normalizes historical settings in derived launches without losing baseline recipes', async () => {
@@ -104,11 +105,10 @@ it('normalizes historical settings in derived launches without losing baseline r
   fireEvent.click(screen.getByRole('button', { name: /Lancia Esperimento/ }));
   await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
   expect(
-    calls.find((c) => c.path.endsWith('/experiments'))?.body,
+    calls.find((c) => c.path.endsWith('/experiment-batches'))?.body,
   ).toMatchObject({
-    baselinePresetId: 'linear_regression_base',
-    earlyStopping: false,
-    classificationThreshold: 0.5,
+    algorithms: [{ baselinePresetId: 'linear_regression_base' }],
+    common: { features: ['x'] },
   });
 });
 
@@ -142,7 +142,9 @@ it('keeps the configuration after a failed request and prevents duplicate pendin
   fireEvent.click(button);
   expect(button).toHaveProperty('disabled', true);
   expect(
-    fetch.mock.calls.filter(([path]) => String(path).endsWith('/experiments')),
+    fetch.mock.calls.filter(([path]) =>
+      String(path).endsWith('/experiment-batches'),
+    ),
   ).toHaveLength(1);
   reject(new Error('Unavailable'));
   await screen.findByText(/Unavailable/);

@@ -29,7 +29,7 @@ export function toComposition(
         ],
         searchType: 'grid',
         randomSeed: 0,
-        primaryMetric: '',
+        primaryMetric: null,
       };
     for (const parameter of algorithm.search?.parameters || [])
       delete algorithm.hyperparameters[parameter.name];

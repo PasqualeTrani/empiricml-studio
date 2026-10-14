@@ -2,7 +2,6 @@ import { ExperimentAnalysisPanel } from './ExperimentAnalysisPanel';
 import { TestDatasetPanel } from './TestDatasetPanel';
 import { CreateExperimentModal } from './CreateExperimentModal';
 import { FeatureImportancePanel } from './FeatureImportancePanel';
-import { HpoLaunches } from './HpoLaunches';
 import { useState } from 'react';
 import { ChevronLeft, Plus, TestTube2 } from 'lucide-react';
 import {
@@ -139,11 +138,6 @@ export function LaboratoryDetailView({
             ))}
           </section>
         )}
-        <HpoLaunches
-          key={`hpo-${laboratory.id}`}
-          laboratory={laboratory}
-          onInspect={onInspectExperiment}
-        />
         <ComparisonPanel laboratory={laboratory} />
         <ExperimentAnalysisPanel
           key={`selection-${laboratory.id}`}

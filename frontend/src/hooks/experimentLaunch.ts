@@ -39,7 +39,7 @@ export async function startExperiment(
                       : undefined,
                   randomSeed:
                     search.searchType === 'random' ? search.randomSeed : 0,
-                  primaryMetric: search.primaryMetric || null,
+                  primaryMetric: null,
                 },
               }
             : {}),

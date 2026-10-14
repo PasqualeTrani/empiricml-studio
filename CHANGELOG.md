@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.12.1 (2026-10-14)
+
+### Fix
+
+- refine experiment overlay and remove automatic HPO selection
+
 ## v0.12.0 (2026-10-14)
 
 ### Feat

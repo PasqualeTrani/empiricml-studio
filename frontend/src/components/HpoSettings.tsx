@@ -90,19 +90,6 @@ export function SearchControls({
           </label>
         </>
       )}
-      <label>
-        Metrica HPO
-        <select
-          value={settings.primaryMetric}
-          onChange={(event) =>
-            onChange({ ...settings, primaryMetric: event.target.value })
-          }
-        >
-          {laboratory.metrics.map((metric) => (
-            <option key={metric}>{metric}</option>
-          ))}
-        </select>
-      </label>
       <p role="status">
         {counts.combinations} combinazioni · {counts.trials} esperimenti ·{' '}
         {counts.trials * (laboratory.partitionCount ?? laboratory.cvFolds)}{' '}

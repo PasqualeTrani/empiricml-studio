@@ -67,7 +67,9 @@ export function ModelDetailModal({
             )}
             {experiment.launch.type === 'hpo' && (
               <p>
-                Metrica: {experiment.launch.primaryMetric} ·{' '}
+                {experiment.launch.primaryMetric && (
+                  <>Metrica: {experiment.launch.primaryMetric} · </>
+                )}
                 {JSON.stringify(experiment.launch.combination)}
               </p>
             )}

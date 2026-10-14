@@ -155,3 +155,43 @@ it('opens every containing disclosure before native validation focuses an invali
   expect(input.closest('details')?.open).toBe(true);
   expect(input.closest('form')?.querySelector('details')?.open).toBe(true);
 });
+
+it.each([null, undefined, 'MAE'])(
+  'shows HPO parameters with metric %s',
+  (metric) => {
+    render(
+      <ModelDetailModal
+        laboratory={null}
+        onClose={vi.fn()}
+        experiment={
+          {
+            id: 'search',
+            labId: 'lab',
+            nativeExperimentId: 1,
+            description: '',
+            error: null,
+            createdAt: '2026-10-14T00:00:00Z',
+            result: null,
+            name: 'Search',
+            modelAlgorithm: 'XGBoost',
+            status: 'completed',
+            configuration: emptyConfiguration(),
+            launch: {
+              id: 'search',
+              type: 'hpo',
+              name: 'Search',
+              position: 1,
+              total: 2,
+              primaryMetric: metric,
+              combination: { n_estimators: 2 },
+            },
+          } as Experiment
+        }
+      />,
+    );
+    expect(screen.getByText(/"n_estimators":2/)).toBeTruthy();
+    expect(screen.queryByText(/Metrica:/)?.textContent ?? '').toBe(
+      metric ? `Metrica: ${metric} · {"n_estimators":2}` : '',
+    );
+  },
+);

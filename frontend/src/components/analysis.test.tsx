@@ -1,16 +1,8 @@
 import { startExperiment } from '../hooks/experimentLaunch';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FeatureImportancePanel } from './FeatureImportancePanel';
 import { ImportanceResults } from './ImportanceResults';
-import { HpoLaunches } from './HpoLaunches';
 import { hpoCounts } from './HpoSettings';
 import { HpoSettings, Laboratory } from '../types/empiric';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
@@ -162,37 +154,6 @@ it('ignores obsolete history and detail responses after laboratory or selection 
     oldDetail(response({ ...job, name: 'Obsolete detail' })),
   );
   expect(screen.queryByText(/Obsolete detail/)).toBeNull();
-});
-
-it('presents HPO counts and provisional winners without asserting statistical significance', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () =>
-      response([
-        {
-          launch: { id: 'launch', name: 'Search', primaryMetric: 'MAE' },
-          total: 3,
-          counts: {
-            completed: 1,
-            failed: 1,
-            interrupted: 0,
-            running: 1,
-            queued: 0,
-          },
-          provisional: true,
-          best: { experimentId: 'source', name: 'Source', score: 1.5 },
-        },
-      ]),
-    ),
-  );
-  const inspect = vi.fn();
-  render(<HpoLaunches laboratory={lab} onInspect={inspect} />);
-  await waitFor(() =>
-    expect(screen.getByText(/Migliore provvisorio/)).toBeTruthy(),
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Source' }));
-  expect(inspect).toHaveBeenCalledWith(lab.experiments[0]);
-  expect(screen.getByText(/non indica il superamento/)).toBeTruthy();
 });
 
 it('does not send inactive random-search limits in grid mode', async () => {

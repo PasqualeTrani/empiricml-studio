@@ -34,8 +34,8 @@ def algorithm_plan(source, lab):
     search = source.search
     if set(source.hyperparameters) & set(search.parameterGrid):
         raise ValueError('A parameter cannot be both fixed and searched')
-    metric = search.primaryMetric or lab['metrics'][0]
-    if metric not in lab['metrics']:
+    metric = search.primaryMetric
+    if metric is not None and metric not in lab['metrics']:
         raise ValueError('Select a laboratory metric')
     combinations, count = search_combinations(search)
     trials = generate_params_list(

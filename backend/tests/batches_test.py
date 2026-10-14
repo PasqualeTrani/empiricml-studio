@@ -175,7 +175,10 @@ def test_failures_are_independent_and_summaries_separate():
             [
                 manual(
                     modelAlgorithm='KNN',
-                    search={'parameterGrid': {'n_neighbors': [1000, 1]}},
+                    search={
+                        'parameterGrid': {'n_neighbors': [1000, 1]},
+                        'primaryMetric': 'RMSE',
+                    },
                 )
             ],
             [None, 'Log1pTarget'],
@@ -215,3 +218,30 @@ def test_structured_candidates_and_explicit_falsy_fixed_values():
         }
         for shape in [[64], [64, 32]]
     ]
+
+
+@pytest.mark.parametrize('options', [{}, {'primaryMetric': None}])
+@pytest.mark.parametrize('search_type', ['grid', 'random'])
+def test_completed_batch_without_metric_has_no_winner(options, search_type):
+    _, _, lab, _ = setup_lab()
+    experiments = enqueue(
+        lab,
+        batch(
+            [
+                manual(
+                    search={
+                        'parameterGrid': {'max_depth': [1, 2]},
+                        'searchType': search_type,
+                        **options,
+                    }
+                )
+            ],
+            [None, 'Log1pTarget'],
+        ),
+        'experiment-batches',
+    )['experiments']
+    assert all(e['launch']['primaryMetric'] is None for e in experiments)
+    assert all(result(e)['status'] == 'completed' for e in experiments)
+    groups = summaries(lab)
+    assert len(groups) == 2
+    assert all(g['counts']['completed'] == 2 and g['best'] is None for g in groups)

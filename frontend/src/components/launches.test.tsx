@@ -49,6 +49,7 @@ it('keeps fixed parameters and ordered candidates without rerunning preview', as
         search: {
           parameterGrid: { n_estimators: [100, 200] },
           searchType: 'grid',
+          primaryMetric: null,
         },
       },
     ],
@@ -71,7 +72,7 @@ it('configures structured candidates and preserves search after cancellation', a
   expect(screen.getByLabelText('n_jobs')).toHaveProperty('disabled', true);
   choose('Tipo di ricerca', 'random');
   choose('Numero di prove', '1');
-  choose('Metrica HPO', 'MAE');
+  expect(screen.queryByLabelText('Metrica HPO')).toBeNull();
   confirm();
   editModel();
   choose('Numero di prove', '2');
@@ -86,7 +87,7 @@ it('configures structured candidates and preserves search after cancellation', a
         search: {
           searchType: 'random',
           numSamples: 1,
-          primaryMetric: 'MAE',
+          primaryMetric: null,
           parameterGrid: { interaction_constraints: [[[0, 1]], [[0], [1]]] },
         },
       },
@@ -154,4 +155,28 @@ it('keeps the configuration after a failed request and prevents duplicate pendin
   );
   expect(close).not.toHaveBeenCalled();
   expect(button).toHaveProperty('disabled', false);
+});
+
+it('clears the historical HPO metric when launching a derived configuration', async () => {
+  const { calls, added } = await openEditor({
+    ...emptyConfiguration(),
+    modelAlgorithm: 'XGBoost',
+    features: ['x'],
+    editor: {
+      mode: 'hpo',
+      parameter: '',
+      values: [],
+      hpo: {
+        parameters: [{ name: 'n_estimators', values: [2, 4] }],
+        searchType: 'grid',
+        randomSeed: 0,
+        primaryMetric: 'MAE',
+      },
+    },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /Lancia Esperimento/ }));
+  await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
+  expect(
+    calls.find((c) => c.path.endsWith('/experiment-batches'))?.body,
+  ).toMatchObject({ algorithms: [{ search: { primaryMetric: null } }] });
 });

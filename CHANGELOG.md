@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.12.0 (2026-10-14)
+
+### Feat
+
+- compose experiment batches across algorithms and targets
+
 ## v0.11.0 (2026-10-12)
 
 ### Feat

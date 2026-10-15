@@ -58,6 +58,12 @@ for (const width of [1280, 390]) {
           exact: true,
         })
         .click();
+      await page.getByRole('button', { name: 'Aggiungi test set' }).click();
+      await page.getByLabel('Dataset di test').selectOption(holdout.id);
+      await page
+        .getByRole('button', { name: 'Associa test set', exact: true })
+        .click();
+      await expect(page.getByText('Test set: holdout-80.csv')).toBeVisible();
       await page
         .getByRole('button', {
           name: 'Apri laboratorio: Holdout flow',
@@ -106,36 +112,26 @@ for (const width of [1280, 390]) {
       await expect(
         selection.getByLabel('Esperimento completato'),
       ).not.toHaveValue('');
-      const attachment = page
-        .getByRole('heading', { name: 'Associa test set' })
-        .locator('..');
-      await attachment.getByLabel('Dataset di test').selectOption(holdout.id);
-      await attachment
-        .getByRole('button', { name: 'Associa test set' })
-        .click();
-      await expect(page.getByText(/Associazione immutabile/)).toBeVisible();
-      const evaluation = page.getByRole('region', {
-        name: 'Valutazione finale sul test set',
+      const derived = page.getByRole('row', {
+        name: 'Dettagli esperimento Transformed source · Feature selezionate',
+        exact: true,
       });
+      await expect(derived).toBeVisible({ timeout: 60000 });
+      await page.getByRole('button', { name: 'Vista compatta' }).click();
+      await expect(derived.getByRole('cell').nth(3)).not.toBeEmpty();
       await expect(
-        evaluation.getByRole('option', {
-          name: 'Transformed source · Feature selezionate',
-          exact: true,
-        }),
-      ).toBeAttached({ timeout: 60000 });
-      await evaluation
-        .getByLabel('Esperimento completato')
-        .selectOption({ label: 'Transformed source · Feature selezionate' });
-      await evaluation
-        .getByRole('button', { name: 'Valuta sul test set' })
-        .click();
-      await expect(
-        evaluation.getByRole('columnheader', { name: 'Training del refit' }),
-      ).toBeVisible({ timeout: 60000 });
+        page.getByRole('region', { name: 'Valutazione finale sul test set' }),
+      ).toHaveCount(0);
       const before = await page.request
         .get(`/api/v1/laboratories/${lab.id}`)
         .then((r) => r.json());
       expect(before.results.rows).toHaveLength(2);
+      expect(
+        before.experiments.every(
+          (experiment: { result: { testEvaluation?: unknown } }) =>
+            experiment.result.testEvaluation,
+        ),
+      ).toBe(true);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

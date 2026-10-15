@@ -74,11 +74,13 @@ export default function App() {
             onSelectLab={handleSelectLab}
             onOpenNewLab={() => setIsCreateLabOpen(true)}
             onDeleteLab={promptDeleteLab}
+            onRefresh={workspace.refresh}
           />
         )}
 
         {currentView === 'lab-detail' && selectedProject && selectedLab && (
           <LaboratoryDetailView
+            key={selectedLab.id}
             project={selectedProject}
             laboratory={selectedLab}
             onBack={handleBackToProjectDetail}

@@ -1,6 +1,6 @@
-import { api } from '../api';
-import { useState, useEffect } from 'react';
-import { Catalog, Experiment, NativeTable } from '../types/empiric';
+import { useResultSort } from '../hooks/useResultSort';
+import { Experiment, NativeTable } from '../types/empiric';
+import { experimentResults } from './experimentResults';
 import { sortedRows } from './nativeResults';
 import { ResultTableHead } from './ResultTableHead';
 import { ResultTableRow } from './ResultTableRow';
@@ -10,37 +10,23 @@ export function NativeResultsTable({
   metrics,
   experiments = [],
   query = '',
+  compact = false,
   onInspect,
 }: {
   table: NativeTable;
   metrics: string[];
   experiments?: Experiment[];
   query?: string;
+  compact?: boolean;
   onInspect?: (experiment: Experiment) => void;
 }) {
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
-  useEffect(() => {
-    let active = true;
-    api<Catalog>('/catalogs')
-      .then((value) => {
-        if (active) setCatalog(value);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
-  const [selection, setSort] = useState<{
-    field: string;
-    ascending: boolean;
-  } | null>(null);
-  const sort = selection || {
-    field: metrics.length > 1 ? 'cv_mean_score_1' : 'cv_mean_score',
-    ascending:
-      catalog?.metrics.find((metric) => metric.name === metrics[0])?.minimize ??
-      false,
-  };
-  const rows = sortedRows(table, sort.field, sort.ascending)
+  const displayed = table.columns.some(({ name }) =>
+    name.startsWith('cv_mean_score'),
+  )
+    ? experimentResults(table, metrics, experiments, compact)
+    : table;
+  const { sort, setSort } = useResultSort(displayed.columns, metrics);
+  const rows = sortedRows(displayed, sort.field, sort.ascending)
     .map((row) => ({
       row,
       experiment: experiments.find(
@@ -70,7 +56,7 @@ export function NativeResultsTable({
         }
       >
         <ResultTableHead
-          columns={table.columns}
+          columns={displayed.columns}
           metrics={metrics}
           sort={sort}
           onSort={setSort}
@@ -79,7 +65,7 @@ export function NativeResultsTable({
           {rows.map(({ row, experiment }) => (
             <ResultTableRow
               key={`${row.experiment_id}:${row.fold_number}`}
-              columns={table.columns}
+              columns={displayed.columns}
               row={row}
               onOpen={
                 onInspect && experiment

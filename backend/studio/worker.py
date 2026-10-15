@@ -7,7 +7,7 @@ import time
 from sqlalchemy import select
 from studio.analyses import evaluate_test, select_features
 from studio.db import DATA_DIR, Record, now, session, update
-from studio.experiments import train
+from studio.experiment_evaluation import train_experiment
 from studio.importance import analyze_importance
 from studio.training import preview
 
@@ -64,8 +64,8 @@ def process_one():
         lab = db.get(Record, job.data['labId']).data
         dataset = db.get(Record, lab['datasetId']).data
         test_dataset = (
-            db.get(Record, lab['testDatasetId']).data
-            if kind == 'test-evaluation'
+            db.get(Record, job_values['testDatasetId']).data
+            if job_values.get('testDatasetId')
             else None
         )
         update(job, status='running', startedAt=now())
@@ -79,7 +79,7 @@ def process_one():
         elif kind == 'preview':
             result = preview(dataset, lab, config)
         else:
-            result = train(dataset, lab, config, identifier)
+            result = train_experiment(dataset, lab, job_values, test_dataset)
         with session() as db:
             native_id = None
             if kind == 'experiment':

@@ -106,7 +106,16 @@ export interface NativeTable {
   columns: Column[];
   rows: Record<string, NativeValue>[];
 }
+export interface TestEvaluation {
+  datasetId: string;
+  metrics: {
+    name: string;
+    testScore: number | null;
+    cvOverfittingPercent: number | null;
+  }[];
+}
 export interface Result {
+  testEvaluation?: TestEvaluation | null;
   details: NativeTable;
   folds: {
     fold: number;
@@ -142,6 +151,7 @@ export interface ExperimentComposition
   targetTransforms: (string | null)[];
 }
 export interface Experiment {
+  testDatasetId?: string | null;
   batch?: {
     id: string;
     sourceConfigurationId: string;

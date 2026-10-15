@@ -6,6 +6,8 @@ const labels: Record<string, string> = {
   name: 'Nome esperimento',
   description: 'Descrizione',
   cv_mean_score: 'Score CV',
+  test_score: 'Score Test',
+  cv_overfitting_pct: 'CV Overfitting (%)',
   train_mean_score: 'Score training',
   mean_overfitting_pct: 'Overfitting (%)',
   cv_std_score: 'Deviazione standard',
@@ -24,7 +26,7 @@ export function columnLabel(name: string) {
 export function metricGroup(name: string, metrics: string[]) {
   const match = name.match(/_(\d+)$/);
   if (match) return metrics[Number(match[1]) - 1];
-  return /^(cv_|train_|mean_overfitting|validation_score|overfitting_pct)/.test(
+  return /^(cv_|train_|test_score|mean_overfitting|validation_score|overfitting_pct)/.test(
     name,
   )
     ? metrics[0]
@@ -34,7 +36,8 @@ export function numeric(column: Column) {
   return /^(Float|Int|UInt|Decimal)/.test(column.type);
 }
 export function formatValue(value: NativeValue, column: Column) {
-  if (value === null || value === undefined) return '—';
+  if (value === null || value === undefined)
+    return /^(test_score|cv_overfitting_pct)/.test(column.name) ? '' : '—';
   if (typeof value === 'boolean') return value ? 'Sì' : 'No';
   if (typeof value === 'number') {
     return Number.isInteger(value) && !column.type.startsWith('Float')

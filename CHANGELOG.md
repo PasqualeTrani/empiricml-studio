@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.13.0 (2026-10-15)
+
+### Feat
+
+- add automatic test scores and compact experiment results
+
 ## v0.12.1 (2026-10-14)
 
 ### Fix

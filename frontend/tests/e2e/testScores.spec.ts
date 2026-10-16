@@ -120,14 +120,14 @@ for (const viewport of [
     await compact.focus();
     await compact.press('Space');
     await expect(compact).toHaveAttribute('aria-pressed', 'true');
-    await expect(current.getByRole('cell')).toHaveCount(9);
-    await expect(current.getByRole('cell').nth(3)).not.toBeEmpty();
+    await expect(current.getByRole('cell')).toHaveCount(10);
     await expect(current.getByRole('cell').nth(4)).not.toBeEmpty();
+    await expect(current.getByRole('cell').nth(5)).not.toBeEmpty();
     const historic = page.getByRole('row', {
       name: 'Dettagli esperimento Before attachment',
     });
-    await expect(historic.getByRole('cell').nth(3)).toBeEmpty();
     await expect(historic.getByRole('cell').nth(4)).toBeEmpty();
+    await expect(historic.getByRole('cell').nth(5)).toBeEmpty();
     await page.screenshot({
       path: testInfo.outputPath('compact-test-scores.png'),
       fullPage: true,

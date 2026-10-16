@@ -12,6 +12,8 @@ export function NativeResultsTable({
   query = '',
   compact = false,
   onInspect,
+  selectedExperimentId,
+  onSelect,
 }: {
   table: NativeTable;
   metrics: string[];
@@ -19,6 +21,8 @@ export function NativeResultsTable({
   query?: string;
   compact?: boolean;
   onInspect?: (experiment: Experiment) => void;
+  selectedExperimentId?: string;
+  onSelect?: (experiment: Experiment) => void;
 }) {
   const displayed = table.columns.some(({ name }) =>
     name.startsWith('cv_mean_score'),
@@ -60,6 +64,7 @@ export function NativeResultsTable({
           metrics={metrics}
           sort={sort}
           onSort={setSort}
+          selectable={!!onSelect}
         />
         <tbody>
           {rows.map(({ row, experiment }) => (
@@ -67,6 +72,13 @@ export function NativeResultsTable({
               key={`${row.experiment_id}:${row.fold_number}`}
               columns={displayed.columns}
               row={row}
+              selectable={!!onSelect}
+              selected={!!experiment && experiment.id === selectedExperimentId}
+              onSelect={
+                onSelect && experiment?.status === 'completed'
+                  ? () => onSelect(experiment)
+                  : undefined
+              }
               onOpen={
                 onInspect && experiment
                   ? () => onInspect(experiment)

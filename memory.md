@@ -82,6 +82,8 @@ Laboratory creation uses date-only TimeSeriesSplit windows with stable row IDs, 
 
 Inputs, selects and textareas use a shared 2px theme-colored focus outline with a negative offset so local scrolling cannot clip its edges. Keep field-specific outer focus rings out of components; other controls retain their indicators.
 
+Completed experiment rows offer single UUID selection, independent of filtering, sorting and polling. “Crea da selezionato” deep-copies the saved resolved configuration into the existing editor; HPO/batch trials remain single configurations and baseline recipes stay fixed. Copies have no persistent source relationship and retain current launch defaults and laboratory test-dataset rules.
+
 # Errors to Avoid
 
 Use a normal flex container for the experiment workspace; a flex fieldset can overflow its allocated height and cover the fixed footer in Chromium. Disable the workspace with inert while submitting.

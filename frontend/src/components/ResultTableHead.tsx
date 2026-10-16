@@ -25,15 +25,22 @@ export function ResultTableHead({
   metrics,
   sort,
   onSort,
+  selectable = false,
 }: {
   columns: Column[];
   metrics: string[];
   sort: TableSort;
   onSort: (sort: TableSort) => void;
+  selectable?: boolean;
 }) {
   return (
     <thead>
       <tr>
+        {selectable && (
+          <th scope="col" rowSpan={2}>
+            <span className="sr-only">Seleziona esperimento</span>
+          </th>
+        )}
         {columnGroups(columns, metrics).map((group, index) => (
           <th
             key={index}

@@ -93,6 +93,23 @@ Removing the volume permanently deletes those data.
    percentage threshold or the native paired permutation test. All laboratory
    metrics must pass; defaults are alpha 0.05, 200 permutations and one worse fold.
 
+To create an experiment from a completed result, select its checkbox and click
+“Crea da selezionato” beside “Nuovo Esperimento”. Only one source can be selected;
+selecting another replaces it. Selection survives searches, sorting, compact view,
+polling and editor cancellation, and clears when the source disappears or you
+leave the laboratory. Row clicks and Enter still open details; checkbox clicks
+and Space only change selection.
+
+The editor proposes “Original name · Copia” (up to 200 characters) and independently
+copies the saved description, algorithm, typed parameters, ordered preprocessing,
+features and target transform. HPO and batch trials copy only their resolved
+configuration; a baseline keeps its fixed recipe, not the entire battery. Edit,
+preview and launch through the usual flow in the same laboratory. Opening or
+cancelling creates no experiment, and changes never affect the source. New launches
+retain threshold 0.5, disabled early stopping, and the current laboratory dataset,
+evaluation protocol and test dataset association. “Nuovo Esperimento” still opens
+an empty editor.
+
 There are no starter projects, experiments or synthetic scores. The old browser
 workspace is removed; the browser theme preference survives. Each run is an individual
 experiment. The overlay editor composes ordered preprocessing, shared model

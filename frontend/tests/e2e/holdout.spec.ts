@@ -118,7 +118,7 @@ for (const width of [1280, 390]) {
       });
       await expect(derived).toBeVisible({ timeout: 60000 });
       await page.getByRole('button', { name: 'Vista compatta' }).click();
-      await expect(derived.getByRole('cell').nth(3)).not.toBeEmpty();
+      await expect(derived.getByRole('cell').nth(4)).not.toBeEmpty();
       await expect(
         page.getByRole('region', { name: 'Valutazione finale sul test set' }),
       ).toHaveCount(0);

@@ -5,23 +5,48 @@ export function ResultTableRow({
   columns,
   row,
   onOpen,
+  selectable = false,
+  selected = false,
+  onSelect,
 }: {
   columns: Column[];
   row: Record<string, NativeValue>;
   onOpen?: () => void;
+  selectable?: boolean;
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
   return (
     <tr
       tabIndex={onOpen ? 0 : undefined}
-      onClick={onOpen}
+      onClick={(event) => {
+        if (!(event.target as HTMLElement).closest('input')) onOpen?.();
+      }}
       aria-label={onOpen ? `Dettagli esperimento ${row.name}` : undefined}
       onKeyDown={(event) => {
-        if (onOpen && ['Enter', ' '].includes(event.key)) {
+        if (
+          event.target === event.currentTarget &&
+          onOpen &&
+          ['Enter', ' '].includes(event.key)
+        ) {
           event.preventDefault();
           onOpen();
         }
       }}
     >
+      {selectable && (
+        <td>
+          {onSelect && (
+            <input
+              type="checkbox"
+              aria-label={`Seleziona esperimento ${row.name}`}
+              checked={selected}
+              onChange={onSelect}
+              className="h-5 w-5 cursor-pointer accent-[var(--accent-primary)]"
+            />
+          )}
+        </td>
+      )}
       {columns.map((column) => (
         <td
           key={column.name}

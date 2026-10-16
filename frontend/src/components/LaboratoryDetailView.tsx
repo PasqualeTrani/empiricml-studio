@@ -1,7 +1,8 @@
 import { ExperimentAnalysisPanel } from './ExperimentAnalysisPanel';
 import { CreateExperimentModal } from './CreateExperimentModal';
 import { FeatureImportancePanel } from './FeatureImportancePanel';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { copyExperimentConfiguration } from '../hooks/experimentComposition';
 import { ChevronLeft, Plus, TestTube2 } from 'lucide-react';
 import {
   EditorConfiguration,
@@ -33,6 +34,17 @@ export function LaboratoryDetailView({
   const [query, setQuery] = useState('');
   const [compact, setCompact] = useState(false);
   const [derived, setDerived] = useState<EditorConfiguration>();
+  const [selection, setSelection] = useState<{ labId: string; id: string }>();
+  const selected = laboratory.experiments.find(
+    (experiment) =>
+      selection?.labId === laboratory.id &&
+      experiment.id === selection.id &&
+      experiment.status === 'completed',
+  );
+  useEffect(() => {
+    if (!selected) setSelection(undefined);
+  }, [selected]);
+  useEffect(() => setDerived(undefined), [laboratory.id]);
   const pending = laboratory.experiments.filter(
     (e) => e.status !== 'completed',
   );
@@ -81,13 +93,36 @@ export function LaboratoryDetailView({
             )}
           </div>
 
-          <button
-            onClick={onOpenNewExperiment}
-            className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:scale-95 rounded-lg transition-all shadow-sm flex items-center gap-2 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-            <span>Nuovo Esperimento</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            {selected && (
+              <div className="flex flex-col items-start gap-1 min-w-0">
+                <button
+                  type="button"
+                  className="min-h-[44px] rounded-lg border border-[var(--border-subtle)] px-3 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  onClick={() =>
+                    setDerived(
+                      copyExperimentConfiguration(selected.configuration),
+                    )
+                  }
+                >
+                  Crea da selezionato
+                </button>
+                <span
+                  className="max-w-64 truncate text-xs text-[var(--text-muted)]"
+                  title={selected.name}
+                >
+                  Origine: {selected.name}
+                </span>
+              </div>
+            )}
+            <button
+              onClick={onOpenNewExperiment}
+              className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:scale-95 rounded-lg transition-all shadow-sm flex items-center gap-2 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+              <span>Nuovo Esperimento</span>
+            </button>
+          </div>
         </div>
 
         <LaboratoryPillars
@@ -126,6 +161,14 @@ export function LaboratoryDetailView({
             query={query}
             compact={compact}
             onInspect={onInspectExperiment}
+            selectedExperimentId={selected?.id}
+            onSelect={(experiment) =>
+              setSelection(
+                selected?.id === experiment.id
+                  ? undefined
+                  : { labId: laboratory.id, id: experiment.id },
+              )
+            }
           />
         </section>
         {!!pending.length && (

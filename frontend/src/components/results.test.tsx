@@ -189,7 +189,7 @@ it('merges persisted scores, keeps groups and resets a hidden sort without reset
   const resultTable = screen.getByRole('table', {
     name: 'Risultati degli esperimenti',
   });
-  const headings = within(resultTable).getAllByRole('columnheader').slice(3);
+  const headings = within(resultTable).getAllByRole('columnheader').slice(4);
   expect(headings.map((h) => h.textContent)).toEqual([
     'Nome esperimento',
     ...['Score CV', 'Overfitting (%)', 'Score Test', 'CV Overfitting (%)'],
@@ -205,8 +205,8 @@ it('merges persisted scores, keeps groups and resets a hidden sort without reset
   const cells = within(
     screen.getByRole('row', { name: 'Dettagli esperimento Alpha' }),
   ).getAllByRole('cell');
-  expect(cells[3].textContent).toBe('');
   expect(cells[4].textContent).toBe('');
+  expect(cells[5].textContent).toBe('');
   for (let i = 0; i < 2; i++) {
     fireEvent.click(screen.getByRole('button', { name: 'Score Test RMSE' }));
     expect(within(resultTable).getAllByRole('row')[2].textContent).toContain(

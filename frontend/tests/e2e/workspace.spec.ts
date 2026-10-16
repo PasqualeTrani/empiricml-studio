@@ -243,9 +243,9 @@ test('empty workspace through upload, generated feature, real training and reloa
   await page.getByText('End to end research', { exact: true }).click();
   await page.getByText('Real regression', { exact: true }).click();
   await expect(
-    page.getByRole('cell', { name: 'Generated feature model' }),
+    page.getByRole('cell', { name: 'Generated feature model', exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole('cell', { name: 'Manual linear model' }),
+    page.getByRole('cell', { name: 'Manual linear model', exact: true }),
   ).toBeVisible();
 });

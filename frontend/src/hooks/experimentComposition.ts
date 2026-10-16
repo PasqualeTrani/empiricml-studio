@@ -1,10 +1,25 @@
 import {
   AlgorithmConfiguration,
+  Configuration,
   EditorConfiguration,
   ExperimentComposition,
   ManualAlgorithm,
 } from '../types/empiric';
 import { hpoCounts } from '../components/HpoSettings';
+
+export function copyExperimentConfiguration(
+  config: Configuration,
+): EditorConfiguration {
+  const suffix = ' · Copia';
+  return {
+    ...structuredClone(config),
+    name:
+      Array.from(config.name)
+        .slice(0, 200 - suffix.length)
+        .join('') + suffix,
+    editor: undefined,
+  };
+}
 
 export function toComposition(
   config: EditorConfiguration,
@@ -18,7 +33,7 @@ export function toComposition(
       id: crypto.randomUUID(),
       kind: 'manual',
       modelAlgorithm: config.modelAlgorithm,
-      hyperparameters: { ...config.hyperparameters },
+      hyperparameters: structuredClone(config.hyperparameters),
       baselinePresetId: config.baselinePresetId || config.baselinePreset?.id,
     };
     if (config.editor?.mode === 'hpo') algorithm.search = config.editor.hpo;

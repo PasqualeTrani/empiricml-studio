@@ -1,5 +1,4 @@
 import { ExperimentAnalysisPanel } from './ExperimentAnalysisPanel';
-import { TestDatasetPanel } from './TestDatasetPanel';
 import { CreateExperimentModal } from './CreateExperimentModal';
 import { FeatureImportancePanel } from './FeatureImportancePanel';
 import { useState } from 'react';
@@ -32,6 +31,7 @@ export function LaboratoryDetailView({
   onAddExperiment,
 }: Props) {
   const [query, setQuery] = useState('');
+  const [compact, setCompact] = useState(false);
   const [derived, setDerived] = useState<EditorConfiguration>();
   const pending = laboratory.experiments.filter(
     (e) => e.status !== 'completed',
@@ -101,6 +101,14 @@ export function LaboratoryDetailView({
               <TestTube2 size={18} aria-hidden="true" /> Esiti degli Esperimenti
               ({laboratory.results.rows.length})
             </h2>
+            <button
+              type="button"
+              className="min-h-[44px] rounded-lg border border-[var(--border-subtle)] px-3 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] aria-pressed:bg-[var(--accent-subtle)] aria-pressed:text-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              aria-pressed={compact}
+              onClick={() => setCompact(!compact)}
+            >
+              Vista compatta
+            </button>
             <label className="result-search">
               <span className="sr-only">Cerca esperimenti</span>
               <input
@@ -116,6 +124,7 @@ export function LaboratoryDetailView({
             metrics={laboratory.metrics}
             experiments={laboratory.experiments}
             query={query}
+            compact={compact}
             onInspect={onInspectExperiment}
           />
         </section>
@@ -145,16 +154,6 @@ export function LaboratoryDetailView({
           kind="feature-selections"
           onUse={setDerived}
         />
-        <TestDatasetPanel
-          key={`test-${laboratory.id}`}
-          laboratory={laboratory}
-        />
-        <ExperimentAnalysisPanel
-          key={`evaluation-${laboratory.id}`}
-          laboratory={laboratory}
-          kind="test-evaluations"
-        />
-
         <FeatureImportancePanel
           key={`importance-${laboratory.id}`}
           laboratory={laboratory}

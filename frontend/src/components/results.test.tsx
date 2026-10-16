@@ -132,3 +132,102 @@ it('keeps the focused experiment when metric metadata changes the default sort',
     vi.unstubAllGlobals();
   }
 });
+
+it('merges persisted scores, keeps groups and resets a hidden sort without resetting compact mode on polling', async () => {
+  const table = {
+    ...laboratory.results,
+    columns: [
+      ...laboratory.results.columns,
+      { name: 'train_mean_score_1', type: 'Float64' },
+      { name: 'cv_std_score_1', type: 'Float64' },
+      { name: 'timestamp_utc', type: 'String' },
+    ],
+    rows: laboratory.results.rows.map((row) => ({
+      ...row,
+      timestamp_utc: row.name === 'Alpha' ? '2026-01-02' : '2026-01-01',
+    })),
+  };
+  const current = {
+    ...laboratory,
+    results: table,
+    experiments: laboratory.experiments.map((experiment) => ({
+      ...experiment,
+      result:
+        experiment.id === 'b'
+          ? ({
+              testEvaluation: {
+                datasetId: 'test',
+                metrics: [
+                  { name: 'RMSE', testScore: 3.125, cvOverfittingPercent: -5 },
+                  { name: 'MAE', testScore: 2, cvOverfittingPercent: 0 },
+                ],
+              },
+            } as unknown as import('../types/empiric').Result)
+          : null,
+    })),
+  };
+  const props = {
+    project: { name: 'Research' } as Project,
+    laboratory: current,
+    onBack: vi.fn(),
+    onOpenNewExperiment: vi.fn(),
+    onInspectExperiment: vi.fn(),
+  };
+  const view = render(<LaboratoryDetailView {...props} />);
+  expect(screen.queryByRole('button', { name: /Score training/ })).toBeNull();
+  expect(screen.queryByText('Associa test set')).toBeNull();
+  expect(screen.queryByText('Valutazione finale sul test set')).toBeNull();
+  const beta = screen.getByRole('row', { name: 'Dettagli esperimento Beta' });
+  expect(beta.textContent).toContain('3,125');
+  expect(beta.textContent).toContain('-5');
+  fireEvent.click(screen.getByRole('button', { name: 'Data e ora' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Data e ora' }));
+  const toggle = screen.getByRole('button', { name: 'Vista compatta' });
+  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(toggle);
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  const resultTable = screen.getByRole('table', {
+    name: 'Risultati degli esperimenti',
+  });
+  const headings = within(resultTable).getAllByRole('columnheader').slice(3);
+  expect(headings.map((h) => h.textContent)).toEqual([
+    'Nome esperimento',
+    ...['Score CV', 'Overfitting (%)', 'Score Test', 'CV Overfitting (%)'],
+    ...['Score CV', 'Overfitting (%)', 'Score Test', 'CV Overfitting (%)'],
+  ]);
+  const groups = within(resultTable)
+    .getAllByRole('columnheader')
+    .filter((h) => h.getAttribute('scope') === 'colgroup');
+  expect(groups.map((h) => h.getAttribute('colspan'))).toEqual(['1', '4', '4']);
+  expect(within(resultTable).getAllByRole('row')[2].textContent).toContain(
+    'Beta',
+  );
+  const cells = within(
+    screen.getByRole('row', { name: 'Dettagli esperimento Alpha' }),
+  ).getAllByRole('cell');
+  expect(cells[3].textContent).toBe('');
+  expect(cells[4].textContent).toBe('');
+  for (let i = 0; i < 2; i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Score Test RMSE' }));
+    expect(within(resultTable).getAllByRole('row')[2].textContent).toContain(
+      'Beta',
+    );
+  }
+  fireEvent.change(screen.getByRole('searchbox'), {
+    target: { value: 'Alpha' },
+  });
+  view.rerender(
+    <LaboratoryDetailView {...props} laboratory={{ ...current }} />,
+  );
+  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(
+    screen.queryByRole('row', { name: 'Dettagli esperimento Beta' }),
+  ).toBeNull();
+  view.unmount();
+  render(<LaboratoryDetailView {...props} />);
+  expect(
+    screen
+      .getByRole('button', { name: 'Vista compatta' })
+      .getAttribute('aria-pressed'),
+  ).toBe('false');
+});

@@ -80,10 +80,11 @@ def _check_protected_features(config, lab):
 
 
 def _insert_job(db, laboratory_id, config, kind):
-    return insert(db, kind, job_data(laboratory_id, config), laboratory_id)
+    lab = require(db, laboratory_id, 'laboratory').data
+    return insert(db, kind, job_data(laboratory_id, config, lab), laboratory_id)
 
 
-def job_data(laboratory_id, config):
+def job_data(laboratory_id, config, lab):
     return {
         'name': config['name'],
         'description': config['description'],
@@ -94,6 +95,7 @@ def job_data(laboratory_id, config):
         'error': None,
         'result': None,
         'nativeExperimentId': None,
+        'testDatasetId': lab.get('testDatasetId'),
     }
 
 
@@ -161,7 +163,7 @@ def submit_launch(db, laboratory_id, configs, metadata):
                 db,
                 'experiment',
                 {
-                    **job_data(laboratory_id, config),
+                    **job_data(laboratory_id, config, lab),
                     'launch': launch,
                     **(
                         {'batch': {**batch, 'position': batch['offset'] + position}}

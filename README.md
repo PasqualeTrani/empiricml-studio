@@ -80,10 +80,16 @@ Removing the volume permanently deletes those data.
    configurations derived from historical experiments. Saved drafts and their
    controls are retired from the frontend; historical backend contracts remain.
 6. Inspect real fold metrics, training/inference times, effective parameters,
-   requested configuration and package versions. The table preserves every native
-   result column, groups metric columns and initially ranks by the first metric
+   requested configuration and package versions. The summary table groups metric
+   columns and initially ranks by the first metric
    in its expected direction, with missing values last. Search and column
-   sorting never recalculate native values. Compare completed experiments with a
+   sorting never recalculate native values. Each metric shows Score CV, Overfitting (%),
+   Score Test, CV Overfitting (%) and standard deviation. Training scores remain in
+   fold details. “Vista compatta” shows the experiment name and the first four
+   columns for every metric. Each laboratory visit starts expanded; polling keeps
+   the selected view. Hiding the sorted column restores the first CV metric sort.
+   Missing external scores are empty cells in both views.
+   Compare completed experiments with a
    percentage threshold or the native paired permutation test. All laboratory
    metrics must pass; defaults are alpha 0.05, 200 permutations and one worse fold.
 
@@ -541,12 +547,29 @@ tests must strictly follow training; group tests must use disjoint groups. The
 association is atomic, idempotent for the same dataset, and immutable thereafter.
 Referenced datasets cannot be deleted.
 
-Final evaluation manually refits a fresh pipeline on training data and uses
-`Lab.run_experiment_on_test(store_preds=False)` in temporary storage. The test never
-participates in preprocessing fits, selection or early stopping. Each run has its
-own history entry with recorded CV means, refit training/test scores, native times,
-configuration and versions. Predictions are neither shown nor offered for download.
-The source CV table, ranking, checkpoint and artifacts remain unchanged.
+Attach a test dataset from “Aggiungi test set” on the laboratory card, or during
+laboratory creation. Once attached, the card shows its name instead of the action.
+Every new experiment snapshots the association when submitted, including batches,
+baselines and HPO. Existing completed and queued jobs are never backfilled.
+
+After CV, each experiment with a test dataset performs one additional fresh pipeline
+refit on laboratory data using `Lab.run_experiment_on_test(store_preds=False)` in
+temporary storage. All laboratory metrics use the saved preprocessing, target
+transformation, class encoding and experiment settings. The external test never
+participates in fitting, feature selection or early stopping. This adds one refit
+per experiment. Test results and the native CV checkpoint are published together;
+a failed refit fails the job without publishing partial results.
+
+The persisted `result.testEvaluation` contains `datasetId` and metric entries with
+`name`, `testScore` and `cvOverfittingPercent`. The latter uses native
+`relative_performance(minimize, testScore, cvMean)`: `100 * (T - C) / T` for
+minimized metrics and `100 * (C - T) / T` for maximized metrics. Native rounding to
+two decimals and negative values are preserved. Undefined/nonfinite scores or a
+zero denominator yield `null`. Missing historical fields mean unavailable data.
+Native laboratory tables and checkpoints keep their original format; the browser
+joins persisted values without computing scores. Manual evaluation endpoints
+remain compatible, but their panels and history are no longer in the laboratory UI.
+Old manual evaluations are not imported into the summary table.
 
 | API                                                 | Request / result                                |
 | --------------------------------------------------- | ----------------------------------------------- |

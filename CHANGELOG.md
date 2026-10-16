@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.14.0 (2026-10-16)
+
+### Feat
+
+- create experiments from completed configurations
+
 ## v0.13.0 (2026-10-15)
 
 ### Feat

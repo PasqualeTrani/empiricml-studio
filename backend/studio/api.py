@@ -267,9 +267,9 @@ def start_importance(identifier: str, body: FeatureImportanceInput):
 
 
 @app.get(PREFIX + '/laboratories/{identifier}/feature-importances')
-def analysis_history(identifier: str):
+def analysis_history(identifier: str, experimentId: str | None = None):
     with session() as db:
-        return importance_history(db, identifier)
+        return importance_history(db, identifier, experimentId)
 
 
 @app.put(PREFIX + '/laboratories/{identifier}/test-dataset')
@@ -285,9 +285,9 @@ def start_selection(identifier: str, body: FeatureImportanceInput):
 
 
 @app.get(PREFIX + '/laboratories/{identifier}/feature-selections')
-def selection_history(identifier: str):
+def selection_history(identifier: str, experimentId: str | None = None):
     with session() as db:
-        return child_history(db, identifier, 'feature-selection')
+        return child_history(db, identifier, 'feature-selection', experimentId)
 
 
 @app.post(PREFIX + '/laboratories/{identifier}/test-evaluations', status_code=202)

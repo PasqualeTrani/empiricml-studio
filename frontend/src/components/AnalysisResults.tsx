@@ -55,17 +55,19 @@ export function AnalysisResults({
                 Passaggio {index + 1} · eliminate:{' '}
                 {step.removed.join(', ') || 'Nessuna'}
               </summary>
-              <FoldTable table={step.native} />
+              {step.native && <FoldTable table={step.native} />}
             </details>
           ))}
-          <button
-            disabled={!result.retained.length}
-            onClick={() => {
-              if (result.draft) onUse?.(result.draft);
-            }}
-          >
-            Usa queste feature
-          </button>
+          {onUse && (
+            <button
+              disabled={!result.retained.length}
+              onClick={() => {
+                if (result.draft) onUse?.(result.draft);
+              }}
+            >
+              Usa queste feature
+            </button>
+          )}
           {!result.retained.length && (
             <p>
               Nessuna feature mantenuta: impossibile avviare un modello senza

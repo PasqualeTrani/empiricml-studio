@@ -70,6 +70,7 @@ export function NativeResultsTable({
           {rows.map(({ row, experiment }) => (
             <ResultTableRow
               key={`${row.experiment_id}:${row.fold_number}`}
+              provenance={experiment?.selection}
               columns={displayed.columns}
               row={row}
               selectable={!!onSelect}

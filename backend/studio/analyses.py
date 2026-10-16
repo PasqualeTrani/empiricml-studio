@@ -33,6 +33,7 @@ def submit_analysis(db, laboratory_id, body, kind):
         kind,
         {
             'labId': laboratory_id,
+            **({'analysisMode': 'saved-folds'} if kind == 'feature-selection' else {}),
             'experimentId': source.id,
             'name': source.data['name'],
             'configuration': config,
@@ -54,7 +55,7 @@ def submit_analysis(db, laboratory_id, body, kind):
     )
 
 
-def analysis_history(db, laboratory_id, kind):
+def analysis_history(db, laboratory_id, kind, experiment_id=None):
     require(db, laboratory_id, 'laboratory')
     return [
         {
@@ -64,6 +65,7 @@ def analysis_history(db, laboratory_id, kind):
         }
         for r in records(db, kind)
         if r.data['labId'] == laboratory_id
+        and (experiment_id is None or r.parent_id == experiment_id)
     ]
 
 

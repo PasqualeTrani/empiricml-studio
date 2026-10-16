@@ -8,6 +8,7 @@ from sqlalchemy import select
 from studio.analyses import evaluate_test, select_features
 from studio.db import DATA_DIR, Record, now, session, update
 from studio.experiment_evaluation import train_experiment
+from studio.feature_selection import fail_selection_children, run_selection
 from studio.importance import analyze_importance
 from studio.training import preview
 
@@ -71,7 +72,11 @@ def process_one():
         update(job, status='running', startedAt=now())
     try:
         if kind == 'feature-selection':
-            result = select_features(dataset, lab, job_values)
+            result = (
+                run_selection(job_values)
+                if job_values.get('analysisMode') == 'saved-folds'
+                else select_features(dataset, lab, job_values)
+            )
         elif kind == 'test-evaluation':
             result = evaluate_test(dataset, test_dataset, lab, job_values)
         elif kind == 'feature-importance':
@@ -95,6 +100,8 @@ def process_one():
     except Exception as error:
         logger.exception('Job %s failed', identifier)
         with session() as db:
+            if kind == 'feature-selection':
+                fail_selection_children(db, identifier, error)
             update(
                 db.get(Record, identifier),
                 status='failed',

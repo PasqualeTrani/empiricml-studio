@@ -154,12 +154,21 @@ for (const problem of ['regression', 'binary'] as const) {
       expect(summaries[0].best).toBeNull();
       expect(summaries[0].launch.primaryMetric).toBeNull();
       expect(hpoRequests).toEqual([]);
-      const panel = page.getByRole('region', {
+      const checkbox = page
+        .getByRole('checkbox', {
+          name: /Seleziona esperimento Final feature search/,
+        })
+        .first();
+      await checkbox.check();
+      await page
+        .getByRole('button', { name: 'Importanza delle feature', exact: true })
+        .click();
+      const dialog = page.getByRole('dialog', {
         name: 'Importanza delle feature',
       });
-      await expect(panel.getByText(/Tutte le 20 feature finali/)).toBeVisible();
-      await panel.getByLabel('Permutazioni per feature').fill('1');
-      await panel.getByRole('button', { name: 'Avvia analisi' }).click();
+      await dialog.getByLabel('Permutazioni per feature').fill('1');
+      await dialog.getByRole('button', { name: 'Avvia analisi' }).click();
+      const panel = page.getByRole('dialog', { name: 'Dettagli esperimento' });
       const table = panel.getByRole('table', {
         name: /Importanza delle feature/,
       });
@@ -180,8 +189,12 @@ for (const problem of ['regression', 'binary'] as const) {
       expect(before.result.native.columns).toHaveLength(21);
       await page.reload();
       await openLab(page, problem);
-      await panel
-        .getByRole('button', { name: /Final feature search.*1 permutazioni/ })
+      await page
+        .getByRole('row', {
+          name: `Dettagli esperimento ${before.name}`,
+          exact: true,
+        })
+        .first()
         .click();
       await expect(table.getByRole('row')).toHaveCount(21);
       expect(

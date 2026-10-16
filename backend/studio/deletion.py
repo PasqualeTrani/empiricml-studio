@@ -26,6 +26,7 @@ def delete_record(db, identifier):
         for r in records(db, 'laboratory')
     ):
         raise HTTPException(409, 'Dataset is referenced by an immutable laboratory')
+    protect_active_selection(db, record)
     if record.kind == 'experiment' and record.data.get('nativeExperimentId'):
         lab = require(db, record.parent_id, 'laboratory')
         if any(
@@ -42,3 +43,10 @@ def delete_record(db, identifier):
         db.delete(child)
     if record.kind == 'dataset':
         (DATA_DIR / 'datasets' / f'{identifier}.parquet').unlink(missing_ok=True)
+
+
+def protect_active_selection(db, record):
+    selection_id = record.data.get('selection', {}).get('id')
+    selection = db.get(Record, selection_id) if selection_id else None
+    if selection and selection.data['status'] in {'queued', 'running'}:
+        raise HTTPException(409, 'Experiment belongs to an active feature selection')

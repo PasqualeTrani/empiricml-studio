@@ -138,7 +138,10 @@ def test_analysis_restart_failure_and_cascade(kind, monkeypatch):
         raise ValueError('Refit failed')
 
     with monkeypatch.context() as patch:
-        patch.setattr(PipelineEstimator, 'fit', fail)
+        if kind == 'feature-selections':
+            patch.setattr('studio.feature_selection.saved_importance', fail)
+        else:
+            patch.setattr(PipelineEstimator, 'fit', fail)
         failed = result(enqueue(lab, {'experimentId': source['id']}, kind))
     assert failed['status'] == 'failed' and failed['result'] is None
     assert result(enqueue(lab, config))['status'] == 'completed'

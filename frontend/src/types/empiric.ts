@@ -150,7 +150,33 @@ export interface ExperimentComposition
   algorithms: AlgorithmConfiguration[];
   targetTransforms: (string | null)[];
 }
+export interface AnalysisFocus {
+  kind: 'feature-importances' | 'feature-selections';
+  jobId: string;
+}
+export interface SelectionProgress {
+  initial: string[];
+  retained: string[];
+  removed: string[];
+  currentExperimentId: string;
+  phase: 'importance' | 'training' | 'completed';
+  conclusion?: 'no-removal' | 'all-removed';
+  finalExperimentId?: string | null;
+  steps: {
+    experimentId: string;
+    importanceId: string;
+    features: string[];
+    removed: string[];
+    retained: string[];
+  }[];
+}
 export interface Experiment {
+  selection?: {
+    id: string;
+    sourceExperimentId: string;
+    sourceName: string;
+    step: number;
+  };
   testDatasetId?: string | null;
   batch?: {
     id: string;
@@ -238,6 +264,7 @@ export interface ImportanceFeature {
   folds: (number | null)[];
 }
 export interface ImportanceJob {
+  analysisMode?: 'saved-folds';
   id: string;
   labId: string;
   experimentId: string;
@@ -252,6 +279,9 @@ export interface ImportanceJob {
 }
 
 export interface AnalysisJob {
+  analysisMode?: 'saved-folds';
+  nIters?: number;
+  progress?: SelectionProgress;
   id: string;
   name: string;
   experimentId: string;
@@ -266,7 +296,18 @@ export interface AnalysisJob {
     initial?: string[];
     retained?: string[];
     removed?: string[];
-    steps?: { features: string[]; removed: string[]; native: NativeTable }[];
+    steps?: {
+      features: string[];
+      removed: string[];
+      native?: NativeTable;
+      experimentId?: string;
+      importanceId?: string;
+      retained?: string[];
+    }[];
+    phase?: SelectionProgress['phase'];
+    currentExperimentId?: string;
+    finalExperimentId?: string | null;
+    conclusion?: SelectionProgress['conclusion'];
     draft?: EditorConfiguration;
     metrics?: {
       name: string;

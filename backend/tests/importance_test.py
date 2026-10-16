@@ -1,7 +1,6 @@
 """Final-feature importance preserves fold training and original artifacts."""
 
 import hashlib
-from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -10,7 +9,7 @@ from empml.pipeline import Pipeline
 from studio.db import DATA_DIR, Record, session, update
 from studio.estimator import PipelineEstimator
 from studio.importance import summarize_importance
-from studio.importance_pipeline import ImportancePipeline
+from studio.importance_pipeline import ImportancePipeline, SavedImportancePipeline
 from studio.native_lab import create_lab
 from studio.schemas import PipelineInput
 from studio.validation import ROW_ID
@@ -78,7 +77,7 @@ def snapshot(directory):
 
 @pytest.mark.parametrize('problem', ['regression', 'binary'])
 @pytest.mark.parametrize('baseline', [False, True])
-def test_analysis_isolation_and_persistence(problem, baseline):
+def test_analysis_isolation_and_persistence(problem, baseline, monkeypatch):
     _, _, lab, config = setup_lab(problem)
     config.update(
         earlyStopping=True, earlyStoppingRounds=2, classificationThreshold=0.7
@@ -112,6 +111,12 @@ def test_analysis_isolation_and_persistence(problem, baseline):
         lab, {'experimentId': job['id'], 'nIters': 1}, 'feature-importances'
     )
     assert analysis['configuration'] == completed['configuration']
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError('Saved analysis must not fit models or transformers')
+
+    monkeypatch.setattr(PipelineEstimator, 'fit', forbidden)
+    monkeypatch.setattr('studio.target.ModelTraining.fit', forbidden)
     outcome = result(analysis)
     assert outcome['status'] == 'completed', outcome['error']
     assert len(outcome['result']['features']) == 1
@@ -147,19 +152,18 @@ def test_active_analysis_protects_ancestors_and_restart_preserves_queue():
     )
 
 
-def test_failure_publishes_no_partial_result_and_cleans_temporary_files(monkeypatch):
+def test_failure_publishes_no_partial_result_and_preserves_saved_files(monkeypatch):
     _, _, lab, config = setup_lab()
     source = result(enqueue(lab, config))
-    directories = []
+    files = snapshot(DATA_DIR / 'artifacts' / lab['id'])
 
     def fail(self, lf, **kwargs):
-        directories.append(self.estimator.directory)
-        raise ValueError('Analysis training failed')
+        raise ValueError('Saved analysis failed')
 
-    monkeypatch.setattr(ImportancePipeline, 'fit', fail)
+    monkeypatch.setattr(SavedImportancePipeline, 'fit', fail)
     job = result(enqueue(lab, {'experimentId': source['id']}, 'feature-importances'))
     assert job['status'] == 'failed' and job['result'] is None
-    assert directories and all(not Path(path).exists() for path in directories)
+    assert snapshot(DATA_DIR / 'artifacts' / lab['id']) == files
 
 
 def test_finite_fold_mean_preserves_negative_and_undefined_values():

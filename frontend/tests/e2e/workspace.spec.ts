@@ -113,10 +113,17 @@ test('empty workspace through upload, generated feature, real training and reloa
   await page.keyboard.press('Escape');
   await expect(resultRow).toBeFocused();
   await expectFieldFocus(page, page.getByRole('searchbox'));
-  await expectFieldFocus(
-    page,
-    page.getByLabel('Permutazioni per feature').first(),
-  );
+  await page
+    .getByRole('checkbox', {
+      name: 'Seleziona esperimento Generated feature model',
+      exact: true,
+    })
+    .check();
+  await page
+    .getByRole('button', { name: 'Importanza delle feature', exact: true })
+    .click();
+  await expectFieldFocus(page, page.getByLabel('Permutazioni per feature'));
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click();
   await page.getByRole('searchbox').fill('unmatched');
   await expect(
     page.getByText('Nessun esperimento corrisponde alla ricerca.'),

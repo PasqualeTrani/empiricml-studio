@@ -1,4 +1,4 @@
-import { Column, NativeValue } from '../types/empiric';
+import { Column, Experiment, NativeValue } from '../types/empiric';
 import { formatValue, numeric } from './nativeResults';
 
 export function ResultTableRow({
@@ -8,6 +8,7 @@ export function ResultTableRow({
   selectable = false,
   selected = false,
   onSelect,
+  provenance,
 }: {
   columns: Column[];
   row: Record<string, NativeValue>;
@@ -15,6 +16,7 @@ export function ResultTableRow({
   selectable?: boolean;
   selected?: boolean;
   onSelect?: () => void;
+  provenance?: Experiment['selection'];
 }) {
   return (
     <tr
@@ -53,6 +55,11 @@ export function ResultTableRow({
           className={`${numeric(column) ? 'numeric' : ''} ${column.name.startsWith('cv_mean_score') ? 'score-value' : ''}`}
         >
           {formatValue(row[column.name], column)}
+          {column.name === 'name' && provenance && (
+            <small className="block">
+              Origine: {provenance.sourceName} · Passaggio {provenance.step}
+            </small>
+          )}
         </td>
       ))}
     </tr>

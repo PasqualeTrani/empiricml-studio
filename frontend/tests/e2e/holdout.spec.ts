@@ -7,9 +7,9 @@ import {
 import { expect, test } from '@playwright/test';
 
 for (const width of [1280, 390]) {
-  test(`target selection draft and external test at ${width}px`, async ({
+  test(`saved-model selection and external test at ${width}px`, async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.route('https://fonts.googleapis.com/**', (route) =>
       route.abort(),
@@ -82,38 +82,35 @@ for (const width of [1280, 390]) {
       await addFeature(page, 'x');
       await addFeature(page, 'z');
       await page.getByRole('button', { name: /Lancia Esperimento/ }).click();
-      const selection = page.getByRole('region', {
-        name: 'Selezione automatica delle feature',
-      });
-      await expect(
-        selection.getByRole('option', { name: 'Transformed source' }),
-      ).toBeAttached({ timeout: 60000 });
-      await selection.getByLabel('Permutazioni per feature').fill('1');
-      await selection.getByRole('button', { name: 'Avvia selezione' }).click();
-      const use = selection.getByRole('button', { name: 'Usa queste feature' });
-      await expect(use).toBeEnabled({ timeout: 60000 });
+      await page
+        .getByRole('checkbox', {
+          name: 'Seleziona esperimento Transformed source',
+          exact: true,
+        })
+        .check({ timeout: 60000 });
       const search = page.getByRole('searchbox', { name: 'Cerca esperimenti' });
       await search.fill('Transformed');
-      await use.click();
-      await expect(
-        page.getByText('Log1pTarget', { exact: true }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('textbox', { name: 'Nome esperimento', exact: true }),
-      ).toHaveValue('Transformed source · Feature selezionate');
-      const features = page.getByRole('region', {
-        name: 'Features',
-        exact: true,
+      await page
+        .getByRole('button', {
+          name: 'Selezione automatica delle feature',
+          exact: true,
+        })
+        .click();
+      const selection = page.getByRole('dialog', {
+        name: 'Selezione automatica delle feature',
       });
-      await expect(features.getByText('x', { exact: true })).toBeVisible();
-      await expect(features.getByText('z', { exact: true })).toHaveCount(0);
-      await page.getByRole('button', { name: /Lancia Esperimento/ }).click();
-      await expect(search).toHaveValue('Transformed');
+      await selection.getByLabel('Permutazioni per feature').fill('1');
+      await selection.getByRole('button', { name: 'Avvia selezione' }).click();
+      const detail = page.getByRole('dialog', { name: 'Dettagli esperimento' });
       await expect(
-        selection.getByLabel('Esperimento completato'),
-      ).not.toHaveValue('');
+        detail.getByText(/Nessun’altra feature da eliminare/),
+      ).toBeVisible({ timeout: 60000 });
+      await expect(detail.getByText('Feature mantenute: x')).toBeVisible();
+      await expect(detail.getByText('Feature eliminate: z')).toBeVisible();
+      await detail.getByRole('button', { name: 'Chiudi', exact: true }).click();
+      await expect(search).toHaveValue('Transformed');
       const derived = page.getByRole('row', {
-        name: 'Dettagli esperimento Transformed source · Feature selezionate',
+        name: 'Dettagli esperimento Transformed source · Selection 1',
         exact: true,
       });
       await expect(derived).toBeVisible({ timeout: 60000 });
@@ -132,6 +129,43 @@ for (const width of [1280, 390]) {
             experiment.result.testEvaluation,
         ),
       ).toBe(true);
+      await page.reload();
+      await page
+        .getByRole('button', {
+          name: `Apri progetto: Holdout ${width}`,
+          exact: true,
+        })
+        .click();
+      await page
+        .getByRole('button', {
+          name: 'Apri laboratorio: Holdout flow',
+          exact: true,
+        })
+        .click();
+      await page
+        .getByRole('row', {
+          name: 'Dettagli esperimento Transformed source',
+          exact: true,
+        })
+        .click();
+      await detail
+        .getByRole('button', {
+          name: 'Selezione automatica delle feature',
+          exact: true,
+        })
+        .click();
+      await expect(
+        detail.getByText(/Nessun’altra feature da eliminare/),
+      ).toBeVisible();
+      await expect(detail.getByText('Feature mantenute: x')).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath('selection-progress.png'),
+        fullPage: true,
+      });
+      const history = await page.request
+        .get(`/api/v1/laboratories/${lab.id}/feature-selections`)
+        .then((r) => r.json());
+      expect(history).toHaveLength(1);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.15.0 (2026-10-16)
+
+### Feat
+
+- analyze saved models and generate feature-selection experiments
+
 ## v0.14.0 (2026-10-16)
 
 ### Feat

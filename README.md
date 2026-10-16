@@ -151,8 +151,8 @@ The backend validates the entire expanded batch before inserting any jobs in one
 transaction. Persisted experiments still contain one resolved model and target;
 `batch` metadata retains source configuration ID, target and overall position.
 No table migration is required. Historical single, baseline, multi-run, HPO and
-pipeline endpoints remain compatible. Historical and feature-selection-derived
-configurations open as one algorithm card, retaining fixed baseline recipes.
+pipeline endpoints remain compatible. Configurations copied from historical or
+selection-generated experiments open as one algorithm card, retaining fixed baseline recipes.
 
 ### Hyperparameter search and feature importance
 
@@ -177,17 +177,26 @@ that metric determines the best finite completed result using
 while trials are active and does not imply statistical significance. Failed or
 interrupted trials do not stop the queue. Deleting trials updates the summary.
 
-The separate Feature Importance panel accepts any completed experiment, including
-baseline, multi-run and HPO trials. It lists the exact final model features and
-re-trains the saved pipeline on every laboratory fold. It always uses the first
-laboratory metric, with the experiment's classification threshold and training
-settings. Permutations default to 5 and accept integers from 1 through 100.
+Select a completed experiment in the results table to access Feature Importance
+and Automatic Feature Selection immediately above the table. Each action opens a
+confirmation dialog with the fixed source experiment, first laboratory metric,
+and permutation count (default 5, integers 1 through 100). Starting opens the
+experiment detail on the submitted job. Closing the view does not stop the worker.
+The detail contains separate persistent histories, initially selecting the latest
+run, plus configuration and fold results; the trained-model and technical sections
+are retired.
 
-`ImportancePipeline` delegates fitting to Studio's existing estimator, then exposes
-fitted transformations and the final predictor as native Pipeline steps. EmpiricML
-0.2.3 materializes preprocessing and permutes each final feature independently:
-10 original columns and 10 derived inputs produce 20 separate importances.
-Analyses use temporary artifact directories and never change original models,
+`SavedImportancePipeline` satisfies native `Pipeline.fit()` calls by loading the
+corresponding `fold-N.joblib`; no model or transformer is fitted. The committed
+laboratory checkpoint supplies the original data and CV partitions. All folds,
+experiment identity and saved configurations must match. Missing, corrupt or
+incompatible artifacts fail explicitly with no fallback training. A legacy artifact
+without a predictor is usable only without a target transformation.
+
+EmpiricML 0.2.3 materializes saved preprocessing and permutes each final feature
+independently: 10 original columns and 10 derived inputs produce 20 separate
+importances. Saved predictors preserve target inversion, class probabilities and
+the experiment's classification threshold. Analysis never changes original models,
 predictions, native results or checkpoints. Completed results include native fold
 values, configuration, dependency versions and backend means over finite folds.
 Negative values remain visible; undefined values are null. Values represent relative
@@ -199,14 +208,16 @@ interrupts running analyses and preserves queued ones. Active analyses protect t
 experiment, laboratory and project from deletion; deleting an experiment removes
 its analysis history. History responses omit full result tables; job details expose
 them only after successful completion. Existing 0.2.2 checkpoints and historical
-version metadata remain readable without a database schema migration.
+version metadata remain readable without a database schema migration. New jobs use
+`analysisMode: saved-folds`; unmarked queued jobs retain the historical refitting
+behavior, and histories label historical runs separately.
 
 | Endpoint                                             | Request or response                                                                                                                         |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/v1/laboratories/{id}/hpo-experiments`     | `configuration`, `parameterGrid`, `searchType`, optional `numSamples`, `randomSeed`, `primaryMetric`; 202 with `launchId` and `experiments` |
 | `GET /api/v1/laboratories/{id}/hpo-launches`         | Search metadata, status counts, best available trial and provisional flag                                                                   |
 | `POST /api/v1/laboratories/{id}/feature-importances` | `experimentId`, optional `nIters`; 202 with analysis job                                                                                    |
-| `GET /api/v1/laboratories/{id}/feature-importances`  | Analysis history without configuration or result tables                                                                                     |
+| `GET /api/v1/laboratories/{id}/feature-importances`  | Analysis history; optional `experimentId` filter; no configuration or result tables                                                         |
 | `GET /api/v1/jobs/{id}`                              | Persisted status and completed native importance results                                                                                    |
 
 ### Standard estimator catalog
@@ -541,19 +552,26 @@ validation/test rows. Existing records without `targetTransform` use no transfor
 Overflow before fitting is rejected. Native projection warnings and errors for
 predictions outside the invertible range are retained.
 
-Automatic feature selection starts from a completed experiment (including a
-baseline, multi-run or HPO trial). Each iteration refits the Studio pipeline on
-laboratory folds and applies native permutation importance and
-`features_without_importance`: features with native mean importance `<= 0` are
-removed. Undefined values are not converted to zero. Original source columns
-remain available for generating retained features. The first laboratory metric
-is used, with 5 permutations by default (1–100 allowed).
+Automatic feature selection analyzes the saved folds of the selected completed
+experiment and applies native `features_without_importance` before JSON conversion:
+features with native mean importance `<= 0` are removed. Undefined values are not
+converted to zero. No removal ends at the current experiment; removing every feature
+ends without attempting to train a model with no inputs.
 
-“Usa queste feature” opens a temporary single-experiment configuration on the
-overlay editor above the mounted laboratory. Launching is an explicit action. An empty selection cannot start a model. Baseline-derived
-configurations preserve native imputer/scaler recipes through a validated
-`baselinePresetId`; fixed recipe parameters remain in force. Add a separate manual
-algorithm card for custom parameters or search. The source experiment is unchanged.
+Each nonempty reduction creates a new, independent laboratory experiment with
+origin and step metadata. Only its name and final features change; model settings,
+preprocessing source columns, baseline recipe and target transformation are retained.
+The ordinary evaluation path trains/saves its folds, evaluates the test dataset
+snapshotted when selection started, and publishes results, checkpoint and progress
+in one transaction. Test scores never determine removal. The worker then analyzes
+the newly saved models and repeats, without requiring score improvement.
+
+The source detail shows completed steps, removed/retained features, intermediate
+experiments and the final outcome. Completed experiments and progress survive
+failures and worker restarts; active work is failed/interrupted without automatic
+retry. Involved experiments cannot be deleted during selection. Once finished,
+generated experiments remain autonomous even if the origin is deleted. Histories
+can be filtered by `experimentId`; historical selection results remain readable.
 
 A laboratory may attach one optional external test dataset at creation or later.
 It must differ from training, include every original training column and target,
@@ -593,9 +611,9 @@ Old manual evaluations are not imported into the summary table.
 | `POST /api/v1/projects/{id}/laboratories`           | Optional `testDatasetId`                        |
 | `PUT /api/v1/laboratories/{id}/test-dataset`        | `{datasetId}`; replacement conflicts return 409 |
 | `POST /api/v1/laboratories/{id}/feature-selections` | `{experimentId, nIters}`; queued job, 202       |
-| `GET /api/v1/laboratories/{id}/feature-selections`  | Summary history                                 |
+| `GET /api/v1/laboratories/{id}/feature-selections`  | Summary history; optional `experimentId` filter |
 | `POST /api/v1/laboratories/{id}/test-evaluations`   | `{experimentId}`; queued job, 202               |
-| `GET /api/v1/laboratories/{id}/test-evaluations`    | Summary history                                 |
+| `GET /api/v1/laboratories/{id}/test-evaluations`    | Summary history; optional `experimentId` filter |
 | `GET /api/v1/jobs/{id}`                             | Status and complete result for either analysis  |
 
 Both analyses are experiment children in the persistent sequential queue. Active

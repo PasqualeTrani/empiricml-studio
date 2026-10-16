@@ -71,7 +71,7 @@ it('traps keyboard focus, closes on Escape and restores the opener', async () =>
   expect(document.body.style.overflow).toBe('');
 });
 
-it('shows dashes when fitted and best iterations are not applicable', () => {
+it('keeps fold results and removes model and technical sections', () => {
   render(
     <ModelDetailModal
       laboratory={null}
@@ -105,7 +105,9 @@ it('shows dashes when fitted and best iterations are not applicable', () => {
       }
     />,
   );
-  expect(screen.getAllByRole('cell', { name: '—' })).toHaveLength(2);
+  expect(screen.getByText('Risultati per fold')).toBeTruthy();
+  expect(screen.queryByText('Modelli addestrati')).toBeNull();
+  expect(screen.queryByText('Versioni e parametri tecnici')).toBeNull();
 });
 
 it('skips nested summaries and hidden controls when wrapping modal focus', async () => {

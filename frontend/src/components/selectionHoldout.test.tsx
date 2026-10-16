@@ -80,7 +80,7 @@ it('submits a selection and shows its persisted result', async () => {
     target: { value: '3' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Avvia selezione' }));
-  await screen.findByRole('button', { name: 'Usa queste feature' });
+  await screen.findByText('Mantenute: x');
   expect(fetch).toHaveBeenCalledWith(
     '/api/v1/laboratories/lab/feature-selections',
     expect.objectContaining({

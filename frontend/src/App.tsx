@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { AnalysisFocus } from './types/empiric';
 import { useTheme } from './hooks/useTheme';
 import { useWorkspaceState } from './hooks/useWorkspaceState';
 import { workspaceActions } from './hooks/workspaceActions';
@@ -13,6 +15,7 @@ import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { ToastContainer } from './components/Toast';
 
 export default function App() {
+  const [analysisFocus, setAnalysisFocus] = useState<AnalysisFocus>();
   const { theme, toggleTheme } = useTheme();
   const workspace = useWorkspaceState();
   const {
@@ -86,7 +89,10 @@ export default function App() {
             onBack={handleBackToProjectDetail}
             onOpenNewExperiment={() => setIsCreateExperimentOpen(true)}
             onAddExperiment={handleAddExperiment}
-            onInspectExperiment={(exp) => setInspectedExperiment(exp)}
+            onInspectExperiment={(exp, focus) => {
+              setAnalysisFocus(focus);
+              setInspectedExperiment(exp);
+            }}
           />
         )}
         {selectedLab && isCreateExperimentOpen && (
@@ -122,6 +128,11 @@ export default function App() {
           ) || inspectedExperiment
         }
         laboratory={selectedLab}
+        initialAnalysis={analysisFocus}
+        onInspect={(exp) => {
+          setAnalysisFocus(undefined);
+          setInspectedExperiment(exp);
+        }}
         onClose={() => setInspectedExperiment(null)}
       />
 

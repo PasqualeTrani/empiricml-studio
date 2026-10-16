@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { TestTube2 } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { Experiment, Laboratory } from '../types/empiric';
+import { AnalysisFocus, Experiment, Laboratory } from '../types/empiric';
+import { ExperimentFeatureAnalysis } from './ExperimentFeatureAnalysis';
 import { NativeResultsTable } from './NativeResultsTable';
 import { statusLabel } from './ExperimentStatus';
 
@@ -9,13 +10,25 @@ export function ModelDetailModal({
   experiment,
   laboratory,
   onClose,
+  initialAnalysis,
+  onInspect,
 }: {
   experiment: Experiment | null;
   laboratory: Laboratory | null;
   onClose: () => void;
+  initialAnalysis?: AnalysisFocus;
+  onInspect?: (experiment: Experiment) => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  useModalFocus(!!experiment, onClose, closeRef);
+  const analysisRef = useRef<HTMLButtonElement>(null);
+  useModalFocus(
+    !!experiment,
+    onClose,
+    initialAnalysis && laboratory && experiment?.status === 'completed'
+      ? analysisRef
+      : closeRef,
+  );
+
   if (!experiment) return null;
   const config = experiment.configuration;
   return (
@@ -81,6 +94,22 @@ export function ModelDetailModal({
             )}
           </section>
         )}
+        {experiment.selection && (
+          <p>
+            Origine: {experiment.selection.sourceName} · Passaggio{' '}
+            {experiment.selection.step}
+          </p>
+        )}
+        {laboratory && experiment.status === 'completed' && (
+          <ExperimentFeatureAnalysis
+            key={experiment.id}
+            experiment={experiment}
+            laboratory={laboratory}
+            initialFocus={initialAnalysis}
+            focusRef={analysisRef}
+            onInspect={onInspect}
+          />
+        )}
         {config.baselinePreset && (
           <section className="detail-section">
             <h3>Preset baseline</h3>
@@ -140,39 +169,6 @@ export function ModelDetailModal({
                 metrics={laboratory?.metrics || []}
               />
             </section>
-            <section className="detail-section">
-              <h3>Modelli addestrati</h3>
-              <div className="table-scroll">
-                <table className="native-table">
-                  <thead>
-                    <tr>
-                      <th>Fold</th>
-                      <th>Iterazioni</th>
-                      <th>Iterazione migliore</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {experiment.result.folds.map((f) => (
-                      <tr key={f.fold}>
-                        <td>{f.fold}</td>
-                        <td>{f.fittedIterations ?? '—'}</td>
-                        <td>{f.bestIteration ?? '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-            <details className="technical-details">
-              <summary>Versioni e parametri tecnici</summary>
-              <pre>
-                {JSON.stringify(
-                  { configuration: config, ...experiment.result },
-                  null,
-                  2,
-                )}
-              </pre>
-            </details>
           </>
         )}
         <footer className="modal-actions">

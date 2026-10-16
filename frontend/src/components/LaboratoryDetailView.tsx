@@ -1,10 +1,10 @@
-import { ExperimentAnalysisPanel } from './ExperimentAnalysisPanel';
+import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
 import { CreateExperimentModal } from './CreateExperimentModal';
-import { FeatureImportancePanel } from './FeatureImportancePanel';
 import { useEffect, useState } from 'react';
 import { copyExperimentConfiguration } from '../hooks/experimentComposition';
 import { ChevronLeft, Plus, TestTube2 } from 'lucide-react';
 import {
+  AnalysisFocus,
   EditorConfiguration,
   Experiment,
   Laboratory,
@@ -21,7 +21,7 @@ interface Props {
   onBack: () => void;
   onOpenNewExperiment: () => void;
   onAddExperiment?: () => void | Promise<void>;
-  onInspectExperiment: (experiment: Experiment) => void;
+  onInspectExperiment: (experiment: Experiment, focus?: AnalysisFocus) => void;
 }
 export function LaboratoryDetailView({
   project,
@@ -31,6 +31,10 @@ export function LaboratoryDetailView({
   onInspectExperiment,
   onAddExperiment,
 }: Props) {
+  const [analysis, setAnalysis] = useState<{
+    experiment: Experiment;
+    kind: AnalysisFocus['kind'];
+  }>();
   const [query, setQuery] = useState('');
   const [compact, setCompact] = useState(false);
   const [derived, setDerived] = useState<EditorConfiguration>();
@@ -50,6 +54,18 @@ export function LaboratoryDetailView({
   );
   return (
     <>
+      {analysis && (
+        <FeatureAnalysisDialog
+          experiment={analysis.experiment}
+          laboratory={laboratory}
+          kind={analysis.kind}
+          onClose={() => setAnalysis(undefined)}
+          onStarted={(focus) => {
+            setAnalysis(undefined);
+            onInspectExperiment(analysis.experiment, focus);
+          }}
+        />
+      )}
       {derived && (
         <CreateExperimentModal
           laboratory={laboratory}
@@ -154,6 +170,32 @@ export function LaboratoryDetailView({
               />
             </label>
           </div>
+          {selected && (
+            <div className="results-toolbar" aria-label="Azioni sulle feature">
+              <button
+                type="button"
+                onClick={() =>
+                  setAnalysis({
+                    experiment: selected,
+                    kind: 'feature-importances',
+                  })
+                }
+              >
+                Importanza delle feature
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setAnalysis({
+                    experiment: selected,
+                    kind: 'feature-selections',
+                  })
+                }
+              >
+                Selezione automatica delle feature
+              </button>
+            </div>
+          )}
           <NativeResultsTable
             table={laboratory.results}
             metrics={laboratory.metrics}
@@ -191,16 +233,6 @@ export function LaboratoryDetailView({
           </section>
         )}
         <ComparisonPanel laboratory={laboratory} />
-        <ExperimentAnalysisPanel
-          key={`selection-${laboratory.id}`}
-          laboratory={laboratory}
-          kind="feature-selections"
-          onUse={setDerived}
-        />
-        <FeatureImportancePanel
-          key={`importance-${laboratory.id}`}
-          laboratory={laboratory}
-        />
       </div>
     </>
   );

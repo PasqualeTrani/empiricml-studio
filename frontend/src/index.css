@@ -27,12 +27,12 @@
 
 html.dark {
   --bg-canvas: #090e0c;
-  --bg-surface: #0f1714;
-  --bg-surface-elevated: #15221d;
-  --bg-subtle: #192720;
+  --bg-surface: #101a15;
+  --bg-surface-elevated: #16241d;
+  --bg-subtle: #1b2a22;
   --bg-input: #0b120e;
-  --border-subtle: #22372c;
-  --border-strong: #2e4b3c;
+  --border-subtle: #24402f;
+  --border-strong: #335442;
   --text-primary: #f8fafc; /* 17.8:1 contrast against dark canvas */
   --text-secondary: #cbd5e1; /* 11.2:1 contrast against dark canvas */
   --text-muted: #94a3b8; /* 6.5:1 contrast against dark canvas */
@@ -46,7 +46,7 @@ html.dark {
   --status-danger-fg: #f87171;
   --status-danger-bg: rgba(239, 68, 68, 0.15);
   --focus-ring: #10b981;
-  --card-shadow: 0 4px 20px -2px rgb(0 0 0 / 0.5);
+  --card-shadow: 0 6px 24px -4px rgb(0 0 0 / 0.55);
 }
 
 @layer base {
@@ -200,6 +200,25 @@ html.dark {
   background: var(--bg-surface);
   box-shadow: var(--card-shadow);
   font-size: 0.8125rem;
+  animation: panel-in 160ms ease-out;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .editor-panel {
+    padding: 2rem;
+  }
 }
 
 .modal-heading,
@@ -296,6 +315,15 @@ textarea:focus {
   border-radius: 0.5rem;
   cursor: pointer;
   font-weight: 600;
+  transition:
+    background-color 120ms ease,
+    transform 80ms ease;
+}
+
+.analysis-panel button:not(:disabled):active,
+.editor-panel button:not(:disabled):active,
+.comparison-panel button:not(:disabled):active {
+  transform: scale(0.97);
 }
 
 :where(.editor-panel) button:hover,
@@ -425,6 +453,22 @@ button.primary-action:hover {
   overflow-x: auto;
 }
 
+.results-panel .table-scroll {
+  max-height: min(60vh, 42rem);
+  overflow-y: auto;
+}
+
+.native-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-subtle);
+}
+
+.native-table thead tr:nth-child(2) th {
+  top: 2.25rem;
+}
+
 .native-table {
   width: 100%;
   text-align: left;
@@ -474,6 +518,14 @@ button.primary-action:hover {
   font-weight: 700;
 }
 
+.native-table .best-value {
+  color: var(--status-success-fg);
+}
+
+.native-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
 .native-table tbody tr[tabindex] {
   cursor: pointer;
 }
@@ -517,6 +569,28 @@ button.primary-action:hover {
   padding: 0.25rem 0.5rem;
   border-radius: 0.375rem;
   background: var(--bg-subtle);
+}
+
+.status-badge[class*='status-']::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-completed {
+  color: var(--status-success-fg);
+}
+
+.status-queued {
+  color: var(--text-secondary);
+}
+
+.status-running {
+  color: var(--status-warning-fg);
 }
 
 .status-failed,
@@ -876,4 +950,50 @@ button.primary-action:hover {
 
 .dark .time-window-range input {
   color-scheme: dark;
+}
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .stats-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast-item {
+  animation: toast-in 180ms ease-out;
+}
+
+.skeleton-line {
+  border-radius: 0.375rem;
+  background: linear-gradient(
+    90deg,
+    var(--bg-subtle) 25%,
+    var(--border-subtle) 50%,
+    var(--bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }

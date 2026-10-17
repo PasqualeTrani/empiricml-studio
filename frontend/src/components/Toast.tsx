@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { CheckCircle2, AlertCircle, X, Info } from 'lucide-react';
+import { CircleCheck as CheckCircle2, CircleAlert as AlertCircle, X, Info } from 'lucide-react';
 
 export interface ToastMessage {
   id: string;
@@ -65,7 +65,7 @@ function ToastItem({
   return (
     <div
       role="alert"
-      className="pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-lg transition-all bg-[var(--bg-surface-elevated)] border-[var(--border-strong)] text-[var(--text-primary)]"
+      className="toast-item pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-lg transition-all bg-[var(--bg-surface-elevated)] border-[var(--border-strong)] text-[var(--text-primary)]"
     >
       {icons[toast.type]}
       <div className="flex-1 min-w-0">

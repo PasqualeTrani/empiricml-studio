@@ -1,4 +1,4 @@
-import { Pencil, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
+import { Pencil, Trash2, ChevronUp, ChevronDown, CircleCheck as CheckCircle2 } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import { useCardActivation } from '../hooks/useCardActivation';
 import { useDraggable, useDroppable } from '@dnd-kit/react';
@@ -63,6 +63,13 @@ export function CanvasSlot({
         </button>
       )}
       <span className="section-count">{count} configurati</span>
+      {count > 0 && (
+        <CheckCircle2
+          size={16}
+          aria-hidden="true"
+          className="section-complete"
+        />
+      )}
       <button
         type="button"
         className="section-toggle"

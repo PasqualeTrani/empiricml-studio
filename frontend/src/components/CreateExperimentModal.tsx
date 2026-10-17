@@ -2,11 +2,14 @@ import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { ExperimentWorkspace } from './ExperimentWorkspace';
-import { EditorConfiguration, Laboratory } from '../types/empiric';
+import {
+  EditorConfiguration,
+  ExperimentComposition,
+  Laboratory,
+} from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
 import { Play } from 'lucide-react';
 import { compositionCounts } from '../hooks/experimentComposition';
-
 interface Props {
   initialConfiguration?: EditorConfiguration;
   laboratory: Laboratory;
@@ -92,6 +95,19 @@ export function CreateExperimentModal({
             <strong>Anteprima pipeline</strong>
             <p role="status">{editor.previewStatus}</p>
             <p>
+              {configuredSections(config, laboratory)} di 4 sezioni configurate
+            </p>
+            <div className="section-progress" aria-hidden="true">
+              {[0, 1, 2, 3].map((index) => (
+                <span
+                  key={index}
+                  data-filled={
+                    sectionState(config, laboratory)[index] ? 'true' : 'false'
+                  }
+                />
+              ))}
+            </div>
+            <p>
               {counts.total} esperimenti ·{' '}
               {counts.total * (laboratory.partitionCount ?? laboratory.cvFolds)}{' '}
               valutazioni sui fold
@@ -126,4 +142,23 @@ export function CreateExperimentModal({
     </div>,
     document.body,
   );
+}
+
+function sectionState(
+  config: ExperimentComposition,
+  laboratory: Laboratory,
+): boolean[] {
+  return [
+    config.steps.length > 0,
+    config.features.length > 0,
+    config.algorithms.length > 0,
+    laboratory.problem !== 'binary' || config.targetTransforms.length > 0,
+  ];
+}
+
+function configuredSections(
+  config: ExperimentComposition,
+  laboratory: Laboratory,
+): number {
+  return sectionState(config, laboratory).filter(Boolean).length;
 }

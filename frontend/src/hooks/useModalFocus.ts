@@ -86,7 +86,7 @@ function restoreFocus(previous: HTMLElement | null) {
   if (previous?.isConnected) previous.focus();
   else {
     const controls = document.querySelectorAll<HTMLElement>(
-      '[role="dialog"] button:not(:disabled), [role="dialog"] input:not(:disabled)',
+      '[role="dialog"] button:not(:disabled), [role="dialog"] input:not(:disabled), .experiment-page button:not(:disabled)',
     );
     Array.from(controls).find(isVisibleControl)?.focus();
   }

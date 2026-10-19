@@ -92,7 +92,9 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByText('Baseline comparison · 1 · Original · 1 di 10'),
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
+      await page
+        .getByRole('button', { name: 'Torna al laboratorio', exact: true })
+        .click();
       await openEditor(page);
       await page
         .getByRole('textbox', { name: 'Nome esperimento', exact: true })

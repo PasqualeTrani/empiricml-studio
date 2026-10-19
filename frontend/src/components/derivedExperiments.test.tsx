@@ -1,3 +1,5 @@
+import { useExperimentPages } from '../hooks/useExperimentPages';
+import { ExperimentEditorPage } from './ExperimentEditorPage';
 import {
   act,
   fireEvent,
@@ -138,6 +140,31 @@ it('does not add selection controls to fold results', () => {
   expect(screen.queryByText('Seleziona esperimento')).toBeNull();
 });
 
+function PageFixture(properties: Parameters<typeof LaboratoryDetailView>[0]) {
+  const navigation = useExperimentPages();
+  return (
+    <>
+      <div hidden={!!navigation.page}>
+        <LaboratoryDetailView
+          {...properties}
+          onOpenNewExperiment={(config) => {
+            properties.onOpenNewExperiment(config);
+            navigation.openEditor(config);
+          }}
+        />
+      </div>
+      {navigation.page?.kind === 'editor' && (
+        <ExperimentEditorPage
+          laboratory={properties.laboratory}
+          initialConfiguration={navigation.page.configuration}
+          onClose={navigation.close}
+          onAddExperiment={() => {}}
+        />
+      )}
+    </>
+  );
+}
+
 it('prefills once, preserves edits across resource loading and polling, cancels without submission and retains edits after launch failure', async () => {
   let resolveCatalog!: (value: unknown) => void;
   const pendingCatalog = new Promise((resolve) => {
@@ -171,7 +198,7 @@ it('prefills once, preserves edits across resource loading and polling, cancels 
       return { ok: true, status: 200, json: async () => data };
     }),
   );
-  const view = render(<LaboratoryDetailView {...props} />);
+  const view = render(<PageFixture {...props} />);
   fireEvent.click(select('Alpha'));
   fireEvent.click(copyButton()!);
   expect(
@@ -187,10 +214,7 @@ it('prefills once, preserves edits across resource loading and polling, cancels 
   await act(async () => resolveCatalog(catalog));
   await screen.findByText('Anteprima pronta', {}, { timeout: 5000 });
   view.rerender(
-    <LaboratoryDetailView
-      {...props}
-      laboratory={structuredClone(laboratory)}
-    />,
+    <PageFixture {...props} laboratory={structuredClone(laboratory)} />,
   );
   expect(
     screen.getByRole('textbox', { name: 'Nome esperimento' }),
@@ -245,5 +269,6 @@ it('prefills once, preserves edits across resource loading and polling, cancels 
   fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
   fireEvent.click(screen.getByRole('button', { name: 'Torna al laboratorio' }));
   fireEvent.click(screen.getByRole('button', { name: 'Nuovo Esperimento' }));
-  expect(props.onOpenNewExperiment).toHaveBeenCalledTimes(1);
+  expect(props.onOpenNewExperiment).toHaveBeenCalledTimes(3);
+  expect(props.onOpenNewExperiment).toHaveBeenLastCalledWith(undefined);
 }, 15000);

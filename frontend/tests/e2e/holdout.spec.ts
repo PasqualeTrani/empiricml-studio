@@ -101,13 +101,15 @@ for (const width of [1280, 390]) {
       });
       await selection.getByLabel('Permutazioni per feature').fill('1');
       await selection.getByRole('button', { name: 'Avvia selezione' }).click();
-      const detail = page.getByRole('dialog', { name: 'Dettagli esperimento' });
+      const detail = page.getByRole('region', { name: 'Dettagli esperimento' });
       await expect(
         detail.getByText(/Nessun’altra feature da eliminare/),
       ).toBeVisible({ timeout: 60000 });
       await expect(detail.getByText('Feature mantenute: x')).toBeVisible();
       await expect(detail.getByText('Feature eliminate: z')).toBeVisible();
-      await detail.getByRole('button', { name: 'Chiudi', exact: true }).click();
+      await detail
+        .getByRole('button', { name: 'Torna al laboratorio', exact: true })
+        .click();
       await expect(search).toHaveValue('Transformed');
       const derived = page.getByRole('row', {
         name: 'Dettagli esperimento Transformed source · Selection 1',
@@ -150,7 +152,7 @@ for (const width of [1280, 390]) {
         .click();
       await detail
         .getByRole('button', {
-          name: 'Selezione automatica delle feature',
+          name: 'Cronologia selezioni',
           exact: true,
         })
         .click();

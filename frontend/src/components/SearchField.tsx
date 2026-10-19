@@ -4,7 +4,7 @@ export const projectSearch = {
   label: 'Cerca progetti per nome, descrizione o dataset',
   type: 'search',
   placeholder: 'Cerca progetti per nome, descrizione o dataset...',
-  containerClass: 'relative flex-1 max-w-lg',
+  containerClass: 'project-search relative flex-1',
   iconClass:
     'absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)] pointer-events-none',
   inputClass:

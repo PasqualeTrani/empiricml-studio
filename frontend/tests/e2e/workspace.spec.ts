@@ -102,7 +102,9 @@ test('empty workspace through upload, generated feature, real training and reloa
   await expect(resultRow).toBeVisible({ timeout: 60000 });
   await resultRow.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog')).toContainText('x_squared');
+  await expect(
+    page.getByRole('region', { name: 'Dettagli esperimento' }),
+  ).toContainText('x_squared');
   await expect(
     page.getByRole('table', { name: 'Risultati dei fold' }),
   ).toBeVisible();
@@ -198,7 +200,7 @@ test('empty workspace through upload, generated feature, real training and reloa
         page.getByText('Anteprima pronta', { exact: true }),
       ).toBeVisible({ timeout: 30000 });
       await addCanvasItem(page, 'Features', 'x');
-      const modal = page.getByRole('dialog', { name: 'Editor esperimento' });
+      const modal = page.getByRole('region', { name: 'Editor esperimento' });
       await expect(
         modal.getByRole('button', { name: 'Torna al laboratorio' }),
       ).toBeInViewport();
@@ -208,12 +210,13 @@ test('empty workspace through upload, generated feature, real training and reloa
         ),
       ).toBe(true);
       const panel = await page.locator('.experiment-modal').boundingBox();
-      const margin = width < 600 ? 8 : 24;
+      const navbar = await page.getByRole('banner').boundingBox();
+      const margin = width < 768 ? 8 : 14;
       expect(panel).toMatchObject({
         x: margin,
-        y: margin,
+        y: navbar!.y + navbar!.height + (width < 768 ? 8 : 12),
         width: width - margin * 2,
-        height: 941 - margin * 2,
+        height: 941 - 60 - margin - (width < 768 ? 8 : 12),
       });
       await expect(modal.getByRole('navigation')).toHaveCount(0);
       await expect(modal.getByText('EmpiricML')).toHaveCount(0);

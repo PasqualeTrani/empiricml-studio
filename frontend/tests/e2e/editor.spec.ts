@@ -31,13 +31,15 @@ test('preserves the laboratory and traps only the top dialog, including keyboard
       exact: true,
     });
     await opener.click();
-    const editor = page.getByRole('dialog', { name: 'Editor esperimento' });
+    const editor = page.getByRole('region', { name: 'Editor esperimento' });
     await expect(editor).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Catalogo Componenti' }),
     ).toBeVisible();
-    await expect(search).toHaveValue('preserved search');
-    expect(await search.evaluate((el) => !!el.closest('[inert]'))).toBe(true);
+    await expect(
+      page.locator('input[placeholder="Cerca esperimenti…"]'),
+    ).toHaveValue('preserved search');
+    await expect(search).toHaveCount(0);
     await page.mouse.click(2, 2);
     await expect(editor).toBeVisible();
     await page

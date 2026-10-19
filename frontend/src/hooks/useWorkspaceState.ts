@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Project, Experiment } from '../types/empiric';
+import { Project } from '../types/empiric';
 import { api } from '../api';
 import { ToastMessage } from '../components/Toast';
 const LOCAL_STORAGE_KEY = 'empiricml_studio_v3';
@@ -45,9 +45,6 @@ export function useWorkspaceState() {
   // Modals
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
   const [isCreateLabOpen, setIsCreateLabOpen] = useState(false);
-  const [isCreateExperimentOpen, setIsCreateExperimentOpen] = useState(false);
-  const [inspectedExperiment, setInspectedExperiment] =
-    useState<Experiment | null>(null);
 
   // Safe In-App Delete Confirmation State (replaces window.confirm)
   const [deleteConfirmation, setDeleteConfirmation] = useState<{
@@ -93,10 +90,6 @@ export function useWorkspaceState() {
     setIsCreateProjectOpen,
     isCreateLabOpen,
     setIsCreateLabOpen,
-    isCreateExperimentOpen,
-    setIsCreateExperimentOpen,
-    inspectedExperiment,
-    setInspectedExperiment,
     deleteConfirmation,
     setDeleteConfirmation,
     toasts,

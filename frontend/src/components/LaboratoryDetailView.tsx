@@ -1,5 +1,4 @@
 import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
-import { CreateExperimentModal } from './CreateExperimentModal';
 import { useEffect, useState } from 'react';
 import { copyExperimentConfiguration } from '../hooks/experimentComposition';
 import { ChevronLeft, Plus, TestTube2 } from 'lucide-react';
@@ -19,8 +18,7 @@ interface Props {
   project: Project;
   laboratory: Laboratory;
   onBack: () => void;
-  onOpenNewExperiment: () => void;
-  onAddExperiment?: () => void | Promise<void>;
+  onOpenNewExperiment: (configuration?: EditorConfiguration) => void;
   onInspectExperiment: (experiment: Experiment, focus?: AnalysisFocus) => void;
 }
 export function LaboratoryDetailView({
@@ -29,7 +27,6 @@ export function LaboratoryDetailView({
   onBack,
   onOpenNewExperiment,
   onInspectExperiment,
-  onAddExperiment,
 }: Props) {
   const [analysis, setAnalysis] = useState<{
     experiment: Experiment;
@@ -37,7 +34,6 @@ export function LaboratoryDetailView({
   }>();
   const [query, setQuery] = useState('');
   const [compact, setCompact] = useState(false);
-  const [derived, setDerived] = useState<EditorConfiguration>();
   const [selection, setSelection] = useState<{ labId: string; id: string }>();
   const selected = laboratory.experiments.find(
     (experiment) =>
@@ -48,7 +44,6 @@ export function LaboratoryDetailView({
   useEffect(() => {
     if (!selected) setSelection(undefined);
   }, [selected]);
-  useEffect(() => setDerived(undefined), [laboratory.id]);
   const pending = laboratory.experiments.filter(
     (e) => e.status !== 'completed',
   );
@@ -66,15 +61,7 @@ export function LaboratoryDetailView({
           }}
         />
       )}
-      {derived && (
-        <CreateExperimentModal
-          laboratory={laboratory}
-          initialConfiguration={derived}
-          onClose={() => setDerived(undefined)}
-          onAddExperiment={onAddExperiment || (() => {})}
-        />
-      )}
-      <div className="space-y-6 pb-16">
+      <div className="laboratory-view space-y-6 pb-16">
         <nav
           aria-label="Percorso di navigazione"
           className="flex items-center gap-2 text-xs text-[var(--text-muted)]"
@@ -116,7 +103,7 @@ export function LaboratoryDetailView({
                   type="button"
                   className="min-h-[44px] rounded-lg border border-[var(--border-subtle)] px-3 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   onClick={() =>
-                    setDerived(
+                    onOpenNewExperiment(
                       copyExperimentConfiguration(selected.configuration),
                     )
                   }
@@ -132,7 +119,7 @@ export function LaboratoryDetailView({
               </div>
             )}
             <button
-              onClick={onOpenNewExperiment}
+              onClick={() => onOpenNewExperiment()}
               className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:scale-95 rounded-lg transition-all shadow-sm flex items-center gap-2 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />

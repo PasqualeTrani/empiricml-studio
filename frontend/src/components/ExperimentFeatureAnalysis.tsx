@@ -18,12 +18,14 @@ function AnalysisHistory({
   laboratory,
   kind,
   initialJobId,
+  showHistory,
   onInspect,
 }: {
   experiment: Experiment;
   laboratory: Laboratory;
   kind: AnalysisFocus['kind'];
   initialJobId?: string;
+  showHistory: boolean;
   onInspect?: (experiment: Experiment) => void;
 }) {
   const [chosenId, setChosenId] = useState(initialJobId);
@@ -47,40 +49,39 @@ function AnalysisHistory({
       className="detail-section"
       aria-label={selection ? 'Cronologia selezioni' : 'Cronologia importanza'}
     >
-      <h3>{selection ? 'Cronologia selezioni' : 'Cronologia importanza'}</h3>
-      <p>
-        {selection
-          ? 'Ogni riduzione crea un esperimento autonomo. La chiusura della vista lascia proseguire il lavoro.'
-          : 'Permutazione indipendente di ogni feature finale dopo il preprocessing. La media usa solo valori finiti; i valori negativi e indefiniti sono conservati.'}
-      </p>
       {history?.error && <p role="alert">{history.error}</p>}
       {history?.data?.length === 0 && (
         <p>Nessuna elaborazione per questo esperimento.</p>
       )}
-      <ul>
-        {history?.data?.map((item) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              aria-pressed={item.id === jobId}
-              onClick={() => setChosenId(item.id)}
-            >
-              {formatTimestamp(item.createdAt)} · {item.nIters ?? '—'}{' '}
-              permutazioni · {statusLabel(item.status)}
-            </button>
-            {' · '}
-            {item.analysisMode === 'saved-folds'
-              ? 'Modelli salvati'
-              : 'Storica con riaddestramento'}
-          </li>
-        ))}
-      </ul>
+      <div className="analysis-history-list" hidden={!showHistory}>
+        <ul>
+          {history?.data?.map((item) => (
+            <li key={item.id}>
+              <button
+                type="button"
+                aria-pressed={item.id === jobId}
+                onClick={() => setChosenId(item.id)}
+              >
+                {formatTimestamp(item.createdAt)} · {item.nIters ?? '—'}{' '}
+                permutazioni · {statusLabel(item.status)}
+              </button>
+              {' · '}
+              {item.analysisMode === 'saved-folds'
+                ? 'Modelli salvati'
+                : 'Storica con riaddestramento'}
+            </li>
+          ))}
+        </ul>
+      </div>
       {detail?.error && <p role="alert">{detail.error}</p>}
       {job && (
         <>
           <p role="status">
             {job.metric} · {job.nIters ?? '—'} permutazioni ·{' '}
-            {statusLabel(job.status)}
+            {statusLabel(job.status)} ·{' '}
+            {job.analysisMode === 'saved-folds'
+              ? 'Modelli salvati'
+              : 'Storica con riaddestramento'}
           </p>
           {job.error && <p role="alert">{job.error}</p>}
           {!selection && importanceJob?.result && (
@@ -115,34 +116,56 @@ export function ExperimentFeatureAnalysis({
   focusRef?: RefObject<HTMLButtonElement | null>;
   onInspect?: (experiment: Experiment) => void;
 }) {
+  const [showHistory, setShowHistory] = useState(false);
   const [kind, setKind] = useState<AnalysisFocus['kind']>(
     initialFocus?.kind || 'feature-importances',
   );
+  const chooseHistory = (next: AnalysisFocus['kind']) => {
+    setShowHistory(next === kind ? !showHistory : true);
+    setKind(next);
+  };
   return (
-    <section aria-label="Analisi delle feature">
-      <div className="results-toolbar">
-        <button
-          type="button"
-          ref={kind === 'feature-importances' ? focusRef : undefined}
-          aria-pressed={kind === 'feature-importances'}
-          onClick={() => setKind('feature-importances')}
-        >
-          Importanza delle feature
-        </button>
-        <button
-          type="button"
-          ref={kind === 'feature-selections' ? focusRef : undefined}
-          aria-pressed={kind === 'feature-selections'}
-          onClick={() => setKind('feature-selections')}
-        >
-          Selezione automatica delle feature
-        </button>
-      </div>
+    <section className="feature-analysis" aria-label="Analisi delle feature">
+      <header className="analysis-heading">
+        <div>
+          <h3>
+            {kind === 'feature-selections'
+              ? 'Selezione automatica delle feature'
+              : 'Importanza delle feature'}
+          </h3>
+          <p>
+            {kind === 'feature-selections'
+              ? 'Ogni riduzione crea un esperimento autonomo. La chiusura della vista lascia proseguire il lavoro.'
+              : 'Permutazione indipendente di ogni feature finale dopo il preprocessing. La media usa solo valori finiti; i valori negativi e indefiniti sono conservati.'}
+          </p>
+        </div>
+        <div className="results-toolbar">
+          <button
+            type="button"
+            ref={kind === 'feature-importances' ? focusRef : undefined}
+            aria-pressed={kind === 'feature-importances'}
+            aria-expanded={kind === 'feature-importances' && showHistory}
+            onClick={() => chooseHistory('feature-importances')}
+          >
+            Cronologia importanza
+          </button>
+          <button
+            type="button"
+            ref={kind === 'feature-selections' ? focusRef : undefined}
+            aria-pressed={kind === 'feature-selections'}
+            aria-expanded={kind === 'feature-selections' && showHistory}
+            onClick={() => chooseHistory('feature-selections')}
+          >
+            Cronologia selezioni
+          </button>
+        </div>
+      </header>
       <AnalysisHistory
         key={kind}
         experiment={experiment}
         laboratory={laboratory}
         kind={kind}
+        showHistory={showHistory}
         initialJobId={
           kind === initialFocus?.kind ? initialFocus.jobId : undefined
         }

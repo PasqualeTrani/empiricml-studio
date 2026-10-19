@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
-import { CreateExperimentModal } from './CreateExperimentModal';
+import { ExperimentEditorPage } from './ExperimentEditorPage';
 import { Catalog, EditorConfiguration, Laboratory } from '../types/empiric';
 
 export const catalog: Catalog = {
@@ -124,7 +124,7 @@ export async function openEditor(
   const added = vi.fn(),
     close = vi.fn();
   render(
-    <CreateExperimentModal
+    <ExperimentEditorPage
       laboratory={{ ...laboratory, problem }}
       initialConfiguration={initialConfiguration}
       onClose={close}

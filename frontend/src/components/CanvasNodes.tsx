@@ -1,5 +1,5 @@
 import { Pencil, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { useCardActivation } from '../hooks/useCardActivation';
 import { useDraggable, useDroppable } from '@dnd-kit/react';
 import { PipelineStep } from '../types/empiric';
@@ -16,20 +16,31 @@ export function CanvasSlot({
   onAdd,
   disabled = false,
   count = 0,
+  populated = count > 0,
+  revision = count,
+  action,
 }: {
   kind: CatalogKind;
   children?: ReactNode;
   onAdd: () => void;
   disabled?: boolean;
   count?: number;
+  populated?: boolean;
+  revision?: string | number;
+  action?: ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(populated);
   const { ref, isDropTarget } = useDroppable({
     id: `slot-${kind}`,
     accept: kind,
     disabled,
     data: { kind },
   });
+  const previous = useRef(revision);
+  useEffect(() => {
+    if (previous.current !== revision || isDropTarget) setExpanded(true);
+    previous.current = revision;
+  }, [revision, isDropTarget]);
   return (
     <section
       ref={ref}
@@ -46,6 +57,7 @@ export function CanvasSlot({
           <small>{categoryDescriptions[kind]}</small>
         </div>
       </div>
+      {action}
       <div className="section-items" hidden={!expanded}>
         {children}
       </div>

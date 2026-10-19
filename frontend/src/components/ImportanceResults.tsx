@@ -84,7 +84,7 @@ export function ImportanceResults({
   const [sort, setSort] = useState<Sort>({ column: 'mean', ascending: false });
   const sorted = [...features].sort((a, b) => compareFeatures(a, b, sort));
   return (
-    <>
+    <div className="importance-results">
       <ImportanceChart features={sorted} />
       <div className="analysis-table-scroll">
         <table className="importance-table">
@@ -103,6 +103,6 @@ export function ImportanceResults({
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   );
 }

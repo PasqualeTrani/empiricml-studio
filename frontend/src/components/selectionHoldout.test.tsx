@@ -8,7 +8,7 @@ import {
 import { afterEach, expect, it, vi } from 'vitest';
 import { AnalysisResults } from './AnalysisResults';
 import { ExperimentAnalysisPanel } from './ExperimentAnalysisPanel';
-import { CreateExperimentModal } from './CreateExperimentModal';
+import { ExperimentEditorPage } from './ExperimentEditorPage';
 import { AnalysisJob, Laboratory } from '../types/empiric';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
 
@@ -106,7 +106,7 @@ it('preserves the derived configuration after asynchronous editor initialization
   );
   vi.stubGlobal('fetch', fetch);
   render(
-    <CreateExperimentModal
+    <ExperimentEditorPage
       laboratory={laboratory}
       initialConfiguration={draft}
       onClose={vi.fn()}

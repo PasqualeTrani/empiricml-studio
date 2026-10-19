@@ -168,7 +168,7 @@ for (const problem of ['regression', 'binary'] as const) {
       });
       await dialog.getByLabel('Permutazioni per feature').fill('1');
       await dialog.getByRole('button', { name: 'Avvia analisi' }).click();
-      const panel = page.getByRole('dialog', { name: 'Dettagli esperimento' });
+      const panel = page.getByRole('region', { name: 'Dettagli esperimento' });
       const table = panel.getByRole('table', {
         name: /Importanza delle feature/,
       });

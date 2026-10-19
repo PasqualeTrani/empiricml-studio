@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ModelDetailModal } from './ModelDetailModal';
+import { ExperimentDetailPage } from './ExperimentDetailPage';
 import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
 import { ExperimentFeatureAnalysis } from './ExperimentFeatureAnalysis';
 import { LaboratoryDetailView } from './LaboratoryDetailView';
@@ -163,12 +163,15 @@ it('loads the latest persisted analysis, keeps historical runs accessible and ne
     name: 'Importanza delle feature: media e valori per fold',
   });
   expect(screen.getByText(/Storica con riaddestramento/)).toBeTruthy();
-  expect(screen.getByText(/Modelli salvati/)).toBeTruthy();
+  expect(screen.getAllByText(/Modelli salvati/).length).toBeGreaterThan(0);
   expect(fetch).toHaveBeenCalledWith(
     '/api/v1/laboratories/lab/feature-importances?experimentId=source',
     expect.anything(),
   );
   expect(fetch).toHaveBeenCalledWith('/api/v1/jobs/job', expect.anything());
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Cronologia importanza' }),
+  );
   fireEvent.click(screen.getByRole('button', { name: /2026-10-15/ }));
   await waitFor(() =>
     expect(fetch).toHaveBeenCalledWith('/api/v1/jobs/older', expect.anything()),
@@ -332,7 +335,7 @@ it('focuses the requested analysis when opening experiment details after submiss
     ),
   );
   render(
-    <ModelDetailModal
+    <ExperimentDetailPage
       experiment={source}
       laboratory={laboratory}
       initialAnalysis={{ kind: 'feature-importances', jobId: 'job' }}
@@ -340,7 +343,53 @@ it('focuses the requested analysis when opening experiment details after submiss
     />,
   );
   const tab = screen.getByRole('button', {
-    name: 'Importanza delle feature',
+    name: 'Cronologia importanza',
   });
   await waitFor(() => expect(document.activeElement).toBe(tab));
 });
+
+it.each([
+  [
+    'Importanza delle feature',
+    'Avvia analisi',
+    'Cronologia importanza',
+    'feature-importances',
+  ],
+  [
+    'Selezione automatica delle feature',
+    'Avvia selezione',
+    'Cronologia selezioni',
+    'feature-selections',
+  ],
+])(
+  'starts %s from the detail page and opens its history',
+  async (action, submit, history, kind) => {
+    const fetch = vi.fn(async (path: string, options: RequestInit) =>
+      response(options.method === 'POST' || path.includes('/jobs/') ? job : []),
+    );
+    vi.stubGlobal('fetch', fetch);
+    render(
+      <ExperimentDetailPage
+        experiment={source}
+        laboratory={laboratory}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: action }));
+    expect(screen.getByRole('dialog', { name: action })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: submit }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(fetch).toHaveBeenCalledWith(
+      `/api/v1/laboratories/lab/${kind}`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ experimentId: 'source', nIters: 5 }),
+      }),
+    );
+    expect(
+      screen
+        .getByRole('button', { name: history })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+  },
+);

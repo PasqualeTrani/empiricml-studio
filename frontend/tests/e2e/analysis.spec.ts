@@ -51,13 +51,14 @@ async function createAnalysisLab(page: Page, problem: 'regression' | 'binary') {
 async function openLab(page: Page, problem: string) {
   await page.goto('/');
   await page
-    .getByRole('button', { name: `Apri progetto: HPO ${problem}`, exact: true })
+    .locator('.project-card')
+    .filter({ hasText: `HPO ${problem}` })
+    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
   await page
-    .getByRole('button', {
-      name: `Apri laboratorio: Analysis ${problem}`,
-      exact: true,
-    })
+    .locator('.laboratory-card')
+    .filter({ hasText: `Analysis ${problem}` })
+    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
 }
 

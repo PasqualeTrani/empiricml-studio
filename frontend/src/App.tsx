@@ -131,7 +131,6 @@ export default function App() {
             }
             laboratory={selectedLab}
             initialAnalysis={navigation.page.focus}
-            onInspect={navigation.inspect}
             onClose={navigation.close}
           />
         )}
@@ -156,6 +155,7 @@ export default function App() {
 
       {/* Destructive Action Error Prevention Modal */}
       <ConfirmDeleteModal
+        key={deleteConfirmation?.id || 'closed'}
         isOpen={!!deleteConfirmation}
         title={
           deleteConfirmation?.type === 'progetto'

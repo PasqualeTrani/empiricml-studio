@@ -74,7 +74,7 @@ afterEach(() => {
 
 it('selects only one completed experiment and isolates checkbox activation from row details', () => {
   render(<LaboratoryDetailView {...props} />);
-  expect(copyButton()).toBeNull();
+  expect(copyButton()).toHaveProperty('disabled', true);
   expect(screen.getAllByRole('checkbox')).toHaveLength(2);
   fireEvent.click(select('Alpha'));
   expect(select('Alpha')).toHaveProperty('checked', true);
@@ -86,7 +86,7 @@ it('selects only one completed experiment and isolates checkbox activation from 
   expect(select('Alpha')).toHaveProperty('checked', false);
   expect(select('Beta')).toHaveProperty('checked', true);
   fireEvent.click(select('Beta'));
-  expect(copyButton()).toBeNull();
+  expect(copyButton()).toHaveProperty('disabled', true);
   const row = screen.getByRole('row', { name: 'Dettagli esperimento Alpha' });
   fireEvent.click(within(row).getByText('Alpha'));
   fireEvent.keyDown(row, { key: ' ' });
@@ -98,7 +98,7 @@ it('retains selection across sorting, filtering, compact mode and polling, but c
   const view = render(<LaboratoryDetailView {...props} />);
   fireEvent.click(select('Alpha'));
   fireEvent.click(screen.getByRole('button', { name: 'Nome esperimento' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Vista compatta' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Vista Compatta' }));
   expect(select('Alpha')).toHaveProperty('checked', true);
   fireEvent.change(screen.getByRole('searchbox'), {
     target: { value: 'Beta' },
@@ -119,7 +119,7 @@ it('retains selection across sorting, filtering, compact mode and polling, but c
       laboratory={{ ...laboratory, experiments: experiments.slice(1) }}
     />,
   );
-  expect(copyButton()).toBeNull();
+  expect(copyButton()).toHaveProperty('disabled', true);
   view.rerender(<LaboratoryDetailView {...props} />);
   expect(select('Alpha')).toHaveProperty('checked', false);
   fireEvent.click(select('Alpha'));
@@ -129,7 +129,7 @@ it('retains selection across sorting, filtering, compact mode and polling, but c
       laboratory={{ ...laboratory, id: 'other' }}
     />,
   );
-  expect(copyButton()).toBeNull();
+  expect(copyButton()).toHaveProperty('disabled', true);
   view.rerender(<LaboratoryDetailView {...props} />);
   expect(select('Alpha')).toHaveProperty('checked', false);
 });

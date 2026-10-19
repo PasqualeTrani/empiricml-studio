@@ -53,10 +53,9 @@ for (const width of [1280, 390]) {
         .then((r) => r.json());
       await page.goto('/');
       await page
-        .getByRole('button', {
-          name: `Apri progetto: Holdout ${width}`,
-          exact: true,
-        })
+        .locator('.project-card')
+        .filter({ hasText: `Holdout ${width}` })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page.getByRole('button', { name: 'Aggiungi test set' }).click();
       await page.getByLabel('Dataset di test').selectOption(holdout.id);
@@ -65,10 +64,9 @@ for (const width of [1280, 390]) {
         .click();
       await expect(page.getByText('Test set: holdout-80.csv')).toBeVisible();
       await page
-        .getByRole('button', {
-          name: 'Apri laboratorio: Holdout flow',
-          exact: true,
-        })
+        .locator('.laboratory-card')
+        .filter({ hasText: 'Holdout flow' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
@@ -102,21 +100,15 @@ for (const width of [1280, 390]) {
       await selection.getByLabel('Permutazioni per feature').fill('1');
       await selection.getByRole('button', { name: 'Avvia selezione' }).click();
       const detail = page.getByRole('region', { name: 'Dettagli esperimento' });
-      await expect(
-        detail.getByText(/Nessun’altra feature da eliminare/),
-      ).toBeVisible({ timeout: 60000 });
-      await expect(detail.getByText('Feature mantenute: x')).toBeVisible();
-      await expect(detail.getByText('Feature eliminate: z')).toBeVisible();
-      await detail
-        .getByRole('button', { name: 'Torna al laboratorio', exact: true })
-        .click();
+      await expect(selection).toHaveCount(0);
+      await expect(detail).toHaveCount(0);
       await expect(search).toHaveValue('Transformed');
       const derived = page.getByRole('row', {
         name: 'Dettagli esperimento Transformed source · Selection 1',
         exact: true,
       });
       await expect(derived).toBeVisible({ timeout: 60000 });
-      await page.getByRole('button', { name: 'Vista compatta' }).click();
+      await page.getByRole('switch', { name: 'Vista Compatta' }).click();
       await expect(derived.getByRole('cell').nth(4)).not.toBeEmpty();
       await expect(
         page.getByRole('region', { name: 'Valutazione finale sul test set' }),
@@ -133,16 +125,14 @@ for (const width of [1280, 390]) {
       ).toBe(true);
       await page.reload();
       await page
-        .getByRole('button', {
-          name: `Apri progetto: Holdout ${width}`,
-          exact: true,
-        })
+        .locator('.project-card')
+        .filter({ hasText: `Holdout ${width}` })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
-        .getByRole('button', {
-          name: 'Apri laboratorio: Holdout flow',
-          exact: true,
-        })
+        .locator('.laboratory-card')
+        .filter({ hasText: 'Holdout flow' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
         .getByRole('row', {
@@ -150,24 +140,30 @@ for (const width of [1280, 390]) {
           exact: true,
         })
         .click();
-      await detail
-        .getByRole('button', {
-          name: 'Cronologia selezioni',
-          exact: true,
-        })
-        .click();
       await expect(
-        detail.getByText(/Nessun’altra feature da eliminare/),
-      ).toBeVisible();
-      await expect(detail.getByText('Feature mantenute: x')).toBeVisible();
+        detail.getByRole('button', { name: 'Cronologia selezioni' }),
+      ).toHaveCount(0);
       await page.screenshot({
-        path: testInfo.outputPath('selection-progress.png'),
+        path: testInfo.outputPath('selection-results.png'),
         fullPage: true,
       });
       const history = await page.request
         .get(`/api/v1/laboratories/${lab.id}/feature-selections`)
         .then((r) => r.json());
       expect(history).toHaveLength(1);
+      await expect
+        .poll(async () =>
+          page.request
+            .get(`/api/v1/jobs/${history[0].id}`)
+            .then((r) => r.json())
+            .then((job) => job.status),
+        )
+        .toBe('completed');
+      const result = await page.request
+        .get(`/api/v1/jobs/${history[0].id}`)
+        .then((r) => r.json());
+      expect(result.progress.conclusion).toBe('no-removal');
+      expect(result.progress.retained).toEqual(['x']);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

@@ -24,11 +24,15 @@ Removing the volume permanently deletes those data.
 
 ## Workspace navigation
 
-Projects offer searchable grid and list layouts with contextual card actions.
+Projects offer searchable grid and list layouts. Project and laboratory cards open only
+through “Visualizza dettagli”; their surfaces are not interactive. Visible delete
+buttons require the exact lowercase text `delete` and explicit confirmation.
+Cancellation restores focus, pending requests cannot repeat, and failures allow retry.
 Open a project, then a laboratory to inspect native results or compare experiments.
 “Crea da selezionato” opens the experiment page with a copy of the selected configuration.
-Experiment details expose analysis confirmation actions, a collapsible batch summary,
-separate importance and selection histories, and native fold results.
+Experiment details place “Elementi dell’esperimento” below the header, followed by
+permutation importance and native fold results. Batch and baseline metadata and
+selection histories are not displayed.
 “Modelli salvati” identifies the analysis mode. Nonnegative importance charts start
 at the left; charts containing negatives keep a centered zero axis. Both themes
 share the same responsive surfaces and locally scrolling tables.
@@ -91,15 +95,13 @@ share the same responsive surfaces and locally scrolling tables.
    New editor launches use threshold 0.5 and disabled early stopping, including
    configurations derived from historical experiments. Saved drafts and their
    controls are retired from the frontend; historical backend contracts remain.
-6. Inspect real fold metrics, training/inference times, effective parameters,
-   requested configuration and package versions. The summary table groups metric
-   columns and initially ranks by the first metric
-   in its expected direction, with missing values last. Search and column
+6. Inspect experiment elements and native fold metrics. The summary table groups metric
+   columns and initially ranks by numeric ID descending, with missing values last. Search and column
    sorting never recalculate native values. Each metric shows Score CV, Overfitting (%),
    Score Test, CV Overfitting (%) and standard deviation. Training scores remain in
-   fold details. “Vista compatta” shows the experiment name and the first four
+   fold details. “Vista Compatta” shows the experiment name and the first four
    columns for every metric. Each laboratory visit starts expanded; polling keeps
-   the selected view. Hiding the sorted column restores the first CV metric sort.
+   the selected view. Hiding the sorted column restores ID descending.
    Missing external scores are empty cells in both views.
    Compare completed experiments with a
    percentage threshold or the native paired permutation test. All laboratory
@@ -192,11 +194,20 @@ interrupted trials do not stop the queue. Deleting trials updates the summary.
 Select a completed experiment in the results table to access Feature Importance
 and Automatic Feature Selection immediately above the table. Each action opens a
 confirmation dialog with the fixed source experiment, first laboratory metric,
-and permutation count (default 5, integers 1 through 100). Starting opens the
-experiment detail on the submitted job. Closing the view does not stop the worker.
-The detail contains separate persistent histories, initially selecting the latest
-run, plus configuration and fold results; the trained-model and technical sections
-are retired.
+and permutation count (default 5, integers 1 through 100). These actions and
+“Crea da selezionato” stay visible but disabled without a completed selection.
+Starting importance opens the experiment detail on the submitted job. Starting
+selection stays in the laboratory: generated experiments appear in its existing
+queue and results. Closing the view does not stop the worker.
+
+The detail retains importance results and history under “Permutation Importance
+delle Features”. Its start action appears only after verified empty history or a
+failed/interrupted latest analysis. A failure banner allows retry; submission,
+queued/running jobs and successful analyses hide the action. Loading errors never
+count as empty history, and accepted jobs remain authoritative while polling catches up.
+Laboratory results initially sort by numeric ID descending. User sorting survives
+polling; compact mode resets a hidden sort column to ID descending. The accessible
+“Vista Compatta” switch starts off on each visit and survives detail/editor navigation.
 
 `SavedImportancePipeline` satisfies native `Pipeline.fit()` calls by loading the
 corresponding `fold-N.joblib`; no model or transformer is fitted. The committed

@@ -61,8 +61,8 @@ it('allows normal page focus, closes on Escape and restores the opener', async (
     screen.getByRole('region', { name: 'Dettagli esperimento' }).textContent,
   ).toContain('In coda');
   expect(
-    screen.getByText('Batch · 12 di 34 esperimenti · Target: Originale'),
-  ).toBeTruthy();
+    screen.queryByText('Batch · 12 di 34 esperimenti · Target: Originale'),
+  ).toBeNull();
   expect(document.body.style.overflow).toBe('');
   const tab = new KeyboardEvent('keydown', {
     key: 'Tab',
@@ -166,7 +166,7 @@ it('opens every containing disclosure before native validation focuses an invali
 });
 
 it.each([null, undefined, 'MAE'])(
-  'shows HPO parameters with metric %s',
+  'omits batch metadata for HPO with metric %s',
   (metric) => {
     render(
       <ExperimentDetailPage
@@ -198,9 +198,7 @@ it.each([null, undefined, 'MAE'])(
         }
       />,
     );
-    expect(screen.getByText(/"n_estimators":2/)).toBeTruthy();
-    expect(screen.queryByText(/Metrica:/)?.textContent ?? '').toBe(
-      metric ? `Metrica: ${metric} · {"n_estimators":2}` : '',
-    );
+    expect(screen.queryByText(/"n_estimators":2/)).toBeNull();
+    expect(screen.queryByText(/Metrica:/)?.textContent ?? '').toBe('');
   },
 );

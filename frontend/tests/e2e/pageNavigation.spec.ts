@@ -5,14 +5,25 @@ import { addFeature, addModel } from './canvasActions';
 async function enter(page: import('@playwright/test').Page) {
   await referenceFixture(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Apri progetto: Fotball' }).click();
-  await page.getByRole('button', { name: 'Apri laboratorio: Fotball' }).click();
+  await page
+    .locator('.project-card')
+    .filter({ hasText: 'Fotball' })
+    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
+  await page
+    .locator('.laboratory-card')
+    .filter({ hasText: 'Fotball' })
+    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
 }
 
 test('returns from both pages with laboratory search, sort, selection, compact mode and focus intact', async ({
   page,
 }) => {
   await enter(page);
+  await page.route('**/feature-importances?*', (route) =>
+    route.fulfill({ json: [] }),
+  );
   const name = referenceProject.laboratories[0].experiments[0].name;
   await page
     .getByRole('checkbox', { name: `Seleziona esperimento ${name}` })
@@ -20,7 +31,7 @@ test('returns from both pages with laboratory search, sort, selection, compact m
   await page
     .getByRole('searchbox', { name: 'Cerca esperimenti' })
     .fill('Copia');
-  const compact = page.getByRole('button', { name: 'Vista compatta' });
+  const compact = page.getByRole('switch', { name: 'Vista Compatta' });
   await compact.click();
   const sort = page.getByRole('button', {
     name: 'Nome esperimento',
@@ -38,7 +49,7 @@ test('returns from both pages with laboratory search, sort, selection, compact m
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(copy).toBeFocused();
-  await expect(compact).toHaveAttribute('aria-pressed', 'true');
+  await expect(compact).toHaveAttribute('aria-checked', 'true');
   await expect(sort.locator('..')).toHaveAttribute('aria-sort', direction!);
   await expect(
     page.getByRole('searchbox', { name: 'Cerca esperimenti' }),
@@ -63,7 +74,7 @@ test('returns from both pages with laboratory search, sort, selection, compact m
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(row).toBeFocused();
-  await expect(compact).toHaveAttribute('aria-pressed', 'true');
+  await expect(compact).toHaveAttribute('aria-checked', 'true');
 });
 
 test('blocks navbar and page dismissal during a submission and restores navigation after failure', async ({

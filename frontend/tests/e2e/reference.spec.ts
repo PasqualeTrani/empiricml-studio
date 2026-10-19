@@ -33,22 +33,24 @@ for (const theme of ['dark', 'light']) {
       await referenceFixture(page);
       await page.goto('/');
       await expect(
-        page.getByRole('button', { name: 'Apri progetto: Fotball' }),
+        page
+          .locator('.project-card')
+          .filter({ hasText: 'Fotball' })
+          .getByRole('button', { name: 'Visualizza dettagli' }),
       ).toBeVisible();
       await capture(page, info, 'projects');
       await page.getByRole('button', { name: 'Vista elenco' }).click();
       await expect(page.locator('.project-list')).toBeVisible();
       await page.getByRole('button', { name: 'Vista griglia' }).click();
       await page
-        .getByRole('button', { name: 'Azioni progetto Fotball' })
-        .click();
-      await page
-        .getByRole('group', { name: 'Azioni progetto Fotball' })
+        .locator('.project-card')
         .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await capture(page, info, 'project');
       await page
-        .getByRole('button', { name: 'Apri laboratorio: Fotball' })
+        .locator('.laboratory-card')
+        .filter({ hasText: 'Fotball' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await capture(page, info, 'laboratory');
       await page
@@ -76,10 +78,15 @@ for (const theme of ['dark', 'light']) {
         }),
       ).toBeVisible();
       await capture(page, info, 'experiment');
-      await page.getByRole('button', { name: 'Cronologia selezioni' }).click();
       await expect(
-        page.getByText('Nessuna elaborazione per questo esperimento.'),
-      ).toBeVisible();
+        page.getByRole('button', { name: 'Cronologia selezioni' }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole('button', {
+          name: 'Importanza delle feature',
+          exact: true,
+        }),
+      ).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(
         page.getByRole('row', { name: /Dettagli esperimento.*Copia/ }),
@@ -99,6 +106,9 @@ test('long names and many cards remain contained', async ({ page }, info) => {
   }));
   await referenceFixture(page, project);
   await page.goto('/');
-  await page.getByRole('button', { name: /Apri progetto:/ }).click();
+  await page
+    .locator('.project-card')
+    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
   await capture(page, info, 'long-names');
 });

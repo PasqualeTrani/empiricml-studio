@@ -54,16 +54,12 @@ export function workspaceActions(workspace: Workspace) {
     confirmDeleteAction: async () => {
       const confirmation = workspace.deleteConfirmation;
       if (!confirmation) return;
-      try {
-        await api(`/records/${confirmation.id}`, { method: 'DELETE' });
-        await workspace.refresh();
-        navigate(
-          confirmation.type === 'progetto' ? 'projects' : 'project-detail',
-        );
-        workspace.setDeleteConfirmation(null);
-      } catch (error) {
-        report(error);
-      }
+      await api(`/records/${confirmation.id}`, { method: 'DELETE' });
+      await workspace.refresh();
+      navigate(
+        confirmation.type === 'progetto' ? 'projects' : 'project-detail',
+      );
+      workspace.setDeleteConfirmation(null);
     },
   };
 }

@@ -57,7 +57,8 @@ export function LaboratoryDetailView({
           onClose={() => setAnalysis(undefined)}
           onStarted={(focus) => {
             setAnalysis(undefined);
-            onInspectExperiment(analysis.experiment, focus);
+            if (focus.kind === 'feature-importances')
+              onInspectExperiment(analysis.experiment, focus);
           }}
         />
       )}
@@ -97,27 +98,6 @@ export function LaboratoryDetailView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            {selected && (
-              <div className="flex flex-col items-start gap-1 min-w-0">
-                <button
-                  type="button"
-                  className="min-h-[44px] rounded-lg border border-[var(--border-subtle)] px-3 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                  onClick={() =>
-                    onOpenNewExperiment(
-                      copyExperimentConfiguration(selected.configuration),
-                    )
-                  }
-                >
-                  Crea da selezionato
-                </button>
-                <span
-                  className="max-w-64 truncate text-xs text-[var(--text-muted)]"
-                  title={selected.name}
-                >
-                  Origine: {selected.name}
-                </span>
-              </div>
-            )}
             <button
               onClick={() => onOpenNewExperiment()}
               className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:scale-95 rounded-lg transition-all shadow-sm flex items-center gap-2 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
@@ -139,14 +119,6 @@ export function LaboratoryDetailView({
               <TestTube2 size={18} aria-hidden="true" /> Esiti degli Esperimenti
               ({laboratory.results.rows.length})
             </h2>
-            <button
-              type="button"
-              className="min-h-[44px] rounded-lg border border-[var(--border-subtle)] px-3 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] aria-pressed:bg-[var(--accent-subtle)] aria-pressed:text-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-              aria-pressed={compact}
-              onClick={() => setCompact(!compact)}
-            >
-              Vista compatta
-            </button>
             <label className="result-search">
               <span className="sr-only">Cerca esperimenti</span>
               <input
@@ -157,31 +129,65 @@ export function LaboratoryDetailView({
               />
             </label>
           </div>
-          {selected && (
-            <div className="results-toolbar" aria-label="Azioni sulle feature">
-              <button
-                type="button"
-                onClick={() =>
+          <div
+            className="results-toolbar experiment-actions"
+            aria-label="Azioni sugli esperimenti"
+          >
+            <button
+              type="button"
+              disabled={!selected}
+              onClick={() => {
+                if (selected)
+                  onOpenNewExperiment(
+                    copyExperimentConfiguration(selected.configuration),
+                  );
+              }}
+            >
+              Crea da selezionato
+            </button>
+            <button
+              type="button"
+              disabled={!selected}
+              onClick={() => {
+                if (selected)
                   setAnalysis({
                     experiment: selected,
                     kind: 'feature-importances',
-                  })
-                }
-              >
-                Importanza delle feature
-              </button>
-              <button
-                type="button"
-                onClick={() =>
+                  });
+              }}
+            >
+              Importanza delle feature
+            </button>
+            <button
+              type="button"
+              disabled={!selected}
+              onClick={() => {
+                if (selected)
                   setAnalysis({
                     experiment: selected,
                     kind: 'feature-selections',
-                  })
-                }
+                  });
+              }}
+            >
+              Selezione automatica delle feature
+            </button>
+            <label className="compact-control">
+              <span>Vista Compatta</span>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Vista Compatta"
+                aria-checked={compact}
+                onClick={() => setCompact(!compact)}
               >
-                Selezione automatica delle feature
+                <span />
               </button>
-            </div>
+            </label>
+          </div>
+          {selected && (
+            <p className="selected-experiment" title={selected.name}>
+              Origine: {selected.name}
+            </p>
           )}
           <NativeResultsTable
             table={laboratory.results}
@@ -189,6 +195,7 @@ export function LaboratoryDetailView({
             experiments={laboratory.experiments}
             query={query}
             compact={compact}
+            defaultSort={{ field: 'experiment_id', ascending: false }}
             onInspect={onInspectExperiment}
             selectedExperimentId={selected?.id}
             onSelect={(experiment) =>

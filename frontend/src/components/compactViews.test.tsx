@@ -31,7 +31,9 @@ it.each(['', '   ', 'Saved project description'])(
         onDeleteProject={vi.fn()}
       />,
     );
-    const card = screen.getByRole('button', { name: /Apri progetto/ });
+    const card = screen
+      .getByRole('heading', { name: 'Research' })
+      .closest('.project-card')!;
     const paragraph = card
       .querySelector('h2')
       ?.parentElement?.querySelector('p:not(.project-date)');
@@ -62,7 +64,7 @@ it.each(['', '   ', 'Saved project description'])(
   },
 );
 
-it('opens laboratory cards by keyboard and deletes without opening', () => {
+it('opens laboratories only through explicit controls', () => {
   const open = vi.fn(),
     remove = vi.fn();
   render(
@@ -86,15 +88,22 @@ it('opens laboratory cards by keyboard and deletes without opening', () => {
     />,
   );
   expect(screen.getByRole('heading', { name: /^Laboratori$/ })).toBeTruthy();
-  const card = screen.getByRole('button', { name: 'Apri laboratorio: Lab' });
+  const card = screen
+    .getByRole('heading', { name: 'Lab' })
+    .closest('.laboratory-card')!;
+  expect(card.hasAttribute('tabindex')).toBe(false);
+  expect(card.hasAttribute('role')).toBe(false);
+  fireEvent.click(card);
   fireEvent.keyDown(card, { key: 'Enter' });
   fireEvent.keyDown(card, { key: ' ' });
-  expect(open).toHaveBeenCalledTimes(2);
+  expect(open).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByRole('button', { name: 'Elimina laboratorio Lab' }),
   );
   expect(remove).toHaveBeenCalledWith('lab');
-  expect(open).toHaveBeenCalledTimes(2);
+  expect(open).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Visualizza dettagli' }));
+  expect(open).toHaveBeenCalledWith('lab');
   expect(screen.getByText('1 completati')).toBeTruthy();
   expect(screen.getByText('1 in corso')).toBeTruthy();
 });

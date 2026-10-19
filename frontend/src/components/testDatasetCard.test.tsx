@@ -79,6 +79,11 @@ it('isolates card actions, traps focus, handles Escape and refreshes immutable a
   expect(
     screen.queryByRole('button', { name: 'Aggiungi test set' }),
   ).toBeNull();
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Visualizza dettagli' }),
+    ),
+  );
   expect(refresh).toHaveBeenCalledOnce();
   expect(select).not.toHaveBeenCalled();
   expect(fetch).toHaveBeenCalledWith(

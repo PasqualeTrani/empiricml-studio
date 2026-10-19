@@ -3,10 +3,12 @@ export function DeleteButton({
   label,
   onDelete,
   className,
+  text,
 }: {
   label: string;
   onDelete: () => void;
   className: string;
+  text?: string;
 }) {
   return (
     <button
@@ -19,7 +21,8 @@ export function DeleteButton({
       title={label}
       aria-label={label}
     >
-      <Trash2 className="w-4 h-4" />
+      <Trash2 className="w-4 h-4" aria-hidden="true" />
+      {text}
     </button>
   );
 }

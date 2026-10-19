@@ -111,33 +111,7 @@
   align-items: center;
   gap: 10px;
 }
-.card-menu {
-  position: relative;
-  align-self: flex-start;
-}
-.icon-button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 46px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: var(--accent-subtle);
-  cursor: pointer;
-  color: var(--text-muted);
-}
-.card-menu-actions {
-  position: absolute;
-  z-index: 20;
-  right: 0;
-  top: 50px;
-  width: 220px;
-  padding: 6px;
-  border: 1px solid var(--border-strong);
-  background: var(--bg-surface-elevated);
-  box-shadow: var(--card-shadow);
-  border-radius: 10px;
-}
+
 .project-card-summary {
   display: grid;
   grid-template-columns: 0.85fr 1.2fr;
@@ -234,16 +208,10 @@
   gap: 8px;
   color: var(--accent-primary);
 }
-.detail-analysis-actions {
-  margin-left: auto;
-  display: flex;
-  gap: 16px;
-  flex-shrink: 0;
-  align-self: flex-start;
-}
+
 .experiment-configuration {
   display: grid;
-  grid-template-columns: 0.85fr 1.15fr;
+  grid-template-columns: 1fr;
   gap: 14px;
   margin-block: 14px;
 }
@@ -284,12 +252,6 @@
 .analysis-table-scroll {
   border: 1px solid var(--border-subtle);
   border-radius: 10px;
-}
-.laboratory-open {
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  padding: 12px 20px;
-  height: 54px;
 }
 
 .workspace-decoration {
@@ -414,17 +376,7 @@ html.dark {
 .project-date svg {
   flex-shrink: 0;
 }
-.card-menu-actions button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px;
-  text-align: left;
-  width: 100%;
-  font-size: 13px;
-  cursor: pointer;
-  border-radius: 6px;
-}
+
 .project-stat svg {
   width: 22px;
   height: 22px;
@@ -463,6 +415,9 @@ html.dark {
   margin-right: auto;
   font-size: 16px;
 }
+.experiment-actions > button {
+  min-height: 44px;
+}
 .results-toolbar button {
   border: 1px solid var(--border-strong);
   padding: 8px 16px;
@@ -496,26 +451,7 @@ html.dark {
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.detail-analysis-actions button {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  color: var(--accent-primary);
-  min-height: 50px;
-}
-.batch-details summary {
-  font-size: 15px;
-  color: var(--text-primary);
-}
-.batch-details h3 {
-  display: inline;
-  padding: 0;
-  font-weight: 500;
-}
-.batch-details p {
-  display: inline;
-  margin-left: 16px;
-}
+
 .feature-analysis h3 {
   font-size: 16px;
   padding: 0;
@@ -542,10 +478,6 @@ html.dark {
   padding: 5px 12px;
   border: 1px solid var(--border-subtle);
   padding-block: 4px;
-}
-.laboratory-open svg {
-  width: 25px;
-  height: 25px;
 }
 .workspace-decoration path {
   fill: none;
@@ -590,17 +522,14 @@ html.dark {
   height: 24px;
   margin-right: 8px;
 }
-.batch-details summary + h3 {
-  display: block;
-  margin-top: 6px;
-}
 .importance-table th button {
   min-height: 0;
   border: 0;
   padding: 0;
 }
 .laboratory-view nav button {
-  min-height: 26px;
+  min-height: 48px;
+  font-size: 16px;
 }
 
 .studio-navbar button > div svg {
@@ -660,7 +589,8 @@ html.dark {
   border: 0;
   padding-left: 0;
   font-weight: 500;
-  min-height: 26px;
+  min-height: 48px;
+  font-size: 16px;
 }
 .experiment-detail .modal-heading {
   margin: 4px 0 12px;
@@ -679,10 +609,6 @@ html.dark {
   background:
     linear-gradient(120deg, var(--surface-glow), transparent), var(--bg-surface);
   border-color: var(--border-strong);
-}
-.experiment-detail .batch-details {
-  margin: 12px 0 18px;
-  padding-block: 12px;
 }
 .experiment-configuration > :only-child {
   grid-column: 1 / -1;
@@ -750,9 +676,7 @@ html.dark {
   font: inherit;
   color: var(--text-secondary);
 }
-.card-menu-actions button:hover {
-  background: var(--accent-subtle);
-}
+
 .project-stat > div:first-child {
   font-size: 14px;
 }
@@ -811,6 +735,85 @@ html.dark {
   grid-column: 1;
   padding-right: 20px;
 }
+.card-actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.laboratory-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.card-delete,
+.test-set-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.card-delete {
+  color: var(--status-danger-fg);
+}
+.card-delete:hover {
+  background: var(--status-danger-bg);
+}
+.test-set-action {
+  color: var(--accent-primary);
+}
+.test-set-action:hover {
+  background: var(--accent-subtle);
+}
+.experiment-actions button:disabled,
+[aria-labelledby='confirm-delete-title'] button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.compact-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.compact-control [role='switch'] {
+  display: flex;
+  align-items: center;
+  width: 64px;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 24px;
+  background: var(--bg-subtle);
+}
+.compact-control [role='switch'] span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.compact-control [aria-checked='true'] {
+  background: var(--accent-subtle);
+}
+.compact-control [aria-checked='true'] span {
+  margin-left: auto;
+  background: var(--accent-primary);
+}
+.selected-experiment {
+  padding: 0 16px 12px;
+  overflow-wrap: anywhere;
+}
+.delete-confirmation {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+
 .view-projects .studio-navbar > div {
   max-width: 1440px;
   height: 80px;
@@ -819,9 +822,6 @@ html.dark {
   display: block;
   width: 15px;
   height: 15px;
-}
-.analysis-heading > div:first-child {
-  max-width: 600px;
 }
 .view-lab-detail .studio-navbar button > div {
   width: 40px;
@@ -856,10 +856,6 @@ html.dark {
   font-family: inherit;
   font-size: 14px;
   font-weight: 400;
-}
-.feature-analysis .results-toolbar [aria-pressed='true'] {
-  color: var(--accent-primary);
-  background: var(--accent-subtle);
 }
 .feature-analysis .detail-section > .analysis-history-list {
   grid-column: 2;
@@ -904,11 +900,7 @@ html.dark {
 .project-stat > div:last-child > span:last-child {
   font-size: 13px;
 }
-.laboratory-card > div:last-child > div:last-child {
-  display: flex;
-  gap: 20px;
-  align-items: center;
-}
+
 .project-view > div:last-child > div:first-child > h2 {
   font-size: 26px;
 }
@@ -922,9 +914,6 @@ html.dark {
 }
 
 @media (width < 1580px) {
-  .detail-analysis-actions {
-    flex-shrink: 1;
-  }
   .studio-navbar > div {
     margin-inline: 32px;
   }
@@ -951,10 +940,7 @@ html.dark {
   .projects-toolbar {
     gap: 20px;
   }
-  .detail-analysis-actions {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+
   .projects-heading h1 {
     font-size: 32px;
   }
@@ -1027,9 +1013,7 @@ html.dark {
   .result-search {
     width: 100%;
   }
-  .detail-analysis-actions {
-    width: 100%;
-  }
+
   .importance-chart-row {
     grid-template-columns: minmax(80px, 1.4fr) minmax(40px, 2fr) 60px;
     gap: 6px;
@@ -1067,15 +1051,7 @@ html.dark {
   .experiment-detail h1 {
     font-size: 20px;
   }
-  .detail-analysis-actions button {
-    flex: 1;
-    font-size: 12px;
-  }
-  .batch-details p {
-    display: block;
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
+
   .view-lab-detail .studio-main {
     width: calc(100% - 32px);
     padding-top: 20px;
@@ -1146,10 +1122,7 @@ html.dark {
     gap: 12px;
     flex-wrap: wrap;
   }
-  .laboratory-card > div:last-child > div:last-child {
-    gap: 8px;
-    flex-wrap: wrap;
-  }
+
   .project-view > div:last-child > div:first-child > span {
     font-size: 12px;
   }

@@ -35,24 +35,31 @@ export function ResultTableHead({
 }) {
   return (
     <thead>
+      {metrics.length > 1 && (
+        <tr>
+          {selectable && (
+            <th scope="col" rowSpan={2}>
+              <span className="sr-only">Seleziona esperimento</span>
+            </th>
+          )}
+          {columnGroups(columns, metrics).map((group, index) => (
+            <th
+              key={index}
+              scope="colgroup"
+              colSpan={group.count}
+              className="metric-group"
+            >
+              {group.label}
+            </th>
+          ))}
+        </tr>
+      )}
       <tr>
-        {selectable && (
-          <th scope="col" rowSpan={2}>
+        {selectable && metrics.length <= 1 && (
+          <th scope="col">
             <span className="sr-only">Seleziona esperimento</span>
           </th>
         )}
-        {columnGroups(columns, metrics).map((group, index) => (
-          <th
-            key={index}
-            scope="colgroup"
-            colSpan={group.count}
-            className="metric-group"
-          >
-            {group.label}
-          </th>
-        ))}
-      </tr>
-      <tr>
         {columns.map((column) => (
           <th
             key={column.name}

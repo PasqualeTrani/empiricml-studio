@@ -77,7 +77,6 @@ function navigator(workspace: Workspace) {
     if (projectId) workspace.setSelectedProjectId(projectId);
     workspace.setSelectedLabId(labId || null);
     workspace.setCurrentView(view);
-    workspace.setIsCreateExperimentOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 }

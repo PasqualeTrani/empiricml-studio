@@ -22,7 +22,7 @@ export async function expectFieldFocus(page: Page, field: Locator) {
     expect(focus.style).toBe('solid');
     await expect(field).toHaveCSS(
       'outline-color',
-      focus.theme === '#10b981' ? 'rgb(16, 185, 129)' : 'rgb(5, 150, 105)',
+      focus.theme === '#00e1bd' ? 'rgb(0, 225, 189)' : 'rgb(5, 150, 105)',
     );
     expect((await field.boundingBox())?.width).toBe(before?.width);
   };

@@ -34,7 +34,7 @@ it.each(['', '   ', 'Saved project description'])(
     const card = screen.getByRole('button', { name: /Apri progetto/ });
     const paragraph = card
       .querySelector('h2')
-      ?.parentElement?.querySelector('p');
+      ?.parentElement?.querySelector('p:not(.project-date)');
     expect(paragraph?.textContent?.trim() ?? '').toBe(description.trim());
     if (!description.trim()) expect(paragraph).toBeNull();
     expect(screen.queryByText(/Monitora i laboratori/)).toBeNull();
@@ -53,7 +53,7 @@ it.each(['', '   ', 'Saved project description'])(
     );
     const detailParagraph = detail.container
       .querySelector('h1')
-      ?.parentElement?.querySelector('p');
+      ?.parentElement?.querySelector('p:not(.project-date)');
     expect(detailParagraph?.textContent?.trim() ?? '').toBe(description.trim());
     if (!description.trim()) expect(detailParagraph).toBeNull();
     expect(screen.getByText(/Creato il/).textContent).toContain(

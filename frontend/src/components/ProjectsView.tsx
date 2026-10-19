@@ -1,12 +1,24 @@
 import { formatTimestamp } from './formatTimestamp';
 import { SearchField, projectSearch } from './SearchField';
 import { cardInteraction } from './cardInteraction';
-import { DeleteButton } from './DeleteButton';
+import { CardMenu } from './CardMenu';
 import { EmptyState } from './EmptyState';
 import { WorkspaceStats } from './WorkspaceStats';
 import { useState, useMemo } from 'react';
 import { Project } from '../types/empiric';
-import { Calendar, Atom, FlaskConical, Clock, CircleCheck as CheckCircle2, TestTube as TestTube2, Plus, ArrowRight } from 'lucide-react';
+import {
+  Calendar,
+  Folder,
+  LayoutGrid,
+  List,
+  Atom,
+  FlaskConical,
+  Clock,
+  CircleCheck as CheckCircle2,
+  TestTube as TestTube2,
+  Plus,
+  ArrowRight,
+} from 'lucide-react';
 
 interface Props {
   projects: Project[];
@@ -22,6 +34,7 @@ export function ProjectsView({
   onDeleteProject,
 }: Props) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [list, setList] = useState(false);
 
   const filteredProjects = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
@@ -40,13 +53,17 @@ export function ProjectsView({
   }, [projects, searchQuery]);
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="projects-view space-y-6 pb-16">
       {/* View Header with Clear Hierarchy */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-[var(--border-subtle)]">
+      <div className="projects-heading flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-[var(--border-subtle)]">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            Progetti di Machine Learning
+            Progetti <span>di</span> Machine Learning
           </h1>
+          <p>
+            Organizza i tuoi progetti, esplora i laboratori e analizza i
+            risultati dei tuoi esperimenti.
+          </p>
         </div>
 
         {/* Primary CTA (prominent on desktop & mobile) */}
@@ -63,7 +80,7 @@ export function ProjectsView({
       <WorkspaceStats projects={projects} />
 
       {/* Search and Filter Bar with Status Text */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="projects-toolbar flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <SearchField
           presentation={projectSearch}
           value={searchQuery}
@@ -74,6 +91,28 @@ export function ProjectsView({
         <div className="text-xs font-mono text-[var(--text-muted)] shrink-0 self-center">
           <span>{filteredProjects.length}</span> di{' '}
           <span>{projects.length}</span> progetti mostrati
+        </div>
+        <div
+          className="view-toggle"
+          role="group"
+          aria-label="Visualizzazione progetti"
+        >
+          <button
+            type="button"
+            aria-label="Vista griglia"
+            aria-pressed={!list}
+            onClick={() => setList(false)}
+          >
+            <LayoutGrid size={22} />
+          </button>
+          <button
+            type="button"
+            aria-label="Vista elenco"
+            aria-pressed={list}
+            onClick={() => setList(true)}
+          >
+            <List size={22} />
+          </button>
         </div>
       </div>
 
@@ -104,6 +143,7 @@ export function ProjectsView({
         />
       ) : (
         <ProjectCards
+          list={list}
           filteredProjects={filteredProjects}
           onSelectProject={onSelectProject}
           onDeleteProject={onDeleteProject}
@@ -114,16 +154,18 @@ export function ProjectsView({
 }
 
 function ProjectCards({
+  list,
   filteredProjects,
   onSelectProject,
   onDeleteProject,
 }: {
+  list: boolean;
   filteredProjects: Project[];
   onSelectProject: (projectId: string) => void;
   onDeleteProject: (projectId: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div className={`project-grid${list ? ' project-list' : ''}`}>
       {filteredProjects.map((project) => {
         const totalLabs = project.laboratories.length;
         const allExperiments = project.laboratories.flatMap(
@@ -141,7 +183,7 @@ function ProjectCards({
           <div
             key={project.id}
             {...cardInteraction(() => onSelectProject(project.id))}
-            className="group relative flex flex-col justify-between rounded-xl border transition-all duration-200 cursor-pointer overflow-hidden p-5 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="project-card group relative flex flex-col justify-between rounded-xl border transition-all duration-200 cursor-pointer overflow-hidden p-5 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             aria-label={`Apri progetto: ${project.name}`}
           >
             {/* Accent line on hover */}
@@ -150,57 +192,48 @@ function ProjectCards({
               aria-hidden="true"
             />
 
-            <div className="space-y-3.5">
-              {/* Top Metadata Row: Date & Accessible Delete Action */}
-              <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-                <div className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-muted)]">
-                  <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Aggiornato: {formatTimestamp(project.updatedAt)}</span>
-                </div>
+            <div className="project-card-heading">
+              <span className="folder-icon">
+                <Folder aria-hidden="true" />
+              </span>
+              <div className="project-card-identity">
+                <h2>{project.name}</h2>
+                <p className="project-date">
+                  <Calendar size={20} aria-hidden="true" /> Aggiornato:{' '}
+                  {formatTimestamp(project.updatedAt)}
+                </p>
+                {project.description.trim() && <p>{project.description}</p>}
 
-                <DeleteButton
-                  label={`Elimina progetto ${project.name}`}
-                  onDelete={() => onDeleteProject(project.id)}
-                  className="min-w-[36px] min-h-[36px] p-2 text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--status-danger-fg)] cursor-pointer flex items-center justify-center"
-                />
-              </div>
-
-              {/* Project Title (Level 2 Hierarchy) & Description (Level 3) */}
-              <div className="space-y-1.5">
-                <h2 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors line-clamp-1">
-                  {project.name}
-                </h2>
-                {project.description.trim() && (
-                  <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
-                    {project.description}
-                  </p>
+                {/* Laboratory name chips (visual only) */}
+                {project.laboratories.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {project.laboratories.slice(0, 3).map((lab) => (
+                      <span
+                        key={lab.id}
+                        className="inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--text-muted)] max-w-40 truncate"
+                      >
+                        {lab.name}
+                      </span>
+                    ))}
+                    {project.laboratories.length > 3 && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--accent-primary)]">
+                        +{project.laboratories.length - 3}
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
-
-              {/* Laboratory name chips (visual only) */}
-              {project.laboratories.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {project.laboratories.slice(0, 3).map((lab) => (
-                    <span
-                      key={lab.id}
-                      className="inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--text-muted)] max-w-40 truncate"
-                    >
-                      {lab.name}
-                    </span>
-                  ))}
-                  {project.laboratories.length > 3 && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--accent-primary)]">
-                      +{project.laboratories.length - 3}
-                    </span>
-                  )}
-                </div>
-              )}
+              <CardMenu
+                name={`progetto ${project.name}`}
+                onOpen={() => onSelectProject(project.id)}
+                onDelete={() => onDeleteProject(project.id)}
+              />
             </div>
 
             {/* Footer: laboratory and experiment counts */}
-            <div className="mt-5 pt-3.5 border-t border-[var(--border-subtle)] space-y-2">
+            <div className="project-card-summary">
               {/* Laboratori Count */}
-              <div className="flex items-center justify-between text-xs">
+              <div className="project-stat">
                 <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-medium">
                   <FlaskConical
                     className="w-3.5 h-3.5 text-[var(--accent-primary)]"
@@ -214,7 +247,7 @@ function ProjectCards({
               </div>
 
               {/* Experiment count with accessible breakdown (text + icon) */}
-              <div className="flex items-center justify-between text-xs pt-0.5">
+              <div className="project-stat">
                 <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-medium">
                   <TestTube2
                     className="w-3.5 h-3.5 text-[var(--accent-primary)]"
@@ -258,15 +291,18 @@ function ProjectCards({
                   )}
                 </div>
               </div>
-
-              {/* Open Affordance */}
-              <div className="pt-2 flex items-center justify-end text-[11px] font-semibold text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-transform">
-                <span className="inline-flex items-center gap-1">
-                  Visualizza dettagli{' '}
-                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                </span>
-              </div>
             </div>
+            <button
+              type="button"
+              className="project-open"
+              onClick={(event) => {
+                event.stopPropagation();
+                onSelectProject(project.id);
+              }}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              Visualizza dettagli <ArrowRight size={22} aria-hidden="true" />
+            </button>
           </div>
         );
       })}

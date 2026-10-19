@@ -87,16 +87,21 @@ export function LaboratoryPillars({
     },
   ];
   return (
-    <div className={style.grid}>
+    <div className={`laboratory-pillars ${style.grid}`}>
       {items.map((item, index) => (
-        <div key={style.titles[index]} className={style.card}>
-          <div className={style.title}>
-            <item.icon className={style.icon} aria-hidden="true" />
-            {style.titles[index]}
-          </div>
-          <div className={item.valueClass}>{item.value}</div>
-          <div className={item.detailClass} title={item.title}>
-            {item.detail}
+        <div
+          key={style.titles[index]}
+          className={`laboratory-pillar ${style.card}`}
+        >
+          <span className="pillar-icon">
+            <item.icon aria-hidden="true" />
+          </span>
+          <div className="pillar-copy">
+            <div className={style.title}>{style.titles[index]}</div>
+            <div className={item.valueClass}>{item.value}</div>
+            <div className={item.detailClass} title={item.title}>
+              {item.detail}
+            </div>
           </div>
         </div>
       ))}

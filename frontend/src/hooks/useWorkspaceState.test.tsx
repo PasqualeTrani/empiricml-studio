@@ -124,12 +124,14 @@ it('applies completed polls while a newer poll is still pending and stops on cle
   }
 });
 
-it('closes the experiment page when navigating away from its laboratory', async () => {
+it('returns to projects and clears the selected laboratory', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response([])));
   const hook = renderHook(() => useWorkspaceState());
   await act(async () => {});
-  act(() => hook.result.current.setIsCreateExperimentOpen(true));
+  act(() => hook.result.current.setSelectedLabId('lab'));
+  act(() => hook.result.current.setCurrentView('lab-detail'));
   const { workspaceActions } = await import('./workspaceActions');
   act(() => workspaceActions(hook.result.current).handleBackToProjects());
-  expect(hook.result.current.isCreateExperimentOpen).toBe(false);
+  expect(hook.result.current.currentView).toBe('projects');
+  expect(hook.result.current.selectedLab).toBeNull();
 });

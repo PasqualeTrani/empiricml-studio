@@ -34,3 +34,7 @@ export function registerModal(dialog: HTMLElement) {
 export function isTopModal(dialog: HTMLElement) {
   return dialogs.at(-1) === dialog;
 }
+
+export function hasOpenModal() {
+  return dialogs.length > 0;
+}

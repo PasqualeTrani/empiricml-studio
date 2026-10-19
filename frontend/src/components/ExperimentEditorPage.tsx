@@ -1,6 +1,5 @@
 import { useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { useModalFocus } from '../hooks/useModalFocus';
+import { usePageFocus } from '../hooks/usePageFocus';
 import { ExperimentWorkspace } from './ExperimentWorkspace';
 import {
   EditorConfiguration,
@@ -8,25 +7,27 @@ import {
   Laboratory,
 } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
-import { Play } from 'lucide-react';
+import { Play, Network } from 'lucide-react';
 import { compositionCounts } from '../hooks/experimentComposition';
 interface Props {
   initialConfiguration?: EditorConfiguration;
   laboratory: Laboratory;
   onClose: () => void;
   onAddExperiment: () => void | Promise<void>;
+  onBusyChange?: (busy: boolean) => void;
 }
-export function CreateExperimentModal({
+export function ExperimentEditorPage({
   initialConfiguration,
   laboratory,
   onClose,
   onAddExperiment,
+  onBusyChange,
 }: Props) {
   const editor = usePipelineEditor(true, laboratory, initialConfiguration);
   const sending = useRef(false);
   const { config, change, error, busy } = editor;
   const focus = useRef<HTMLInputElement>(null);
-  useModalFocus(
+  usePageFocus(
     true,
     () => {
       if (!sending.current) onClose();
@@ -40,35 +41,42 @@ export function CreateExperimentModal({
   const submit = async () => {
     if (sending.current) return;
     sending.current = true;
+    onBusyChange?.(true);
     editor.setBusy(true);
     editor.setError('');
     try {
       await editor.startExperiment();
       await onAddExperiment();
+      onBusyChange?.(false);
       onClose();
     } catch (e) {
       editor.setError(String(e));
     } finally {
       sending.current = false;
+      onBusyChange?.(false);
       editor.setBusy(false);
     }
   };
-  return createPortal(
+  return (
     <div
-      className="editor-overlay experiment-overlay"
-      role="dialog"
-      aria-modal="true"
+      className="experiment-page"
+      role="region"
       aria-label="Editor esperimento"
     >
       <section className="editor-panel experiment-modal">
         <div inert={busy} aria-busy={busy} className="experiment-editable">
           <ExperimentWorkspace editor={editor} laboratory={laboratory}>
             <h1>Crea il tuo Esperimento</h1>
+            <p className="experiment-intro">
+              Costruisci la tua pipeline di machine learning aggiungendo e
+              configurando i componenti.
+            </p>
             <div className="experiment-identity">
               <label>
                 Nome esperimento
                 <input
                   ref={focus}
+                  placeholder="Inserisci un nome per il tuo esperimento…"
                   value={config.name}
                   onChange={(e) => change({ name: e.target.value })}
                 />
@@ -77,6 +85,7 @@ export function CreateExperimentModal({
                 Descrizione
                 <textarea
                   rows={1}
+                  placeholder="Descrivi il tuo esperimento (opzionale)…"
                   value={config.description}
                   onChange={(e) => change({ description: e.target.value })}
                 />
@@ -92,6 +101,7 @@ export function CreateExperimentModal({
           }}
         >
           <div>
+            <Network className="preview-icon" aria-hidden="true" />
             <strong>Anteprima pipeline</strong>
             <p role="status">{editor.previewStatus}</p>
             <p>
@@ -139,8 +149,7 @@ export function CreateExperimentModal({
           </button>
         </form>
       </section>
-    </div>,
-    document.body,
+    </div>
   );
 }
 

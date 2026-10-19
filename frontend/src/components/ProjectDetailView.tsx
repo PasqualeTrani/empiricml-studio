@@ -2,11 +2,22 @@ import { useRef, useState } from 'react';
 import { TestDatasetModal } from './TestDatasetModal';
 import { formatTimestamp } from './formatTimestamp';
 import { cardInteraction } from './cardInteraction';
+import { CardMenu } from './CardMenu';
 import { DeleteButton } from './DeleteButton';
 import { LaboratoryPillars, cardPillars } from './LaboratoryPillars';
 import { EmptyState } from './EmptyState';
 import { Laboratory, Project } from '../types/empiric';
-import { ChevronLeft, Plus, FlaskConical, TestTube as TestTube2, Calendar, ArrowRight, CircleCheck as CheckCircle2, Clock } from 'lucide-react';
+import {
+  ChevronLeft,
+  Folder,
+  Plus,
+  FlaskConical,
+  TestTube as TestTube2,
+  Calendar,
+  ArrowRight,
+  CircleCheck as CheckCircle2,
+  Clock,
+} from 'lucide-react';
 
 interface Props {
   project: Project;
@@ -42,7 +53,7 @@ export function ProjectDetailView({
           }}
         />
       )}
-      <div className="space-y-8 pb-16">
+      <div className="project-view space-y-6 pb-16">
         {/* Breadcrumb Navigation - with generous hit target */}
         <nav
           aria-label="Percorso di navigazione"
@@ -67,7 +78,7 @@ export function ProjectDetailView({
         </nav>
 
         {/* Main Header with Level 1 Typography & One Primary CTA */}
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-4 border-b border-[var(--border-subtle)] gap-4">
+        <div className="project-heading flex flex-col sm:flex-row sm:items-start justify-between pb-4 border-b border-[var(--border-subtle)] gap-4">
           <div className="space-y-1.5 max-w-3xl">
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
               {project.name}
@@ -152,10 +163,18 @@ export function ProjectDetailView({
                     <div className="space-y-3.5 flex-1 min-w-0">
                       {/* Title & Description */}
                       <div>
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="laboratory-card-heading flex items-center justify-between gap-2">
+                          <span className="folder-icon">
+                            <Folder aria-hidden="true" />
+                          </span>
                           <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate">
                             {lab.name}
                           </h3>
+                          <CardMenu
+                            name={`laboratorio ${lab.name}`}
+                            onOpen={() => onSelectLab(lab.id)}
+                            onDelete={() => onDeleteLab(lab.id)}
+                          />
                         </div>
                         {lab.description && (
                           <p className="text-xs text-[var(--text-muted)] line-clamp-2 max-w-2xl leading-relaxed mt-1">
@@ -237,7 +256,7 @@ export function ProjectDetailView({
                           className="min-w-[36px] min-h-[36px] p-2 text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--status-danger-fg)] flex items-center justify-center"
                         />
 
-                        <span className="hidden md:inline-flex items-center text-xs font-medium text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-transform">
+                        <span className="laboratory-open hidden md:inline-flex items-center text-xs font-medium text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-transform">
                           <ArrowRight className="w-4 h-4" aria-hidden="true" />
                         </span>
                       </div>

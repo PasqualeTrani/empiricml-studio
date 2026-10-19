@@ -19,7 +19,7 @@ it('starts with four empty slots and no saved draft or training controls', async
     ).toBeTruthy();
   }
   expect(
-    screen.getByRole('dialog', { name: 'Editor esperimento' }),
+    screen.getByRole('region', { name: 'Editor esperimento' }),
   ).toBeTruthy();
   expect(
     screen.queryByText(/Salva bozza|Early stopping|Soglia di classificazione/),

@@ -3,18 +3,18 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import { revealInvalidField } from './revealInvalidField';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { ModelDetailModal } from './ModelDetailModal';
+import { ExperimentDetailPage } from './ExperimentDetailPage';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
 import { Experiment } from '../types/empiric';
 
-it('traps keyboard focus, closes on Escape and restores the opener', async () => {
+it('allows normal page focus, closes on Escape and restores the opener', async () => {
   const onClose = vi.fn();
   function Fixture() {
     const [open, setOpen] = useState(false);
     return (
       <>
         <button onClick={() => setOpen(true)}>Open details</button>
-        <ModelDetailModal
+        <ExperimentDetailPage
           laboratory={null}
           experiment={
             open
@@ -55,15 +55,22 @@ it('traps keyboard focus, closes on Escape and restores the opener', async () =>
   const opener = screen.getByRole('button', { name: 'Open details' });
   opener.focus();
   fireEvent.click(opener);
-  const close = screen.getByRole('button', { name: 'Chiudi' });
+  const close = screen.getByRole('button', { name: 'Torna al laboratorio' });
   await waitFor(() => expect(document.activeElement).toBe(close));
-  expect(screen.getByRole('dialog').textContent).toContain('In coda');
+  expect(
+    screen.getByRole('region', { name: 'Dettagli esperimento' }).textContent,
+  ).toContain('In coda');
   expect(
     screen.getByText('Batch · 12 di 34 esperimenti · Target: Originale'),
   ).toBeTruthy();
-  expect(document.body.style.overflow).toBe('hidden');
-  fireEvent.keyDown(close, { key: 'Tab' });
-  expect(document.activeElement).toBe(close);
+  expect(document.body.style.overflow).toBe('');
+  const tab = new KeyboardEvent('keydown', {
+    key: 'Tab',
+    bubbles: true,
+    cancelable: true,
+  });
+  close.dispatchEvent(tab);
+  expect(tab.defaultPrevented).toBe(false);
   fireEvent.keyDown(close, { key: 'Escape' });
   expect(onClose).toHaveBeenCalledOnce();
   expect(screen.queryByRole('dialog')).toBeNull();
@@ -73,7 +80,7 @@ it('traps keyboard focus, closes on Escape and restores the opener', async () =>
 
 it('keeps fold results and removes model and technical sections', () => {
   render(
-    <ModelDetailModal
+    <ExperimentDetailPage
       laboratory={null}
       onClose={vi.fn()}
       experiment={
@@ -162,7 +169,7 @@ it.each([null, undefined, 'MAE'])(
   'shows HPO parameters with metric %s',
   (metric) => {
     render(
-      <ModelDetailModal
+      <ExperimentDetailPage
         laboratory={null}
         onClose={vi.fn()}
         experiment={

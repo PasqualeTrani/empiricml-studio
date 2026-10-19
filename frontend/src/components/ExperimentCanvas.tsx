@@ -63,6 +63,8 @@ export function ExperimentCanvas({
       <AlgorithmCards editor={editor} canvas={canvas} />
       <CanvasSlot
         kind="target"
+        populated={config.targetTransforms.length > 0}
+        revision={JSON.stringify(config.targetTransforms)}
         count={Math.max(1, config.targetTransforms.length)}
         disabled={laboratory.problem === 'binary'}
         onAdd={() => canvas.openCatalog('target')}

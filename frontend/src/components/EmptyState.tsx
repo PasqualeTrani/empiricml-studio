@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { Video as LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 export function EmptyState({
   icon: Icon,

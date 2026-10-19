@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { AnalysisFocus } from './types/empiric';
+import { useExperimentPages } from './hooks/useExperimentPages';
 import { useTheme } from './hooks/useTheme';
 import { useWorkspaceState } from './hooks/useWorkspaceState';
 import { workspaceActions } from './hooks/workspaceActions';
@@ -9,13 +8,13 @@ import { ProjectDetailView } from './components/ProjectDetailView';
 import { LaboratoryDetailView } from './components/LaboratoryDetailView';
 import { CreateProjectModal } from './components/CreateProjectModal';
 import { CreateLaboratoryModal } from './components/CreateLaboratoryModal';
-import { CreateExperimentModal } from './components/CreateExperimentModal';
-import { ModelDetailModal } from './components/ModelDetailModal';
+import { ExperimentEditorPage } from './components/ExperimentEditorPage';
+import { ExperimentDetailPage } from './components/ExperimentDetailPage';
 import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { ToastContainer } from './components/Toast';
 
 export default function App() {
-  const [analysisFocus, setAnalysisFocus] = useState<AnalysisFocus>();
+  const navigation = useExperimentPages();
   const { theme, toggleTheme } = useTheme();
   const workspace = useWorkspaceState();
   const {
@@ -25,10 +24,6 @@ export default function App() {
     setIsCreateProjectOpen,
     isCreateLabOpen,
     setIsCreateLabOpen,
-    isCreateExperimentOpen,
-    setIsCreateExperimentOpen,
-    inspectedExperiment,
-    setInspectedExperiment,
     deleteConfirmation,
     setDeleteConfirmation,
     toasts,
@@ -49,16 +44,29 @@ export default function App() {
     handleAddExperiment,
   } = workspaceActions(workspace);
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex flex-col font-sans transition-colors duration-150">
+    <div
+      className={`studio-shell view-${navigation.page?.kind || currentView}`}
+    >
+      <svg
+        className="workspace-decoration"
+        viewBox="0 0 1672 941"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+      >
+        <path d="M-40 250 Q50 150 200 106 M1180 941 Q1300 555 1680 554" />
+        <circle cx="20" cy="202" r="3" />
+        <circle cx="1356" cy="678" r="5" />
+      </svg>
       {/* Top Bar with Brand and Theme Toggle */}
       <Navbar
         theme={theme}
         onToggleTheme={toggleTheme}
-        onNavigateHome={handleBackToProjects}
+        onNavigateHome={() => navigation.home(handleBackToProjects)}
+        navigationDisabled={navigation.busy}
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <main className="studio-main">
         {workspace.loading && (
           <>
             <p role="status">Caricamento del workspace…</p>
@@ -91,24 +99,40 @@ export default function App() {
         )}
 
         {currentView === 'lab-detail' && selectedProject && selectedLab && (
-          <LaboratoryDetailView
-            key={selectedLab.id}
-            project={selectedProject}
+          <div hidden={!!navigation.page} inert={!!navigation.page}>
+            <LaboratoryDetailView
+              key={selectedLab.id}
+              project={selectedProject}
+              laboratory={selectedLab}
+              onBack={handleBackToProjectDetail}
+              onOpenNewExperiment={navigation.openEditor}
+              onInspectExperiment={navigation.inspect}
+            />
+          </div>
+        )}
+        {selectedLab && navigation.page?.kind === 'editor' && (
+          <ExperimentEditorPage
             laboratory={selectedLab}
-            onBack={handleBackToProjectDetail}
-            onOpenNewExperiment={() => setIsCreateExperimentOpen(true)}
+            initialConfiguration={navigation.page.configuration}
+            onBusyChange={navigation.setBusy}
+            onClose={navigation.close}
             onAddExperiment={handleAddExperiment}
-            onInspectExperiment={(exp, focus) => {
-              setAnalysisFocus(focus);
-              setInspectedExperiment(exp);
-            }}
           />
         )}
-        {selectedLab && isCreateExperimentOpen && (
-          <CreateExperimentModal
+        {navigation.page?.kind === 'detail' && (
+          <ExperimentDetailPage
+            key={navigation.page.experiment.id}
+            experiment={
+              selectedLab?.experiments.find(
+                (e) =>
+                  navigation.page?.kind === 'detail' &&
+                  e.id === navigation.page.experiment.id,
+              ) || navigation.page.experiment
+            }
             laboratory={selectedLab}
-            onClose={() => setIsCreateExperimentOpen(false)}
-            onAddExperiment={handleAddExperiment}
+            initialAnalysis={navigation.page.focus}
+            onInspect={navigation.inspect}
+            onClose={navigation.close}
           />
         )}
       </main>
@@ -129,21 +153,6 @@ export default function App() {
           onCreateLab={handleCreateLab}
         />
       )}
-
-      <ModelDetailModal
-        experiment={
-          selectedLab?.experiments.find(
-            (e) => e.id === inspectedExperiment?.id,
-          ) || inspectedExperiment
-        }
-        laboratory={selectedLab}
-        initialAnalysis={analysisFocus}
-        onInspect={(exp) => {
-          setAnalysisFocus(undefined);
-          setInspectedExperiment(exp);
-        }}
-        onClose={() => setInspectedExperiment(null)}
-      />
 
       {/* Destructive Action Error Prevention Modal */}
       <ConfirmDeleteModal

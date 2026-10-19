@@ -7,7 +7,7 @@ afterEach(() => vi.unstubAllGlobals());
 it('opens a categorized persistent catalog and retains its search when hidden', async () => {
   await openEditor();
   expect(
-    screen.getByRole('dialog', { name: 'Editor esperimento' }),
+    screen.getByRole('region', { name: 'Editor esperimento' }),
   ).toBeTruthy();
   expect(
     screen.getByRole('heading', { name: 'Catalogo Componenti' }),
@@ -49,7 +49,7 @@ it('cancels only the top dialog and restores focus to its catalog card', async (
   expect(close).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(card);
   expect(
-    screen.getByRole('dialog', { name: 'Editor esperimento' }),
+    screen.getByRole('region', { name: 'Editor esperimento' }),
   ).toBeTruthy();
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(close).toHaveBeenCalledTimes(1);
@@ -73,7 +73,7 @@ it('uses feature cards immediately and removes existing steps from configuration
   expect(screen.queryByRole('dialog', { name: 'SimpleImputer' })).toBeNull();
   expect(
     screen
-      .getByRole('dialog', { name: 'Editor esperimento' })
+      .getByRole('region', { name: 'Editor esperimento' })
       .contains(document.activeElement),
   ).toBe(true);
 });

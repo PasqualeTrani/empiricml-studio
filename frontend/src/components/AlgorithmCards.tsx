@@ -22,6 +22,24 @@ export function AlgorithmCards({
           (a.kind === 'baseline' ? editor.catalog?.baselines?.length || 0 : 1),
         0,
       )}
+      action={
+        !config.algorithms.some((a) => a.kind === 'baseline') && (
+          <button
+            type="button"
+            className="add-baseline"
+            onClick={() =>
+              change({
+                algorithms: [
+                  ...config.algorithms,
+                  { kind: 'baseline', id: crypto.randomUUID() },
+                ],
+              })
+            }
+          >
+            Aggiungi baseline
+          </button>
+        )
+      }
       onAdd={() => canvas.openCatalog('model')}
     >
       {config.algorithms.map((algorithm) =>
@@ -83,22 +101,6 @@ export function AlgorithmCards({
             />
           </article>
         ),
-      )}
-      {!config.algorithms.some((a) => a.kind === 'baseline') && (
-        <button
-          type="button"
-          className="add-baseline"
-          onClick={() =>
-            change({
-              algorithms: [
-                ...config.algorithms,
-                { kind: 'baseline', id: crypto.randomUUID() },
-              ],
-            })
-          }
-        >
-          Aggiungi baseline
-        </button>
       )}
     </CanvasSlot>
   );

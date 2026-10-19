@@ -6,7 +6,7 @@ experiments using EmpiricML, scikit-learn, XGBoost, LightGBM and CatBoost on CPU
 ## Start in GitHub Codespaces
 
 ```sh
-docker compose up
+docker compose up -d --wait --build
 ```
 
 The first build installs everything in containers. No `.env`, local Node/Python,
@@ -21,6 +21,17 @@ See [Codespaces port forwarding](https://docs.github.com/en/codespaces/developin
 `make down` stops services while keeping the named `workspace` volume. Database,
 uploaded datasets, fold models and predictions survive restarts.
 Removing the volume permanently deletes those data.
+
+## Workspace navigation
+
+Projects offer searchable grid and list layouts with contextual card actions.
+Open a project, then a laboratory to inspect native results or compare experiments.
+“Crea da selezionato” opens the experiment page with a copy of the selected configuration.
+Experiment details expose analysis confirmation actions, a collapsible batch summary,
+separate importance and selection histories, and native fold results.
+“Modelli salvati” identifies the analysis mode. Nonnegative importance charts start
+at the left; charts containing negatives keep a centered zero axis. Both themes
+share the same responsive surfaces and locally scrolling tables.
 
 ## Run an experiment
 
@@ -42,15 +53,16 @@ Removing the volume permanently deletes those data.
    The optional separate test set starts collapsed; expand it to select or upload
    a dataset. Collapsing it preserves selection, separator and any ongoing upload.
    Laboratory creation waits for uploads to finish.
-3. Choose “Nuovo Esperimento” to open “Crea il tuo Esperimento” above the laboratory.
-   The laboratory stays mounted, blurred and inactive; closing restores its search,
-   selections, scroll position and focus. Clicking the backdrop does not close it.
-   The rounded editor leaves a 24 px margin (8 px below 600 px) around four numbered sections: Preprocessing, Features, Algorithms and Target Transformations.
+3. Choose “Nuovo Esperimento” to open the full-page editor below the navbar.
+   The laboratory stays mounted, hidden and inactive; returning restores its search,
+   sorting, compact mode, selection, scroll position and focus. The editor has four
+   numbered sections: Preprocessing, Features, Algorithms and Target Transformations.
+   Submission temporarily blocks return and navbar home navigation.
 4. The left catalog starts with four categories and spans the metadata and canvas workspace.
    Open a slot's searchable catalog with `+`; the arrow inside its fixed header
    collapses it to a 56 px rail without clearing the category or search. The arrow
    stays accessible while catalog contents scroll; the closed rail retains only
-   the reopen button. On mobile, the open catalog overlays the canvas. Double-click a card, press Enter, or
+   the reopen button. Empty sections start collapsed; adding or dropping a component expands its section, and copied configurations reveal populated sections. On mobile, the open catalog overlays the canvas. Double-click a card, press Enter, or
    drag its whole surface onto the matching slot. A single click adds nothing.
    For keyboard dragging, use Space, arrows and Space to drop; Escape cancels.
    Transformer and algorithm settings open above the canvas; Confirm applies the changes, while Cancel or
@@ -67,7 +79,7 @@ Removing the volume permanently deletes those data.
 5. Reorder transformers by dragging their whole cards, including with the keyboard.
    Double-click or press Enter to configure an inserted transformer; “Rimuovi
    passaggio” removes it from that dialog. This order is the execution order.
-   Focus stays inside the top dialog and Escape closes only that dialog, restoring
+   Configuration dialogs keep focus inside the top dialog; the editor and experiment detail pages allow normal tab navigation. Escape closes dragging or the top configuration dialog first, then returns to the laboratory, restoring
    focus to its opener. The editor cannot close while a launch is submitting.
    Preview runs asynchronously and invalidates downstream schemas after edits,
    removals or reordering; stale responses are ignored.
@@ -112,7 +124,7 @@ an empty editor.
 
 There are no starter projects, experiments or synthetic scores. The old browser
 workspace is removed; the browser theme preference survives. Each run is an individual
-experiment. The overlay editor composes ordered preprocessing, shared model
+experiment. The full-page editor composes ordered preprocessing, shared model
 features, independent algorithm configurations and target alternatives. Multiple
 configurations of the same algorithm have independent IDs and can be edited or
 removed separately. The native baseline battery can be added once alongside
@@ -353,11 +365,12 @@ to port 8000. Production and user review use Docker Compose. Browser screenshots
 are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 
 Laboratory creation forms use three columns from 1280px, two from 768px and one
-on smaller screens. The experiment modal places preprocessing above the predictor,
-whose three sections align on desktop and stack on smaller screens. The catalog
-overlays the workspace on mobile and remains reachable from its toolbar toggle.
-The editor is at most 1184px wide and 92dvh tall, with 32px desktop and 16px mobile
-margins. Its heading and footer stay visible while the workspace scrolls.
+on smaller screens. The experiment page places preprocessing above the predictor,
+with four numbered sections and a collapsible catalog. Below 768px the catalog
+overlays the workspace and remains reachable from its header toggle. The editor
+fills the viewport below the navbar; its footer stays visible while the workspace
+scrolls. Projects and project details use a 1440px content width, laboratories
+1290px and experiment details 1500px, adapting to the available viewport.
 Configuration dialogs remain outside canvas zoom. Long
 pipelines scroll inside the canvas. Collapsible parameter details retain inputs.
 Laboratory rows contain at most three cards and distribute their full width,

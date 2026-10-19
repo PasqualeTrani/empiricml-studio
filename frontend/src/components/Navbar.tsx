@@ -4,15 +4,22 @@ interface Props {
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
   onNavigateHome: () => void;
+  navigationDisabled?: boolean;
 }
 
-export function Navbar({ theme, onToggleTheme, onNavigateHome }: Props) {
+export function Navbar({
+  theme,
+  onToggleTheme,
+  onNavigateHome,
+  navigationDisabled,
+}: Props) {
   return (
-    <header className="sticky top-0 z-40 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors">
+    <header className="studio-navbar sticky top-0 z-40 bg-[var(--bg-surface)]/95 backdrop-blur-md border-b border-[var(--border-subtle)] transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Wordmark (Single text element with atom icon) */}
         <button
           onClick={onNavigateHome}
+          disabled={navigationDisabled}
           className="flex items-center gap-2.5 text-left group min-h-[44px] px-2 -ml-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
           aria-label="EmpiricML Studio - Torna ai Progetti"
         >

@@ -1,5 +1,10 @@
-import { Activity, FlaskConical, FolderKanban, TestTube as TestTube2 } from 'lucide-react';
-import { Video as LucideIcon } from 'lucide-react';
+import {
+  Activity,
+  FlaskConical,
+  FolderKanban,
+  TestTube as TestTube2,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Experiment, Project } from '../types/empiric';
 
 export function WorkspaceStats({ projects }: { projects: Project[] }) {

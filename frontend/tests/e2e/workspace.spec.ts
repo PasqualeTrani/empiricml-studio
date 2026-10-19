@@ -250,8 +250,16 @@ test('empty workspace through upload, generated feature, real training and reloa
     }
   }
   await page.reload();
-  await page.getByText('End to end research', { exact: true }).click();
-  await page.getByText('Real regression', { exact: true }).click();
+  await page
+    .locator('.project-card')
+    .filter({ hasText: 'End to end research' })
+    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
+  await page
+    .locator('.laboratory-card')
+    .filter({ hasText: 'Real regression' })
+    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
   await expect(
     page.getByRole('cell', { name: 'Generated feature model', exact: true }),
   ).toBeVisible();

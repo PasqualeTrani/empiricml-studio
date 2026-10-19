@@ -35,7 +35,7 @@ export function useModalFocus(
 function trapFocus(event: KeyboardEvent, dialog: Element | null | undefined) {
   const items = Array.from(
     dialog?.querySelectorAll<HTMLElement>(
-      'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
+      ':is(button, input, select, textarea, summary, [tabindex="0"]):not(:disabled)',
     ) || [],
   ).filter(isVisibleControl);
   const first = items[0],

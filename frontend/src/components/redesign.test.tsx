@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ProjectsView } from './ProjectsView';
 import { ImportanceChart } from './ImportanceChart';
@@ -24,35 +24,26 @@ it('changes project layout and isolates card actions from navigation', () => {
       onOpenNewProject={vi.fn()}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Vista elenco' }));
-  expect(view.container.querySelector('.project-list')).toBeTruthy();
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Azioni progetto Research' }),
-  );
-  expect(open).not.toHaveBeenCalled();
-  const actions = screen.getByRole('group', {
-    name: 'Azioni progetto Research',
-  });
-  fireEvent.click(
-    within(actions).getByRole('button', { name: 'Elimina progetto Research' }),
-  );
-  expect(remove).toHaveBeenCalledWith('p');
-  expect(open).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Vista griglia' }));
-  expect(view.container.querySelector('.project-list')).toBeNull();
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Azioni progetto Research' }),
-  );
-  fireEvent.keyDown(
-    screen.getByRole('button', { name: 'Elimina progetto Research' }),
-    { key: 'Escape' },
-  );
-  expect(
-    screen.queryByRole('group', { name: 'Azioni progetto Research' }),
-  ).toBeNull();
-  expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Azioni progetto Research' }),
-  );
+  for (const layout of ['Vista elenco', 'Vista griglia']) {
+    fireEvent.click(screen.getByRole('button', { name: layout }));
+    expect(!!view.container.querySelector('.project-list')).toBe(
+      layout === 'Vista elenco',
+    );
+    const card = view.container.querySelector('.project-card')!;
+    expect(card.hasAttribute('role')).toBe(false);
+    expect(card.hasAttribute('tabindex')).toBe(false);
+    fireEvent.click(card);
+    fireEvent.keyDown(card, { key: 'Enter' });
+    fireEvent.keyDown(card, { key: ' ' });
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Elimina progetto Research' }),
+    );
+    expect(remove).toHaveBeenCalledWith('p');
+    expect(open).not.toHaveBeenCalled();
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Visualizza dettagli' }));
+  expect(open).toHaveBeenCalledWith('p');
 });
 
 it('starts empty sections collapsed and expands when contents arrive', () => {

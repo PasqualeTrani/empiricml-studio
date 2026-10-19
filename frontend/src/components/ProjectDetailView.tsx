@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
 import { TestDatasetModal } from './TestDatasetModal';
 import { formatTimestamp } from './formatTimestamp';
-import { cardInteraction } from './cardInteraction';
-import { CardMenu } from './CardMenu';
 import { DeleteButton } from './DeleteButton';
 import { LaboratoryPillars, cardPillars } from './LaboratoryPillars';
 import { EmptyState } from './EmptyState';
@@ -38,7 +36,7 @@ export function ProjectDetailView({
 }: Props) {
   const [attaching, setAttaching] = useState<Laboratory>();
   const [attached, setAttached] = useState<Record<string, Laboratory>>({});
-  const card = useRef<HTMLElement | null>(null);
+  const detailsButton = useRef<HTMLButtonElement | null>(null);
   return (
     <>
       {attaching && (
@@ -48,7 +46,7 @@ export function ProjectDetailView({
           onAttached={(saved) => {
             setAttached((current) => ({ ...current, [saved.id]: saved }));
             setAttaching(undefined);
-            requestAnimationFrame(() => card.current?.focus());
+            requestAnimationFrame(() => detailsButton.current?.focus());
             void onRefresh?.();
           }}
         />
@@ -133,7 +131,7 @@ export function ProjectDetailView({
                 Laboratori
               </h2>
               <span className="text-xs text-[var(--text-muted)]">
-                Clicca su un laboratorio per esplorare o registrare esperimenti
+                Usa “Visualizza dettagli” per esplorare o registrare esperimenti
               </span>
             </div>
 
@@ -156,9 +154,7 @@ export function ProjectDetailView({
                 return (
                   <div
                     key={lab.id}
-                    {...cardInteraction(() => onSelectLab(lab.id))}
-                    className="laboratory-card p-5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--accent-border)] transition-all shadow-sm flex flex-col justify-between gap-4 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                    aria-label={`Apri laboratorio: ${lab.name}`}
+                    className="laboratory-card p-5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-3.5 flex-1 min-w-0">
                       {/* Title & Description */}
@@ -167,14 +163,9 @@ export function ProjectDetailView({
                           <span className="folder-icon">
                             <Folder aria-hidden="true" />
                           </span>
-                          <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)] transition-colors truncate">
+                          <h3 className="text-base font-semibold text-[var(--text-primary)] truncate">
                             {lab.name}
                           </h3>
-                          <CardMenu
-                            name={`laboratorio ${lab.name}`}
-                            onOpen={() => onSelectLab(lab.id)}
-                            onDelete={() => onDeleteLab(lab.id)}
-                          />
                         </div>
                         {lab.description && (
                           <p className="text-xs text-[var(--text-muted)] line-clamp-2 max-w-2xl leading-relaxed mt-1">
@@ -225,40 +216,48 @@ export function ProjectDetailView({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        {lab.testDatasetId ? (
-                          <span
-                            className="text-xs text-[var(--text-muted)]"
-                            title="Associazione immutabile"
-                          >
-                            Test set: {lab.testDatasetName}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className="min-h-[36px] px-2 text-xs rounded-lg text-[var(--accent-primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                            onKeyDown={(event) => event.stopPropagation()}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              card.current =
-                                event.currentTarget.closest<HTMLElement>(
-                                  '[role=button]',
-                                );
-                              setAttaching(lab);
-                            }}
-                          >
-                            Aggiungi test set
-                          </button>
-                        )}
-                        <DeleteButton
-                          label={`Elimina laboratorio ${lab.name}`}
-                          onDelete={() => onDeleteLab(lab.id)}
-                          className="min-w-[36px] min-h-[36px] p-2 text-[var(--text-muted)] hover:text-[var(--status-danger-fg)] hover:bg-[var(--status-danger-bg)] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--status-danger-fg)] flex items-center justify-center"
-                        />
-
-                        <span className="laboratory-open hidden md:inline-flex items-center text-xs font-medium text-[var(--accent-primary)] group-hover:translate-x-0.5 transition-transform">
-                          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                        </span>
+                      <div className="card-actions">
+                        <button
+                          type="button"
+                          className="project-open"
+                          onClick={() => onSelectLab(lab.id)}
+                        >
+                          Visualizza dettagli{' '}
+                          <ArrowRight size={22} aria-hidden="true" />
+                        </button>
+                        <div className="laboratory-secondary-actions">
+                          {lab.testDatasetId ? (
+                            <span
+                              className="text-xs text-[var(--text-muted)]"
+                              title="Associazione immutabile"
+                            >
+                              Test set: {lab.testDatasetName}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="test-set-action"
+                              aria-label="Aggiungi test set"
+                              onClick={(event) => {
+                                detailsButton.current =
+                                  event.currentTarget
+                                    .closest('.card-actions')
+                                    ?.querySelector<HTMLButtonElement>(
+                                      '.project-open',
+                                    ) || null;
+                                setAttaching(lab);
+                              }}
+                            >
+                              <Plus size={20} aria-hidden="true" /> Test set
+                            </button>
+                          )}
+                          <DeleteButton
+                            label={`Elimina laboratorio ${lab.name}`}
+                            onDelete={() => onDeleteLab(lab.id)}
+                            className="card-delete"
+                            text="Elimina"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>

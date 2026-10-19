@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.17.0 (2026-10-19)
+
+### Feat
+
+- refine experiment analysis and explicit card actions
+
 ## v0.16.0 (2026-10-19)
 
 ### Feat

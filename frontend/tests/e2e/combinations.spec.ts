@@ -18,16 +18,14 @@ test('composes 34 experiments and keeps the footer reachable in both themes', as
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.goto('/');
     await page
-      .getByRole('button', {
-        name: 'Apri progetto: Launch browser verification',
-        exact: true,
-      })
+      .locator('.project-card')
+      .filter({ hasText: 'Launch browser verification' })
+      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
     await page
-      .getByRole('button', {
-        name: 'Apri laboratorio: Launch laboratory',
-        exact: true,
-      })
+      .locator('.laboratory-card')
+      .filter({ hasText: 'Launch laboratory' })
+      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
     await page
       .getByRole('button', { name: 'Nuovo Esperimento', exact: true })

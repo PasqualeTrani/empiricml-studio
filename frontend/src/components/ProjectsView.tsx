@@ -1,7 +1,6 @@
 import { formatTimestamp } from './formatTimestamp';
 import { SearchField, projectSearch } from './SearchField';
-import { cardInteraction } from './cardInteraction';
-import { CardMenu } from './CardMenu';
+import { DeleteButton } from './DeleteButton';
 import { EmptyState } from './EmptyState';
 import { WorkspaceStats } from './WorkspaceStats';
 import { useState, useMemo } from 'react';
@@ -182,16 +181,8 @@ function ProjectCards({
         return (
           <div
             key={project.id}
-            {...cardInteraction(() => onSelectProject(project.id))}
-            className="project-card group relative flex flex-col justify-between rounded-xl border transition-all duration-200 cursor-pointer overflow-hidden p-5 bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-elevated)] border-[var(--border-subtle)] hover:border-[var(--accent-border)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            aria-label={`Apri progetto: ${project.name}`}
+            className="project-card relative flex flex-col justify-between rounded-xl border overflow-hidden p-5 bg-[var(--bg-surface)] border-[var(--border-subtle)]"
           >
-            {/* Accent line on hover */}
-            <div
-              className="absolute top-0 inset-x-0 h-[2px] bg-[var(--accent-primary)] opacity-0 group-hover:opacity-100 transition-opacity"
-              aria-hidden="true"
-            />
-
             <div className="project-card-heading">
               <span className="folder-icon">
                 <Folder aria-hidden="true" />
@@ -223,11 +214,6 @@ function ProjectCards({
                   </div>
                 )}
               </div>
-              <CardMenu
-                name={`progetto ${project.name}`}
-                onOpen={() => onSelectProject(project.id)}
-                onDelete={() => onDeleteProject(project.id)}
-              />
             </div>
 
             {/* Footer: laboratory and experiment counts */}
@@ -292,17 +278,21 @@ function ProjectCards({
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              className="project-open"
-              onClick={(event) => {
-                event.stopPropagation();
-                onSelectProject(project.id);
-              }}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
-              Visualizza dettagli <ArrowRight size={22} aria-hidden="true" />
-            </button>
+            <div className="card-actions">
+              <button
+                type="button"
+                className="project-open"
+                onClick={() => onSelectProject(project.id)}
+              >
+                Visualizza dettagli <ArrowRight size={22} aria-hidden="true" />
+              </button>
+              <DeleteButton
+                label={`Elimina progetto ${project.name}`}
+                onDelete={() => onDeleteProject(project.id)}
+                className="card-delete"
+                text="Elimina progetto"
+              />
+            </div>
           </div>
         );
       })}

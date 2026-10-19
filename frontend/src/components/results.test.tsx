@@ -182,10 +182,10 @@ it('merges persisted scores, keeps groups and resets a hidden sort without reset
   expect(beta.textContent).toContain('-5');
   fireEvent.click(screen.getByRole('button', { name: 'Data e ora' }));
   fireEvent.click(screen.getByRole('button', { name: 'Data e ora' }));
-  const toggle = screen.getByRole('button', { name: 'Vista compatta' });
-  expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  const toggle = screen.getByRole('switch', { name: 'Vista Compatta' });
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
   fireEvent.click(toggle);
-  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(toggle.getAttribute('aria-checked')).toBe('true');
   const resultTable = screen.getByRole('table', {
     name: 'Risultati degli esperimenti',
   });
@@ -219,7 +219,7 @@ it('merges persisted scores, keeps groups and resets a hidden sort without reset
   view.rerender(
     <LaboratoryDetailView {...props} laboratory={{ ...current }} />,
   );
-  expect(toggle.getAttribute('aria-pressed')).toBe('true');
+  expect(toggle.getAttribute('aria-checked')).toBe('true');
   expect(
     screen.queryByRole('row', { name: 'Dettagli esperimento Beta' }),
   ).toBeNull();
@@ -227,7 +227,61 @@ it('merges persisted scores, keeps groups and resets a hidden sort without reset
   render(<LaboratoryDetailView {...props} />);
   expect(
     screen
-      .getByRole('button', { name: 'Vista compatta' })
-      .getAttribute('aria-pressed'),
+      .getByRole('switch', { name: 'Vista Compatta' })
+      .getAttribute('aria-checked'),
   ).toBe('false');
+});
+
+it('sorts IDs numerically descending and preserves explicit sorting until compact mode hides its column', () => {
+  const current = {
+    ...laboratory,
+    experiments: [2, 10, 1].map((id) => ({
+      ...laboratory.experiments[0],
+      id: String(id),
+      nativeExperimentId: id,
+      name: `Run ${id}`,
+    })),
+    results: {
+      columns: [
+        ...laboratory.results.columns,
+        { name: 'timestamp_utc', type: 'String' },
+      ],
+      rows: [2, 10, 1].map((id) => ({
+        experiment_id: id,
+        name: `Run ${id}`,
+        cv_mean_score_1: id,
+        timestamp_utc: `2026-01-${String(id).padStart(2, '0')}`,
+      })),
+    },
+  };
+  const props = {
+    project: { name: 'Research' } as Project,
+    laboratory: current,
+    onBack: vi.fn(),
+    onOpenNewExperiment: vi.fn(),
+    onInspectExperiment: vi.fn(),
+  };
+  const view = render(<LaboratoryDetailView {...props} />);
+  const order = () =>
+    screen
+      .getAllByRole('row')
+      .filter((row) => row.hasAttribute('aria-label'))
+      .map((row) => row.getAttribute('aria-label'));
+  expect(order()).toEqual(
+    [10, 2, 1].map((id) => `Dettagli esperimento Run ${id}`),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Data e ora' }));
+  expect(order()[0]).toContain('Run 1');
+  view.rerender(
+    <LaboratoryDetailView {...props} laboratory={structuredClone(current)} />,
+  );
+  expect(order()[0]).toBe('Dettagli esperimento Run 1');
+  fireEvent.click(screen.getByRole('switch', { name: 'Vista Compatta' }));
+  expect(order()).toEqual(
+    [10, 2, 1].map((id) => `Dettagli esperimento Run ${id}`),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Nome esperimento' }));
+  const chosen = order();
+  fireEvent.click(screen.getByRole('switch', { name: 'Vista Compatta' }));
+  expect(order()).toEqual(chosen);
 });

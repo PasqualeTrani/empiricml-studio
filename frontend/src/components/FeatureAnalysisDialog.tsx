@@ -9,12 +9,14 @@ export function FeatureAnalysisDialog({
   kind,
   onClose,
   onStarted,
+  onSubmittingChange,
 }: {
   experiment: Experiment;
   laboratory: Laboratory;
   kind: AnalysisFocus['kind'];
   onClose: () => void;
   onStarted: (focus: AnalysisFocus) => void;
+  onSubmittingChange?: (submitting: boolean) => void;
 }) {
   const [iterations, setIterations] = useState(5);
   const [busy, setBusy] = useState(false);
@@ -70,6 +72,7 @@ export function FeatureAnalysisDialog({
               return;
             submitting.current = true;
             setBusy(true);
+            onSubmittingChange?.(true);
             setError('');
             try {
               const job = await api<{ id: string }>(
@@ -88,6 +91,7 @@ export function FeatureAnalysisDialog({
             } finally {
               submitting.current = false;
               setBusy(false);
+              onSubmittingChange?.(false);
             }
           }}
         >

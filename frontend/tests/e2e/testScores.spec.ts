@@ -68,7 +68,9 @@ for (const viewport of [
       .toBe('completed');
     await page.goto('/');
     await page
-      .getByRole('button', { name: `Apri progetto: ${project.name}` })
+      .locator('.project-card')
+      .filter({ hasText: `${project.name}` })
+      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
     const opener = page.getByRole('button', { name: 'Aggiungi test set' });
     await opener.focus();
@@ -100,7 +102,9 @@ for (const viewport of [
     await expect(page.getByText('Test set: external.csv')).toBeVisible();
     await expect(opener).toHaveCount(0);
     await page
-      .getByRole('button', { name: 'Apri laboratorio: External validation' })
+      .locator('.laboratory-card')
+      .filter({ hasText: 'External validation' })
+      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
     await expect(
       page.getByRole('heading', { name: 'Valutazione finale sul test set' }),
@@ -116,10 +120,10 @@ for (const viewport of [
       name: 'Dettagli esperimento With external test',
     });
     await expect(current).toBeVisible();
-    const compact = page.getByRole('button', { name: 'Vista compatta' });
+    const compact = page.getByRole('switch', { name: 'Vista Compatta' });
     await compact.focus();
     await compact.press('Space');
-    await expect(compact).toHaveAttribute('aria-pressed', 'true');
+    await expect(compact).toHaveAttribute('aria-checked', 'true');
     await expect(current.getByRole('cell')).toHaveCount(10);
     await expect(current.getByRole('cell').nth(4)).not.toBeEmpty();
     await expect(current.getByRole('cell').nth(5)).not.toBeEmpty();
@@ -140,12 +144,14 @@ for (const viewport of [
       page.getByRole('table', { name: 'Risultati dei fold' }),
     ).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(compact).toHaveAttribute('aria-pressed', 'true');
+    await expect(compact).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: project.name, exact: true }).click();
     await page
-      .getByRole('button', { name: 'Apri laboratorio: External validation' })
+      .locator('.laboratory-card')
+      .filter({ hasText: 'External validation' })
+      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
-    await expect(compact).toHaveAttribute('aria-pressed', 'false');
+    await expect(compact).toHaveAttribute('aria-checked', 'false');
     const saved = await request
       .get(`/api/v1/laboratories/${lab.id}`)
       .then((r) => r.json());

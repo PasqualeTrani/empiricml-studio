@@ -114,7 +114,9 @@ async function fixture(page: Page, count = 5) {
   );
   await page.goto('/');
   await page
-    .getByRole('button', { name: 'Apri progetto: Compact research' })
+    .locator('.project-card')
+    .filter({ hasText: 'Compact research' })
+    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
 }
 
@@ -218,10 +220,9 @@ for (const viewport of [
     );
     await page.keyboard.press('Escape');
     await page
-      .getByRole('button', {
-        name: 'Apri laboratorio: Laboratory 1',
-        exact: true,
-      })
+      .locator('.laboratory-card')
+      .filter({ hasText: 'Laboratory 1' })
+      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
     await page
       .getByRole('button', { name: 'Nuovo Esperimento', exact: true })

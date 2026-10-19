@@ -58,7 +58,7 @@ const job = {
 };
 afterEach(() => vi.unstubAllGlobals());
 
-it('shows actions only for a selected completed experiment and opens a fixed-source dialog', async () => {
+it('enables actions only for a selected completed experiment and opens a fixed-source dialog', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => response([])),
@@ -74,8 +74,8 @@ it('shows actions only for a selected completed experiment and opens a fixed-sou
     />,
   );
   expect(
-    screen.queryByRole('button', { name: 'Importanza delle feature' }),
-  ).toBeNull();
+    screen.getByRole('button', { name: 'Importanza delle feature' }),
+  ).toHaveProperty('disabled', true);
   expect(
     screen.queryByRole('region', { name: 'Importanza delle feature' }),
   ).toBeNull();
@@ -210,47 +210,6 @@ it('ignores obsolete history when switching experiments', async () => {
   );
 });
 
-it('shows saved selection progress and opens intermediate experiments', async () => {
-  const child = { ...source, id: 'child', name: 'Reduced' };
-  const progress = {
-    initial: ['x', 'z'],
-    retained: ['x'],
-    removed: ['z'],
-    phase: 'completed',
-    conclusion: 'no-removal',
-    finalExperimentId: 'child',
-    steps: [
-      {
-        experimentId: 'child',
-        importanceId: 'importance',
-        removed: ['z'],
-        retained: ['x'],
-      },
-    ],
-  };
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (path: string) =>
-      response(path.includes('/jobs/') ? { ...job, progress } : [job]),
-    ),
-  );
-  const inspect = vi.fn();
-  render(
-    <ExperimentFeatureAnalysis
-      experiment={source}
-      laboratory={{ ...laboratory, experiments: [source, child] }}
-      initialFocus={{ kind: 'feature-selections', jobId: 'job' }}
-      onInspect={inspect}
-    />,
-  );
-  await screen.findByText('Feature eliminate: z');
-  fireEvent.click(screen.getAllByRole('button', { name: 'Reduced' })[0]);
-  expect(inspect).toHaveBeenCalledWith(child);
-  expect(
-    screen.queryByRole('button', { name: 'Usa queste feature' }),
-  ).toBeNull();
-});
-
 it('keeps the dialog open on errors and allows correction and retry', async () => {
   const fetch = vi.fn(async () => ({
     ok: false,
@@ -284,49 +243,6 @@ it('keeps the dialog open on errors and allows correction and retry', async () =
   expect(close).toHaveBeenCalledOnce();
 });
 
-it.each(['training', 'importance'])(
-  'keeps the current experiment reachable after failure during %s',
-  async (phase) => {
-    const child = { ...source, id: 'child', name: 'Reduced' };
-    const progress = {
-      initial: ['x', 'z'],
-      retained: ['x'],
-      removed: ['z'],
-      phase,
-      currentExperimentId: 'child',
-      steps: [],
-    };
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (path: string) =>
-        response(
-          path.includes('/jobs/')
-            ? {
-                ...job,
-                status: 'failed',
-                error: 'Interrupted step',
-                progress,
-                result: null,
-              }
-            : [job],
-        ),
-      ),
-    );
-    const inspect = vi.fn();
-    render(
-      <ExperimentFeatureAnalysis
-        experiment={source}
-        laboratory={{ ...laboratory, experiments: [source, child] }}
-        initialFocus={{ kind: 'feature-selections', jobId: 'job' }}
-        onInspect={inspect}
-      />,
-    );
-    await screen.findByRole('alert');
-    fireEvent.click(screen.getByRole('button', { name: 'Reduced' }));
-    expect(inspect).toHaveBeenCalledWith(child);
-  },
-);
-
 it('focuses the requested analysis when opening experiment details after submission', async () => {
   vi.stubGlobal(
     'fetch',
@@ -355,12 +271,6 @@ it.each([
     'Cronologia importanza',
     'feature-importances',
   ],
-  [
-    'Selezione automatica delle feature',
-    'Avvia selezione',
-    'Cronologia selezioni',
-    'feature-selections',
-  ],
 ])(
   'starts %s from the detail page and opens its history',
   async (action, submit, history, kind) => {
@@ -375,7 +285,7 @@ it.each([
         onClose={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: action }));
+    fireEvent.click(await screen.findByRole('button', { name: action }));
     expect(screen.getByRole('dialog', { name: action })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: submit }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -389,7 +299,212 @@ it.each([
     expect(
       screen
         .getByRole('button', { name: history })
-        .getAttribute('aria-pressed'),
-    ).toBe('true');
+        .getAttribute('aria-expanded'),
+    ).toBe('false');
   },
 );
+
+it.each(['queued', 'running', 'completed', 'failed', 'interrupted'])(
+  'allows a new importance analysis only after terminal failure: %s',
+  async (status) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string) =>
+        response(
+          path.includes('/jobs/') ? { ...job, status } : [{ ...job, status }],
+        ),
+      ),
+    );
+    render(
+      <ExperimentDetailPage
+        experiment={source}
+        laboratory={laboratory}
+        onClose={vi.fn()}
+      />,
+    );
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole('status')
+          .some((node) => node.textContent?.includes('RMSE')),
+      ).toBe(true),
+    );
+    const retry = status === 'failed' || status === 'interrupted';
+    expect(
+      !!screen.queryByRole('button', { name: 'Importanza delle feature' }),
+    ).toBe(retry);
+    expect(!!screen.queryByRole('alert')).toBe(retry);
+    expect(screen.queryByText('Cronologia selezioni')).toBeNull();
+    expect(screen.queryByText('Dettagli batch')).toBeNull();
+    expect(screen.getByText('Elementi dell’esperimento')).toBeTruthy();
+  },
+);
+
+it('does not enable importance while history is loading or unavailable', async () => {
+  let finish!: (value: unknown) => void;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    ),
+  );
+  render(
+    <ExperimentFeatureAnalysis experiment={source} laboratory={laboratory} />,
+  );
+  expect(
+    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+  ).toBeNull();
+  await act(async () =>
+    finish({
+      ok: false,
+      json: async () => ({ detail: 'History unavailable' }),
+    }),
+  );
+  await screen.findByRole('alert');
+  expect(
+    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+  ).toBeNull();
+});
+
+it('keeps a submitted retry authoritative over stale history and delayed job details', async () => {
+  let finish!: (value: unknown) => void;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, options: RequestInit) => {
+      if (options.method === 'POST') return response({ id: 'retry' });
+      if (path.endsWith('/retry'))
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      return response(
+        path.includes('/jobs/')
+          ? { ...job, status: 'failed' }
+          : [{ ...job, status: 'failed' }],
+      );
+    }),
+  );
+  render(
+    <ExperimentFeatureAnalysis experiment={source} laboratory={laboratory} />,
+  );
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Importanza delle feature' }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Avvia analisi' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+  ).toBeNull();
+  await act(async () =>
+    finish(
+      response({
+        ...job,
+        id: 'retry',
+        status: 'running',
+        createdAt: '2026-10-17T00:00:00Z',
+      }),
+    ),
+  );
+  expect(
+    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+  ).toBeNull();
+});
+
+it('starts selection without leaving the laboratory and shows generated experiments in its existing queue and results', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, options: RequestInit) =>
+      response(
+        path.endsWith('/catalogs')
+          ? { metrics: [] }
+          : options.method === 'POST'
+            ? { id: 'selection' }
+            : [],
+      ),
+    ),
+  );
+  const inspect = vi.fn();
+  const props = {
+    project: { name: 'Project' } as Project,
+    laboratory,
+    onBack: vi.fn(),
+    onOpenNewExperiment: vi.fn(),
+    onInspectExperiment: inspect,
+  };
+  const view = render(<LaboratoryDetailView {...props} />);
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Selezione automatica delle feature' }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Avvia selezione' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(inspect).not.toHaveBeenCalled();
+  const child = {
+    ...source,
+    id: 'child',
+    name: 'Reduced',
+    status: 'queued' as const,
+    nativeExperimentId: 2,
+  };
+  view.rerender(
+    <LaboratoryDetailView
+      {...props}
+      laboratory={{ ...laboratory, experiments: [source, child] }}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'Reduced' })).toBeTruthy();
+  view.rerender(
+    <LaboratoryDetailView
+      {...props}
+      laboratory={{
+        ...laboratory,
+        experiments: [source, { ...child, status: 'completed' }],
+        results: {
+          ...laboratory.results,
+          rows: [
+            ...laboratory.results.rows,
+            { experiment_id: 2, name: 'Reduced' },
+          ],
+        },
+      }}
+    />,
+  );
+  expect(
+    screen.getByRole('row', { name: 'Dettagli esperimento Reduced' }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole('region', { name: 'Coda delle esecuzioni' }),
+  ).toBeNull();
+});
+
+it('waits for verified history even when the initially focused job has failed', async () => {
+  let finish!: (value: unknown) => void;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string) => {
+      if (path.includes('/jobs/'))
+        return response({ ...job, status: 'failed' });
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    }),
+  );
+  render(
+    <ExperimentFeatureAnalysis
+      experiment={source}
+      laboratory={laboratory}
+      initialFocus={{ kind: 'feature-importances', jobId: 'job' }}
+    />,
+  );
+  await screen.findByRole('alert');
+  expect(
+    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+  ).toBeNull();
+  await act(async () => finish(response([{ ...job, status: 'failed' }])));
+  expect(
+    await screen.findByRole('button', { name: 'Importanza delle feature' }),
+  ).toBeTruthy();
+});

@@ -2,7 +2,7 @@ import { useResultSort } from '../hooks/useResultSort';
 import { Experiment, NativeTable } from '../types/empiric';
 import { experimentResults } from './experimentResults';
 import { bestScores, sortedRows } from './nativeResults';
-import { ResultTableHead } from './ResultTableHead';
+import { ResultTableHead, TableSort } from './ResultTableHead';
 import { ResultTableRow } from './ResultTableRow';
 
 export function NativeResultsTable({
@@ -11,6 +11,7 @@ export function NativeResultsTable({
   experiments = [],
   query = '',
   compact = false,
+  defaultSort,
   onInspect,
   selectedExperimentId,
   onSelect,
@@ -20,6 +21,7 @@ export function NativeResultsTable({
   experiments?: Experiment[];
   query?: string;
   compact?: boolean;
+  defaultSort?: TableSort;
   onInspect?: (experiment: Experiment) => void;
   selectedExperimentId?: string;
   onSelect?: (experiment: Experiment) => void;
@@ -32,6 +34,7 @@ export function NativeResultsTable({
   const { sort, setSort, minimizeFlags } = useResultSort(
     displayed.columns,
     metrics,
+    defaultSort,
   );
   const bestByColumn = bestScores(displayed, metrics, minimizeFlags);
   const rows = sortedRows(displayed, sort.field, sort.ascending)

@@ -37,10 +37,9 @@ test('creates date-only temporal windows and reloads the unchanged API configura
   records.push(dataset.id);
   await page.goto('/');
   await page
-    .getByRole('button', {
-      name: 'Apri progetto: Temporal windows',
-      exact: true,
-    })
+    .locator('.project-card')
+    .filter({ hasText: 'Temporal windows' })
+    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
   await page
     .getByRole('button', { name: 'Nuovo Laboratorio', exact: true })
@@ -105,16 +104,14 @@ test('creates date-only temporal windows and reloads the unchanged API configura
   });
   await page.reload();
   await page
-    .getByRole('button', {
-      name: 'Apri progetto: Temporal windows',
-      exact: true,
-    })
+    .locator('.project-card')
+    .filter({ hasText: 'Temporal windows' })
+    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
   await page
-    .getByRole('button', {
-      name: 'Apri laboratorio: Temporal protocol',
-      exact: true,
-    })
+    .locator('.laboratory-card')
+    .filter({ hasText: 'Temporal protocol' })
+    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
   await expect(page.getByText('2 partizioni')).toBeVisible();
 });

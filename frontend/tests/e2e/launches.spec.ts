@@ -28,7 +28,7 @@ async function completed(page: Page, labId: string, total: number) {
 }
 
 for (const width of [390, 1280]) {
-  test(`baseline and multi-run canvas and launch details at ${width}px`, async ({
+  test(`baseline and multi-run canvas with experiment elements at ${width}px`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
@@ -39,16 +39,14 @@ for (const width of [390, 1280]) {
     try {
       await page.goto('/');
       await page
-        .getByRole('button', {
-          name: 'Apri progetto: Launch browser verification',
-          exact: true,
-        })
+        .locator('.project-card')
+        .filter({ hasText: 'Launch browser verification' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
-        .getByRole('button', {
-          name: 'Apri laboratorio: Launch laboratory',
-          exact: true,
-        })
+        .locator('.laboratory-card')
+        .filter({ hasText: 'Launch laboratory' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await openEditor(page);
       await page
@@ -69,16 +67,14 @@ for (const width of [390, 1280]) {
       await completed(page, lab.id, 10);
       await page.reload();
       await page
-        .getByRole('button', {
-          name: 'Apri progetto: Launch browser verification',
-          exact: true,
-        })
+        .locator('.project-card')
+        .filter({ hasText: 'Launch browser verification' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
-        .getByRole('button', {
-          name: 'Apri laboratorio: Launch laboratory',
-          exact: true,
-        })
+        .locator('.laboratory-card')
+        .filter({ hasText: 'Launch laboratory' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
         .getByRole('row', {
@@ -88,10 +84,10 @@ for (const width of [390, 1280]) {
         .press('Enter');
       await expect(
         page.getByRole('heading', { name: 'Lancio Baseline' }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await expect(
         page.getByText('Baseline comparison · 1 · Original · 1 di 10'),
-      ).toBeVisible();
+      ).toHaveCount(0);
       await page
         .getByRole('button', { name: 'Torna al laboratorio', exact: true })
         .click();
@@ -135,9 +131,20 @@ for (const width of [390, 1280]) {
         })
         .press('Enter');
       await expect(
-        page.getByText('Tree comparison · 1 · Original · 2 di 2'),
+        page.getByRole('heading', { name: 'Elementi dell’esperimento' }),
       ).toBeVisible();
-      await expect(page.getByText(/"n_estimators":4/)).toBeVisible();
+      await expect(
+        page.getByText('Dettagli batch', { exact: true }),
+      ).toHaveCount(0);
+      const saved = await page.request
+        .get(`/api/v1/laboratories/${lab.id}`)
+        .then((response) => response.json());
+      expect(
+        saved.experiments.find(
+          (experiment: { name: string }) =>
+            experiment.name === 'Tree comparison · 1 · Original · XGBoost · 2',
+        ).configuration.hyperparameters.n_estimators,
+      ).toBe(4);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -158,16 +165,14 @@ for (const zoom of [50, 100, 200]) {
     try {
       await page.goto('/');
       await page
-        .getByRole('button', {
-          name: 'Apri progetto: Launch browser verification',
-          exact: true,
-        })
+        .locator('.project-card')
+        .filter({ hasText: 'Launch browser verification' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
-        .getByRole('button', {
-          name: 'Apri laboratorio: Launch laboratory',
-          exact: true,
-        })
+        .locator('.laboratory-card')
+        .filter({ hasText: 'Launch laboratory' })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })

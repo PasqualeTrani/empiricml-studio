@@ -31,10 +31,14 @@ for (const width of [390, 1440]) {
       const source = await getSource();
       await page.goto('/');
       await page
-        .getByRole('button', { name: `Apri progetto: ${project.name}` })
+        .locator('.project-card')
+        .filter({ hasText: `${project.name}` })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
-        .getByRole('button', { name: `Apri laboratorio: ${lab.name}` })
+        .locator('.laboratory-card')
+        .filter({ hasText: `${lab.name}` })
+        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       const checkbox = page.getByRole('checkbox', {
         name: 'Seleziona esperimento Source tree',
@@ -44,12 +48,12 @@ for (const width of [390, 1440]) {
       await checkbox.press('Space');
       await expect(checkbox).toBeChecked();
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      await page.getByRole('button', { name: 'Vista compatta' }).click();
+      await page.getByRole('switch', { name: 'Vista Compatta' }).click();
       await expect(checkbox).toBeChecked();
       await checkbox.uncheck();
       await expect(
         page.getByRole('button', { name: 'Crea da selezionato' }),
-      ).toHaveCount(0);
+      ).toBeDisabled();
       await checkbox.check();
       await page.getByRole('button', { name: 'Crea da selezionato' }).click();
       await expect(

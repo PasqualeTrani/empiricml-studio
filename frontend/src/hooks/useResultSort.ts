@@ -3,7 +3,11 @@ import { api } from '../api';
 import { Catalog, Column } from '../types/empiric';
 import { TableSort } from '../components/ResultTableHead';
 
-export function useResultSort(columns: Column[], metrics: string[]) {
+export function useResultSort(
+  columns: Column[],
+  metrics: string[],
+  defaultSort?: TableSort,
+) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [selection, setSort] = useState<TableSort | null>(null);
   useEffect(() => {
@@ -26,9 +30,9 @@ export function useResultSort(columns: Column[], metrics: string[]) {
   );
   const sort = visible
     ? selection
-    : {
+    : (defaultSort ?? {
         field: metrics.length > 1 ? 'cv_mean_score_1' : 'cv_mean_score',
         ascending: minimizeFlags[0] ?? false,
-      };
+      });
   return { sort, setSort, minimizeFlags };
 }

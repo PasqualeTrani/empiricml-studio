@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 
 interface Props {
@@ -7,7 +8,7 @@ interface Props {
   itemName: string;
   itemType: 'progetto' | 'laboratorio';
   warningMessage?: string;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -22,18 +23,35 @@ export function ConfirmDeleteModal({
 }: Props) {
   const cancelBtnRef = useRef<HTMLButtonElement>(null);
 
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const submitting = useRef(false);
   useEffect(() => {
-    if (isOpen) {
-      // Focus cancel button for safe keyboard defaults
-      cancelBtnRef.current?.focus();
-
-      const handleKeyDown = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') onCancel();
-      };
-      window.addEventListener('keydown', handleKeyDown);
-      return () => window.removeEventListener('keydown', handleKeyDown);
+    setConfirmation('');
+    setError('');
+  }, [isOpen, itemName, itemType]);
+  useModalFocus(
+    isOpen,
+    () => {
+      if (!submitting.current) onCancel();
+    },
+    cancelBtnRef,
+  );
+  const confirm = async () => {
+    if (confirmation !== 'delete' || submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await onConfirm();
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
-  }, [isOpen, onCancel]);
+  };
 
   if (!isOpen) return null;
 
@@ -75,18 +93,31 @@ export function ConfirmDeleteModal({
           </div>
         </div>
 
+        <label className="delete-confirmation">
+          Digita delete per confermare
+          <input
+            value={confirmation}
+            disabled={busy}
+            autoComplete="off"
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+        </label>
+        {error && <p role="alert">{error}</p>}
+        {busy && <p role="status">Eliminazione in corso…</p>}
         <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-end gap-3">
           <button
             ref={cancelBtnRef}
             type="button"
             onClick={onCancel}
+            disabled={busy}
             className="min-h-[44px] px-4 py-2.5 text-xs font-semibold rounded-lg border border-[var(--border-strong)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors cursor-pointer"
           >
             Annulla
           </button>
           <button
             type="button"
-            onClick={onConfirm}
+            onClick={() => void confirm()}
+            disabled={confirmation !== 'delete' || busy}
             className="min-h-[44px] px-4 py-2.5 text-xs font-semibold rounded-lg bg-[var(--status-danger-fg)] hover:opacity-90 active:scale-95 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--status-danger-fg)] transition-all flex items-center gap-2 cursor-pointer shadow-sm"
           >
             <Trash2 className="w-4 h-4" aria-hidden="true" />

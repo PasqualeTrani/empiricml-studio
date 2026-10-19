@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Lock } from 'lucide-react';
 import { Parameter } from '../types/empiric';
 
 export function AlgorithmParameter({
@@ -19,14 +20,19 @@ export function AlgorithmParameter({
       : 'default';
   if (p.editable === false)
     return (
-      <label>
-        {p.name}
-        <input
-          disabled
-          value={JSON.stringify(p.default) ?? 'Automatico'}
-          title={p.reason || 'Controlled by the application'}
-        />
-      </label>
+      <fieldset className="algorithm-parameter locked-parameter">
+        <legend>
+          <Lock size={12} aria-hidden="true" /> {p.name}
+        </legend>
+        <label>
+          {p.name}
+          <input
+            disabled
+            value={JSON.stringify(p.default) ?? 'Automatico'}
+            title={p.reason || 'Controlled by the application'}
+          />
+        </label>
+      </fieldset>
     );
   return (
     <fieldset className="algorithm-parameter">

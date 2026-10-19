@@ -2,6 +2,8 @@ import { formatTimestamp } from './formatTimestamp';
 import { SearchField, projectSearch } from './SearchField';
 import { cardInteraction } from './cardInteraction';
 import { CardMenu } from './CardMenu';
+import { EmptyState } from './EmptyState';
+import { WorkspaceStats } from './WorkspaceStats';
 import { useState, useMemo } from 'react';
 import { Project } from '../types/empiric';
 import {
@@ -12,8 +14,8 @@ import {
   Atom,
   FlaskConical,
   Clock,
-  CheckCircle2,
-  TestTube2,
+  CircleCheck as CheckCircle2,
+  TestTube as TestTube2,
   Plus,
   ArrowRight,
 } from 'lucide-react';
@@ -74,6 +76,9 @@ export function ProjectsView({
         </button>
       </div>
 
+      {/* Workspace-at-a-glance stats */}
+      <WorkspaceStats projects={projects} />
+
       {/* Search and Filter Bar with Status Text */}
       <div className="projects-toolbar flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <SearchField
@@ -113,41 +118,29 @@ export function ProjectsView({
 
       {/* Projects Grid or Empty State */}
       {filteredProjects.length === 0 ? (
-        <div
-          role="status"
-          className="p-12 text-center rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-4"
-        >
-          <div className="w-12 h-12 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)] mx-auto">
-            <Atom className="w-6 h-6" aria-hidden="true" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              {searchQuery
-                ? 'Nessun risultato trovato'
-                : 'Nessun progetto registrato'}
-            </h2>
-            <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto leading-relaxed">
-              {searchQuery
-                ? `Nessun progetto corrisponde alla ricerca "${searchQuery}". Prova con un termine diverso oppure svuota il filtro.`
-                : 'Inizia creando il tuo primo progetto di validazione per strutturare dataset e benchmark empirici.'}
-            </p>
-          </div>
-          {searchQuery ? (
-            <button
-              onClick={() => setSearchQuery('')}
-              className="min-h-[44px] px-4 py-2.5 text-xs font-semibold rounded-lg border border-[var(--border-strong)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors cursor-pointer"
-            >
-              Azzera ricerca
-            </button>
-          ) : (
-            <button
-              onClick={onOpenNewProject}
-              className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
-              + Crea il primo Progetto
-            </button>
-          )}
-        </div>
+        <EmptyState
+          icon={Atom}
+          title={
+            searchQuery
+              ? 'Nessun risultato trovato'
+              : 'Nessun progetto registrato'
+          }
+          description={
+            searchQuery
+              ? `Nessun progetto corrisponde alla ricerca "${searchQuery}". Prova con un termine diverso oppure svuota il filtro.`
+              : 'Inizia creando il tuo primo progetto di validazione per strutturare dataset e benchmark empirici.'
+          }
+          action={
+            searchQuery
+              ? undefined
+              : { label: '+ Crea il primo Progetto', onClick: onOpenNewProject }
+          }
+          secondaryAction={
+            searchQuery
+              ? { label: 'Azzera ricerca', onClick: () => setSearchQuery('') }
+              : undefined
+          }
+        />
       ) : (
         <ProjectCards
           list={list}
@@ -210,6 +203,25 @@ function ProjectCards({
                   {formatTimestamp(project.updatedAt)}
                 </p>
                 {project.description.trim() && <p>{project.description}</p>}
+
+                {/* Laboratory name chips (visual only) */}
+                {project.laboratories.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {project.laboratories.slice(0, 3).map((lab) => (
+                      <span
+                        key={lab.id}
+                        className="inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--text-muted)] max-w-40 truncate"
+                      >
+                        {lab.name}
+                      </span>
+                    ))}
+                    {project.laboratories.length > 3 && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--accent-primary)]">
+                        +{project.laboratories.length - 3}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
               <CardMenu
                 name={`progetto ${project.name}`}

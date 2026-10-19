@@ -64,3 +64,28 @@ export function sortedRows(
     return ascending ? comparison : -comparison;
   });
 }
+
+export function bestScores(
+  table: NativeTable,
+  metrics: string[],
+  minimize: boolean[],
+): Record<string, number | null> {
+  const best: Record<string, number | null> = {};
+  metrics.forEach((_, i) => {
+    const name =
+      metrics.length > 1 ? `cv_mean_score_${i + 1}` : 'cv_mean_score';
+    if (!table.columns.some((column) => column.name === name)) return;
+    let bestValue: number | null = null;
+    for (const row of table.rows) {
+      const value = row[name];
+      if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+      if (
+        bestValue === null ||
+        (minimize[i] ? value < bestValue : value > bestValue)
+      )
+        bestValue = value;
+    }
+    best[name] = bestValue;
+  });
+  return best;
+}

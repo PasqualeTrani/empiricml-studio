@@ -1,7 +1,7 @@
 import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
 import { useEffect, useState } from 'react';
 import { copyExperimentConfiguration } from '../hooks/experimentComposition';
-import { ChevronLeft, Plus, TestTube2 } from 'lucide-react';
+import { ChevronLeft, Plus, TestTube as TestTube2 } from 'lucide-react';
 import {
   AnalysisFocus,
   EditorConfiguration,
@@ -86,7 +86,7 @@ export function LaboratoryDetailView({
 
         <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-2 gap-4 border-b border-[var(--border-subtle)]">
           <div className="space-y-1.5 max-w-3xl">
-            <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
               {laboratory.name}
             </h1>
             {laboratory.description && (

@@ -67,7 +67,16 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="studio-main">
-        {workspace.loading && <p role="status">Caricamento del workspace…</p>}
+        {workspace.loading && (
+          <>
+            <p role="status">Caricamento del workspace…</p>
+            <div aria-hidden="true" className="mt-4 space-y-2">
+              <div className="skeleton-line h-10 w-full" />
+              <div className="skeleton-line h-24 w-full" />
+              <div className="skeleton-line h-24 w-2/3" />
+            </div>
+          </>
+        )}
         {workspace.loadError && <p role="alert">{workspace.loadError}</p>}
         {currentView === 'projects' && (
           <ProjectsView

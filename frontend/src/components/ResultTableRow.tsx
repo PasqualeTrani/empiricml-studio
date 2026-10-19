@@ -9,6 +9,7 @@ export function ResultTableRow({
   selected = false,
   onSelect,
   provenance,
+  bestByColumn,
 }: {
   columns: Column[];
   row: Record<string, NativeValue>;
@@ -17,6 +18,7 @@ export function ResultTableRow({
   selected?: boolean;
   onSelect?: () => void;
   provenance?: Experiment['selection'];
+  bestByColumn?: Record<string, number | null>;
 }) {
   return (
     <tr
@@ -49,19 +51,26 @@ export function ResultTableRow({
           )}
         </td>
       )}
-      {columns.map((column) => (
-        <td
-          key={column.name}
-          className={`${numeric(column) ? 'numeric' : ''} ${column.name.startsWith('cv_mean_score') ? 'score-value' : ''}`}
-        >
-          {formatValue(row[column.name], column)}
-          {column.name === 'name' && provenance && (
-            <small className="block">
-              Origine: {provenance.sourceName} · Passaggio {provenance.step}
-            </small>
-          )}
-        </td>
-      ))}
+      {columns.map((column) => {
+        const isScore = column.name.startsWith('cv_mean_score');
+        const isBest =
+          isScore &&
+          bestByColumn?.[column.name] != null &&
+          row[column.name] === bestByColumn[column.name];
+        return (
+          <td
+            key={column.name}
+            className={`${numeric(column) ? 'numeric' : ''} ${isScore ? 'score-value' : ''} ${isBest ? 'best-value' : ''}`}
+          >
+            {formatValue(row[column.name], column)}
+            {column.name === 'name' && provenance && (
+              <small className="block">
+                Origine: {provenance.sourceName} · Passaggio {provenance.step}
+              </small>
+            )}
+          </td>
+        );
+      })}
     </tr>
   );
 }

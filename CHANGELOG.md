@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.16.0 (2026-10-19)
+
+### Feat
+
+- redesign workspace and add full-page experiment navigation
+
 ## v0.15.0 (2026-10-16)
 
 ### Feat

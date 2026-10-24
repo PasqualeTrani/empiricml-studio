@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.19.0 (2026-10-24)
+
+### Feat
+
+- improve ETL canvas and add Antigravity setup
+
 ## v0.18.0 (2026-10-24)
 
 ### Feat

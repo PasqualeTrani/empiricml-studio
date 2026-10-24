@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { EtlCatalog } from './EtlCatalog';
 import { EtlDiagram } from './EtlDiagram';
-import { NodePanel } from './NodePanel';
 import { EtlResults } from './EtlResults';
+import { NodePanel } from './NodePanel';
+import {
+  nextNodeLabel,
+  nodeDisplayName,
+  resolveOutputNode,
+} from './etlGraphHelpers';
 import { outputFilename, useEtlEditor } from './useEtlEditor';
 import type { Connector, Etl, EtlOperation, SourceFile } from './types';
 import './etl.css';
@@ -21,8 +27,10 @@ export function EtlEditor({
   const [catalog, setCatalog] = useState<EtlOperation[]>([]);
   const [connectors, setConnectors] = useState<Connector[]>([]);
   const [files, setFiles] = useState<SourceFile[]>([]);
-  const [operation, setOperation] = useState('extract');
-  const [selected, setSelected] = useState('');
+  const [selected, setSelected] = useState(
+    () => initial.definition.output || initial.definition.nodes[0]?.id || '',
+  );
+
   useEffect(() => {
     const controller = new AbortController();
     const options = { signal: controller.signal };
@@ -41,44 +49,67 @@ export function EtlEditor({
       });
     return () => controller.abort();
   }, [initial.projectId, setError]);
+
   const node = etl.definition.nodes.find((item) => item.id === selected);
+  const outputNode = etl.definition.nodes.find(
+    (item) => item.id === etl.definition.output,
+  );
+  const sourceCount = etl.definition.nodes.filter(
+    (item) => item.operation === 'extract',
+  ).length;
+  const transformCount = etl.definition.nodes.length - sourceCount;
   const active = editor.runs.some((run) =>
     ['queued', 'running'].includes(run.status),
   );
   const pendingPreview =
     !!editor.previewJob &&
     ['queued', 'running'].includes(editor.previewJob.job.status);
-  function addNode() {
-    const entry = catalog.find((item) => item.operation === operation);
+
+  function addNode(
+    operationName: string,
+    customPosition?: { x: number; y: number },
+  ) {
+    const entry = catalog.find((item) => item.operation === operationName);
     if (!entry) return;
     const id = crypto.randomUUID();
+    const nextNodes = [
+      ...etl.definition.nodes,
+      {
+        id,
+        operation: operationName,
+        label: nextNodeLabel(etl.definition.nodes, entry),
+        parameters: Object.fromEntries(
+          entry.fields.map((field) => [
+            field.name,
+            structuredClone(field.default),
+          ]),
+        ),
+        position: customPosition
+          ? {
+              x: Math.round(customPosition.x),
+              y: Math.round(customPosition.y),
+            }
+          : {
+              x: (etl.definition.nodes.length % 4) * 260,
+              y: Math.floor(etl.definition.nodes.length / 4) * 160,
+            },
+      },
+    ];
     setEtl({
       ...etl,
       definition: {
         ...etl.definition,
-        nodes: [
-          ...etl.definition.nodes,
-          {
-            id,
-            operation,
-            label: entry.label,
-            parameters: Object.fromEntries(
-              entry.fields.map((field) => [
-                field.name,
-                structuredClone(field.default),
-              ]),
-            ),
-            position: {
-              x: (etl.definition.nodes.length % 4) * 260,
-              y: Math.floor(etl.definition.nodes.length / 4) * 160,
-            },
-          },
-        ],
-        output: id,
+        nodes: nextNodes,
+        output: resolveOutputNode(
+          nextNodes,
+          etl.definition.edges,
+          etl.definition.output,
+        ),
       },
     });
     setSelected(id);
   }
+
   return (
     <div className="etl-editor">
       <nav aria-label="Percorso ETL">
@@ -126,70 +157,38 @@ export function EtlEditor({
       </p>
       {editor.error && <p role="alert">{editor.error}</p>}
       <div className="etl-workspace" inert={editor.busy}>
+        <EtlCatalog catalog={catalog} onAdd={(op) => addNode(op)} />
         <section className="etl-canvas-section">
           <header className="etl-actions">
             <h2>Diagramma ETL</h2>
-            <label>
-              Operazione
-              <select
-                value={operation}
-                onChange={(event) => setOperation(event.target.value)}
-              >
-                {catalog.map((item) => (
-                  <option key={item.operation} value={item.operation}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button onClick={addNode}>+ Aggiungi nodo</button>
+            <span className="etl-pipeline-summary">
+              {sourceCount}{' '}
+              {sourceCount === 1 ? 'sorgente dati' : 'sorgenti dati'} →{' '}
+              {transformCount}{' '}
+              {transformCount === 1 ? 'trasformazione' : 'trasformazioni'} →{' '}
+              {outputNode
+                ? `1 dataset generato (${nodeDisplayName(outputNode)})`
+                : 'nessun dataset in uscita'}
+            </span>
           </header>
-          <div className="etl-actions">
-            <label>
-              Nodo selezionato
-              <select
-                value={selected}
-                onChange={(event) => setSelected(event.target.value)}
-              >
-                <option value="">Seleziona un nodo</option>
-                {etl.definition.nodes.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label || item.operation} · {item.id.slice(0, 6)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Uscita Parquet
-              <select
-                value={etl.definition.output || ''}
-                onChange={(event) =>
-                  setEtl({
-                    ...etl,
-                    definition: {
-                      ...etl.definition,
-                      output: event.target.value || null,
-                    },
-                  })
-                }
-              >
-                <option value="">Scegli uscita</option>
-                {etl.definition.nodes.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label || item.operation} · {item.id.slice(0, 6)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
           <EtlDiagram
             connectors={connectors}
             files={files}
             definition={etl.definition}
             catalog={catalog}
             selected={selected}
+            previewNodeId={editor.preview?.nodeId}
             onSelect={setSelected}
-            onChange={(definition) => setEtl({ ...etl, definition })}
+            onAddOperation={addNode}
+            onChange={(definition) => {
+              setEtl({ ...etl, definition });
+              if (
+                selected &&
+                !definition.nodes.some((item) => item.id === selected)
+              ) {
+                setSelected(definition.output || '');
+              }
+            }}
           />
         </section>
         {node && (
@@ -200,7 +199,13 @@ export function EtlEditor({
             catalog={catalog}
             connectors={connectors}
             files={files}
-            onChange={(definition) => setEtl({ ...etl, definition })}
+            onPreview={() => void editor.submit('preview', node.id)}
+            onChange={(definition) => {
+              setEtl({ ...etl, definition });
+              if (!definition.nodes.some((item) => item.id === node.id)) {
+                setSelected(definition.output || '');
+              }
+            }}
           />
         )}
       </div>
@@ -209,9 +214,11 @@ export function EtlEditor({
         stale={
           !!editor.preview &&
           (editor.preview.signature !== editor.signature ||
-            editor.preview.nodeId !== selected)
+            (!!selected && editor.preview.nodeId !== selected))
         }
         runs={editor.runs}
+        nodes={etl.definition.nodes}
+        previewNodeId={editor.preview?.nodeId || selected}
       />
       <footer className="etl-footer">
         <span role="status">
@@ -226,7 +233,7 @@ export function EtlEditor({
           Salva bozza
         </button>
         <button
-          disabled={editor.busy || !selected}
+          disabled={editor.busy || !node}
           onClick={() => void editor.submit('preview', selected)}
         >
           Anteprima

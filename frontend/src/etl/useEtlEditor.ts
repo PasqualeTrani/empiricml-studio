@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
+import { formatEtlError, withResolvedOutput } from './etlGraphHelpers';
 import type { Etl, EtlJob, EtlPreview } from './types';
 
 export function etlPayload(etl: Etl) {
   return {
     name: etl.name,
     description: etl.description,
-    definition: etl.definition,
+    definition: withResolvedOutput(etl.definition),
   };
 }
 export function outputFilename(name: string) {
@@ -21,12 +22,21 @@ export function outputFilename(name: string) {
   }-data.parquet`;
 }
 export function useEtlEditor(initial: Etl) {
-  const [etl, setEtl] = useState(initial);
+  const [etl, setEtlState] = useState<Etl>(() => ({
+    ...initial,
+    definition: withResolvedOutput(initial.definition),
+  }));
+  const setEtl = (next: Etl) =>
+    setEtlState({
+      ...next,
+      definition: withResolvedOutput(next.definition),
+    });
   const signature = JSON.stringify(etlPayload(etl));
   const current = useRef(signature);
   current.current = signature;
   const [saved, setSaved] = useState(signature);
-  const [error, setError] = useState('');
+  const [rawError, setError] = useState('');
+  const error = formatEtlError(rawError, etl.definition.nodes);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{
     data: EtlPreview;

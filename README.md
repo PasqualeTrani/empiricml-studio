@@ -22,6 +22,48 @@ See [Codespaces port forwarding](https://docs.github.com/en/codespaces/developin
 uploaded datasets, fold models and predictions survive restarts.
 Removing the volume permanently deletes those data.
 
+## Coding assistant
+
+Project skills live in `.agents/skills/` and shared settings live in
+`.agents/antigravity-cli/settings.json`. After cloning on Linux, macOS, or Windows,
+install [Antigravity CLI](https://antigravity.google/docs/install/) and Node.js 22
+or newer, close running `agy` sessions, and run from the repository root:
+
+```sh
+node scripts/setup-antigravity.mjs
+agy
+```
+
+Setup needs no npm dependencies. Sign in with your Google AI Pro account and approve
+the new folder's trust when prompted. Setup links `~/.gemini/antigravity-cli` to this
+clone using a directory junction on Windows and a symbolic link elsewhere. The
+settings file stays in the repository. Any existing ordinary profile is preserved
+in a unique backup directory under `~/.gemini/`, whose location is printed; its
+credentials and history are not imported into the clone. Repeating setup for the
+same clone is harmless. A link to another clone is left untouched and reported as
+a conflict. Run setup before the first `agy` launch on a fresh machine.
+
+This is a repository convention, not native project settings discovery: cloning
+alone does not activate settings. The linked profile applies to all `agy` sessions
+for this OS user, including other projects. Before moving or deleting the clone,
+close `agy`; remove its old profile link and rerun setup at the new location.
+The CLI rewrites settings, including machine-specific `trustedWorkspaces` paths;
+review changes before committing. Trust for an old path does not approve a new one.
+
+The default `auto` mode approves workspace edits and routine commands automatically,
+retaining sandboxing and review for actions classified as risky or irreversible.
+Restart `agy` after editing settings. The [official mode requirements](https://antigravity.google/docs/cli/modes/)
+specify CLI 1.4.4 or newer and Windows 11 24H2 with the August 2026 update or newer
+for Windows `auto` support; unsupported systems fall back to default mode. Matching
+settings cannot guarantee identical OS commands, installed tools, model availability,
+or sandbox behavior across machines.
+
+Only `settings.json` and the nested `.gitignore` are shared from the profile.
+Authentication, sessions, caches, and history remain local and ignored. Transfer
+the project with Git, not by copying the entire profile directory; never force-add
+runtime files. Commit and push setup, settings, and skills before expecting them
+to appear in a new clone.
+
 ## Workspace navigation
 
 Projects offer searchable grid and list layouts. Project and laboratory cards open only

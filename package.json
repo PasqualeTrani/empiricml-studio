@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.18.0",
+  "version": "0.19.0",
   "type": "module",
   "scripts": {
     "dev": "vite --config frontend/vite.config.ts --port=3000 --host=0.0.0.0",
@@ -9,7 +9,7 @@
     "preview": "vite preview --config frontend/vite.config.ts",
     "clean": "rm -rf frontend/dist dist",
     "lint": "npm run typecheck && qlty check --all --no-fix --no-formatters --filter eslint,stylelint,markdownlint,ruff,bandit --no-progress",
-    "test": "node --test scripts/check-maintainability.test.mjs && vitest run --config frontend/vitest.config.ts",
+    "test": "node --test scripts/check-maintainability.test.mjs scripts/setup-antigravity.test.mjs && vitest run --config frontend/vitest.config.ts",
     "typecheck": "tsc --noEmit -p frontend/tsconfig.json",
     "hooks:install": "pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push",
     "hooks:run": "pre-commit run --all-files",

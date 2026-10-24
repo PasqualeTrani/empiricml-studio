@@ -1,13 +1,26 @@
 import { useState } from 'react';
 import { ExtractFields } from './ExtractFields';
 import { OperationFields } from './OperationFields';
+import {
+  connectNodes,
+  nodeDisplayName,
+  swapJoinInputs,
+  withResolvedOutput,
+} from './etlGraphHelpers';
 import type {
   Connector,
   EtlDefinition,
+  EtlEdge,
   EtlNode,
   EtlOperation,
   SourceFile,
 } from './types';
+
+const PORT_LABELS: Record<EtlEdge['port'], string> = {
+  left: 'Sinistro',
+  right: 'Destro',
+  input: 'Ingresso',
+};
 
 export function NodePanel({
   node,
@@ -16,6 +29,7 @@ export function NodePanel({
   connectors,
   files,
   onChange,
+  onPreview,
 }: {
   node: EtlNode;
   definition: EtlDefinition;
@@ -23,12 +37,14 @@ export function NodePanel({
   connectors: Connector[];
   files: SourceFile[];
   onChange: (definition: EtlDefinition) => void;
+  onPreview?: () => void;
 }) {
   const [source, setSource] = useState('');
   const [port, setPort] = useState<'left' | 'right' | 'input'>(
     node.operation === 'join' ? 'left' : 'input',
   );
   const operation = catalog.find((item) => item.operation === node.operation);
+  const incoming = definition.edges.filter((edge) => edge.target === node.id);
   const update = (values: Partial<EtlNode>) =>
     onChange({
       ...definition,
@@ -36,9 +52,15 @@ export function NodePanel({
         item.id === node.id ? { ...item, ...values } : item,
       ),
     });
+
   return (
     <aside className="etl-node-panel" aria-label="Configurazione nodo">
-      <h2>{operation?.label}</h2>
+      <div className="etl-node-panel-header">
+        <h2>{operation?.label || node.label || node.operation}</h2>
+        {definition.output === node.id && (
+          <span className="etl-node-badge etl-badge-output">Output finale</span>
+        )}
+      </div>
       <label>
         Etichetta nodo
         <input
@@ -46,7 +68,6 @@ export function NodePanel({
           onChange={(event) => update({ label: event.target.value })}
         />
       </label>
-      <small>ID: {node.id}</small>
       {node.operation === 'extract' ? (
         <ExtractFields
           values={node.parameters}
@@ -75,7 +96,7 @@ export function NodePanel({
                 .filter((item) => item.id !== node.id)
                 .map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.label || item.operation} · {item.id.slice(0, 6)}
+                    {nodeDisplayName(item)}
                   </option>
                 ))}
             </select>
@@ -94,68 +115,79 @@ export function NodePanel({
               </select>
             </label>
           )}
-          <button
-            type="button"
-            disabled={!source}
-            onClick={() => {
-              const edges = definition.edges.filter(
-                (edge) =>
-                  edge.target !== node.id ||
-                  node.operation === 'union' ||
-                  edge.port !== port,
-              );
-              onChange({
-                ...definition,
-                edges: [
-                  ...edges,
-                  { id: crypto.randomUUID(), source, target: node.id, port },
-                ],
-              });
-            }}
-          >
-            Collega
-          </button>
-          {definition.edges
-            .filter((edge) => edge.target === node.id)
-            .map((edge) => (
+          <div className="etl-inline">
+            <button
+              type="button"
+              disabled={!source}
+              onClick={() =>
+                onChange(connectNodes(definition, source, node.id, port))
+              }
+            >
+              Collega
+            </button>
+            {node.operation === 'join' && incoming.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onChange(swapJoinInputs(definition, node.id))}
+              >
+                Inverti ingressi
+              </button>
+            )}
+          </div>
+          {incoming.map((edge) => {
+            const sourceNode = definition.nodes.find(
+              (item) => item.id === edge.source,
+            );
+            return (
               <div className="etl-inline" key={edge.id}>
                 <span>
-                  {definition.nodes.find((item) => item.id === edge.source)
-                    ?.label || edge.source.slice(0, 6)}{' '}
-                  → {edge.port}
+                  {nodeDisplayName(sourceNode)} → {PORT_LABELS[edge.port]}
                 </span>
                 <button
                   type="button"
                   onClick={() =>
-                    onChange({
-                      ...definition,
-                      edges: definition.edges.filter(
-                        (item) => item.id !== edge.id,
-                      ),
-                    })
+                    onChange(
+                      withResolvedOutput({
+                        ...definition,
+                        edges: definition.edges.filter(
+                          (item) => item.id !== edge.id,
+                        ),
+                      }),
+                    )
                   }
                 >
                   Scollega
                 </button>
               </div>
-            ))}
+            );
+          })}
         </fieldset>
       )}
-      <button
-        type="button"
-        onClick={() =>
-          onChange({
-            ...definition,
-            nodes: definition.nodes.filter((item) => item.id !== node.id),
-            edges: definition.edges.filter(
-              (edge) => edge.target !== node.id && edge.source !== node.id,
-            ),
-            output: definition.output === node.id ? null : definition.output,
-          })
-        }
-      >
-        Rimuovi nodo
-      </button>
+      <div className="etl-node-panel-actions">
+        {onPreview && (
+          <button type="button" onClick={onPreview}>
+            Simula fino a questo nodo
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() =>
+            onChange(
+              withResolvedOutput({
+                ...definition,
+                nodes: definition.nodes.filter((item) => item.id !== node.id),
+                edges: definition.edges.filter(
+                  (edge) => edge.target !== node.id && edge.source !== node.id,
+                ),
+                output:
+                  definition.output === node.id ? null : definition.output,
+              }),
+            )
+          }
+        >
+          Rimuovi nodo
+        </button>
+      </div>
     </aside>
   );
 }

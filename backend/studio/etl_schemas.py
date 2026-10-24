@@ -1,0 +1,83 @@
+"""Versioned ETL graph and connector contracts, including incomplete drafts."""
+
+from typing import Any, Literal
+
+from pydantic import Field, model_validator
+from studio.schemas import Contract, ProjectInput
+
+ConnectorKind = Literal[
+    'local',
+    'sql',
+    'postgresql',
+    'mysql',
+    'sqlserver',
+    'sqlite',
+    'oracle',
+    'redshift',
+    'bigquery',
+    'snowflake',
+    'databricks',
+    's3',
+]
+
+
+class ConnectorInput(ProjectInput):
+    kind: ConnectorKind
+    configuration: dict[str, str] = Field(default_factory=dict)
+    secrets: dict[str, str] = Field(default_factory=dict)
+
+
+class FileExtract(Contract):
+    path: str = Field(min_length=1)
+    format: Literal['csv', 'parquet', 'excel'] = 'csv'
+    separator: str = Field(default=',', min_length=1, max_length=1)
+    sheet: str | None = None
+    header: bool = True
+    skipRows: int = Field(default=0, ge=0)
+
+
+class SqlExtract(Contract):
+    query: str = Field(min_length=1)
+
+
+class Position(Contract):
+    x: float = 0
+    y: float = 0
+
+
+class EtlNode(Contract):
+    id: str = Field(min_length=1, max_length=100)
+    operation: str
+    label: str = ''
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    position: Position = Field(default_factory=Position)
+
+
+class EtlEdge(Contract):
+    id: str
+    source: str
+    target: str
+    port: Literal['input', 'left', 'right'] = 'input'
+
+
+class EtlDefinition(Contract):
+    version: Literal[1] = 1
+    nodes: list[EtlNode] = Field(default_factory=list, max_length=200)
+    edges: list[EtlEdge] = Field(default_factory=list, max_length=500)
+    output: str | None = None
+
+    @model_validator(mode='after')
+    def unique_ids(self):
+        for items in [self.nodes, self.edges]:
+            if len({item.id for item in items}) != len(items):
+                raise ValueError('Graph IDs must be unique')
+        return self
+
+
+class EtlInput(ProjectInput):
+    definition: EtlDefinition = Field(default_factory=EtlDefinition)
+
+
+class EtlSubmission(Contract):
+    etl: EtlInput
+    nodeId: str | None = None

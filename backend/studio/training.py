@@ -5,7 +5,7 @@ import inspect
 import polars as pl
 from studio.catalog import MODELS, model_class
 from studio.context import FoldContext
-from studio.db import DATA_DIR
+from studio.dataset_paths import dataset_path
 from studio.model_parameters import execution_parameters, validate_model_parameters
 from studio.pipeline import BlockedStep, schema, transform_partitions
 from studio.validation import ROW_ID, inner_split, splits
@@ -13,9 +13,7 @@ from threadpoolctl import threadpool_limits
 
 
 def read_dataset(dataset):
-    return pl.read_parquet(
-        DATA_DIR / 'datasets' / f'{dataset["id"]}.parquet'
-    ).with_row_index(ROW_ID)
+    return pl.read_parquet(dataset_path(dataset)).with_row_index(ROW_ID)
 
 
 def model_frame(frame, features):

@@ -14,6 +14,8 @@ Before creating any plan, check the [EmpiricML repository](https://github.com/Pa
 
 # Technical Decisions and Rationale
 
+Gemini CLI project settings live in `.gemini/settings.json`; `.gemini/skills` mirrors `.codex/skills` byte for byte. Keep both skill directories synchronized. Gemini loads the shared `AGENTS.md` and uses native per-tool sandboxing (`security.toolSandboxing: true`, `tools.sandbox: false`) with default approval prompts. Linux requires Bubblewrap; network access may require explicit approval. The CLI itself retains host-side authentication and settings. Codex's automatic approval reviewer has no direct Gemini equivalent. Project Codex settings currently define no MCP servers.
+
 `studio/api.py` owns HTTP routes and transaction boundaries. Laboratory creation, experiment/preview submission and record deletion live in `laboratories.py`, `jobs.py` and `deletion.py`; they use the caller's session without committing. Experiment submission validates and normalizes constructors before insertion; previews allow incomplete steps.
 
 Unused AI Studio/Gemini environment setup, metadata, dependencies and the researcher avatar are retired. The application requires no AI Studio credentials.
@@ -48,7 +50,7 @@ The backend catalog supplies transformers, target transforms and all ten native 
 
 The experiment editor fills the viewport below the navbar with a persistent footer. Its catalog starts with four categories, has an internal fixed header arrow and collapses to a 56 px rail, preserving category/search and keyboard focus. Open catalogs overlay the canvas below 768 px; closed rails participate in layout. Four numbered sections start collapsed, expand on addition/drop and reveal copied content; View holds zoom/pan controls. Catalog and transformer cards use full-surface dragging, double-click/Enter activation and Space/arrow keyboard dragging. Existing transformers are removed from their configuration dialog. Step feature cards use the incoming schema, preserve exact ordered selections and keep unavailable selections removable. Feature names remain exact; target and technical row identity are excluded. Zoom/pan are local view state. The baseline battery coexists with manual cards and is removed as a group. Native baseline recipes remain per-fold after common transformations and feature selection.
 
-The frontend has no saved draft calls or controls, model notes, threshold or early-stopping controls. Every new editor launch, including derived configurations, forces threshold 0.5 and early stopping off. Historical backend settings and endpoints remain compatible. The editor starts with no algorithm cards and requires at least one manual configuration or baseline battery. Copied baseline recipes retain fixed parameters until the algorithm changes. Browser fixtures use the isolated Compose project/volume, never the review workspace.
+The experiment editor has no saved draft calls or controls, model notes, threshold or early-stopping controls. Every new editor launch, including derived configurations, forces threshold 0.5 and early stopping off. Historical backend settings and endpoints remain compatible. The editor starts with no algorithm cards and requires at least one manual configuration or baseline battery. Copied baseline recipes retain fixed parameters until the algorithm changes. Browser fixtures use the isolated Compose project/volume, never the review workspace.
 
 SVC requires probability=True (extra calibration cost, deprecated in pinned scikit-learn 1.9.1). Binary class_weight dictionaries refer to encoded 0/1 labels. Precomputed kernels/distances are unsupported. Only the four boosting families support application early stopping; HistGradientBoosting uses external X_val/y_val after the inner split, never a native random split. MLP validation stopping is disabled; convergence settings remain configurable. Fitted iteration metadata is nullable; never synthesize a best iteration.
 
@@ -90,7 +92,19 @@ Project and laboratory card surfaces are noninteractive; only “Visualizza dett
 
 Laboratory source actions remain visible but disabled without a completed selection. Selection launches stay in the laboratory and use its existing queue/results. Experiment details show configuration first, omit batch/baseline sections and selection UI, and retain importance results/history. Importance starts only after verified empty history or latest failure/interruption; accepted job IDs override lagging history, and history errors never enable submission.
 
+Project connectors own access settings; each Extract node owns its query or project-confined file path. Credentials and full database URIs are Fernet-encrypted in JSON records; the persistent `connector.key` must accompany backups. Public responses expose only configured-secret names. SQLite source connections are read-only; other SQL adapters require read-only database grants in addition to dialect validation.
+
+ETL definitions use version 1 with stable node/edge IDs, explicit join ports, positions and an output node. Incomplete drafts are allowed; execution requires all nodes to reach the selected output. The visual catalog compiles to Polars LazyFrames; CSV/Parquet scans are lazy, database/Excel reads materialize. Ordered operations require explicit order columns and pivot output values must be declared.
+
+ETL runs, previews and connector tests snapshot definitions and encrypted connectors on submission and run in supervised subprocesses with configurable deadlines. Worker networking shares the API namespace. Completed ETL files live under immutable `etl-results/<etl>/<run>/` paths; dataset records, job completion and latest-result pointers publish together. All dataset readers use `dataset_path`, including historical ID-only callers. Laboratories pin the selected training and external-test dataset IDs across reruns; zero-row results are downloadable but cannot create laboratories.
+
 # Errors to Avoid
+
+The user wants Gemini CLI's free personal Google-account access, not API-key authentication. Keep this preference in user settings (`security.auth.selectedType: "oauth-personal"`), not project settings. A saved `gemini-api-key` selection reopens the API-key dialog at startup; the Google flow instead asks for a temporary browser authorization code.
+
+Gemini CLI 0.65.0's full-process Docker sandbox recreates a temporary `.gemini` directory on relaunch, losing folder trust, terminal onboarding state and authentication selection. `--skip-trust` only bypasses the first symptom; selecting Google login can still loop. Use native per-tool sandboxing so authentication and onboarding state persist on the host, and verify workspace writes succeed while writes outside the workspace are denied.
+
+Controlled React Flow nodes must retain transient measured dimensions and process empty change batches so fitView can finish. Keep this geometry out of persisted ETL definitions; verify fitting after node additions and mobile resizing.
 
 Deleting `node_modules` breaks an active Vite server. Restore dependencies before restarting it; `npm run dev` alone does not start the API or worker. A forwarded port can still return application errors, so verify both the rendered page and `/api/v1/health`.
 

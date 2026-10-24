@@ -1,0 +1,17 @@
+{
+  "general": {
+    "defaultApprovalMode": "default"
+  },
+  "context": {
+    "fileName": [
+      "AGENTS.md",
+      "GEMINI.md"
+    ]
+  },
+  "tools": {
+    "sandbox": false
+  },
+  "security": {
+    "toolSandboxing": true
+  }
+}

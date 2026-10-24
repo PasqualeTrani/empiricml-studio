@@ -6,6 +6,8 @@ services:
       - '${STUDIO_FRONTEND_PORT:-3000}:3000'
     environment:
       DATA_DIR: /data
+      ETL_TIMEOUT_SECONDS: ${ETL_TIMEOUT_SECONDS:-300}
+      ETL_EXTERNAL_TIMEOUT_SECONDS: ${ETL_EXTERNAL_TIMEOUT_SECONDS:-60}
       MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-268435456}
     volumes:
       - workspace:/data
@@ -23,10 +25,12 @@ services:
   worker:
     image: empiricml-studio-backend
     pull_policy: never
-    network_mode: none
+    network_mode: service:api
     command: [python, -m, studio.worker]
     environment:
       DATA_DIR: /data
+      ETL_TIMEOUT_SECONDS: ${ETL_TIMEOUT_SECONDS:-300}
+      ETL_EXTERNAL_TIMEOUT_SECONDS: ${ETL_EXTERNAL_TIMEOUT_SECONDS:-60}
     volumes:
       - workspace:/data
     depends_on:

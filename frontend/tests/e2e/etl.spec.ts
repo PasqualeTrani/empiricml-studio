@@ -1,0 +1,261 @@
+import { expect, test, type Page } from '@playwright/test';
+import { addFeature, addModel, launch } from './canvasActions';
+
+async function addExtract(
+  page: Page,
+  label: string,
+  connectorId: string,
+  path: string,
+) {
+  await page
+    .getByRole('combobox', { name: 'Operazione', exact: true })
+    .selectOption('extract');
+  await page.getByRole('button', { name: '+ Aggiungi nodo' }).click();
+  await page.getByLabel('Etichetta nodo').fill(label);
+  await page
+    .getByRole('combobox', { name: 'Connettore', exact: true })
+    .selectOption(connectorId);
+  await page
+    .getByRole('combobox', { name: 'File da leggere', exact: true })
+    .selectOption(path);
+}
+async function connect(page: Page, label: string, port: string) {
+  const option = page
+    .getByRole('combobox', { name: 'Nodo sorgente', exact: true })
+    .locator('option')
+    .filter({ hasText: label });
+  await page
+    .getByRole('combobox', { name: 'Nodo sorgente', exact: true })
+    .selectOption((await option.getAttribute('value'))!);
+  await page
+    .getByRole('combobox', { name: 'Ingresso', exact: true })
+    .selectOption(port);
+  await page.getByRole('button', { name: 'Collega', exact: true }).click();
+}
+async function run(page: Page) {
+  const submitted = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/runs') &&
+      response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Esegui ETL', exact: true }).click();
+  const response = await submitted;
+  expect(response.status(), await response.text()).toBe(202);
+  const job = await response.json();
+  await expect
+    .poll(
+      async () =>
+        (
+          await page.request
+            .get(`/api/v1/jobs/${job.id}`)
+            .then((response) => response.json())
+        ).status,
+      { timeout: 40000 },
+    )
+    .toBe('completed');
+  return (
+    await page.request
+      .get(`/api/v1/jobs/${job.id}`)
+      .then((response) => response.json())
+  ).result;
+}
+
+async function expectGraphFits(page: Page) {
+  await expect
+    .poll(() =>
+      page.locator('.etl-diagram').evaluate((container) => {
+        const bounds = container.getBoundingClientRect();
+        const nodes = [...container.querySelectorAll('.react-flow__node')];
+        return (
+          nodes.length === 3 &&
+          nodes.every((node) => {
+            const rectangle = node.getBoundingClientRect();
+            return (
+              rectangle.left >= bounds.left &&
+              rectangle.right <= bounds.right &&
+              rectangle.top >= bounds.top &&
+              rectangle.bottom <= bounds.bottom
+            );
+          })
+        );
+      }),
+    )
+    .toBe(true);
+}
+
+test('visual connector, multi-source ETL, preview, immutable laboratory and rerun', async ({
+  page,
+}, info) => {
+  test.setTimeout(180000);
+  page.setDefaultTimeout(15000);
+  page.on('dialog', (dialog) => dialog.accept());
+  let projectId = '';
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await page.goto('/');
+  await page
+    .getByRole('button', { name: 'Nuovo Progetto', exact: true })
+    .click();
+  await page.getByLabel('Nome del Progetto').fill('Visual ETL verification');
+  const created = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/projects') &&
+      response.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: /Crea Progetto/ }).click();
+  projectId = (await (await created).json()).id;
+  try {
+    await page.getByRole('button', { name: /^Connettori \(/ }).click();
+    await page.getByRole('button', { name: '+ Nuovo connettore' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Configura connettore' });
+    await dialog.getByLabel('Nome', { exact: true }).fill('Shared local files');
+    const csv =
+      'id,x,y\n' +
+      Array.from({ length: 40 }, (_, i) => `${i},${i + 1},${2 * i + 1}`).join(
+        '\n',
+      );
+    const uploaded = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/source-files') &&
+        response.request().method() === 'POST',
+    );
+    await dialog.getByLabel('Carica file sorgente nel progetto').setInputFiles({
+      name: 'orders.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv),
+    });
+    const file = await (await uploaded).json();
+    const connected = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/connectors') &&
+        response.request().method() === 'POST',
+    );
+    await dialog.getByRole('button', { name: 'Salva connettore' }).click();
+    const connector = await (await connected).json();
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole('button', { name: /^ETL \(/ }).click();
+    await page.getByRole('button', { name: '+ Nuovo ETL' }).click();
+    await page.getByLabel('Nome ETL').fill('Joined sales');
+    await addExtract(page, 'Orders', connector.id, file.path);
+    await addExtract(page, 'Additional values', connector.id, file.path);
+    await page
+      .getByRole('combobox', { name: 'Operazione', exact: true })
+      .selectOption('join');
+    await page.getByRole('button', { name: '+ Aggiungi nodo' }).click();
+    for (const key of ['Chiavi sinistre', 'Chiavi destre']) {
+      const field = page
+        .locator('.etl-field')
+        .filter({ has: page.getByText(key, { exact: true }) });
+      await field.getByRole('button', { name: 'Aggiungi colonna' }).click();
+      await field.getByLabel('Colonna 1', { exact: true }).fill('id');
+    }
+    await connect(page, 'Orders', 'left');
+    await connect(page, 'Additional values', 'right');
+    await page.getByRole('button', { name: 'Anteprima', exact: true }).click();
+    await expect(
+      page.getByRole('table', { name: 'Anteprima ETL' }).locator('tbody tr'),
+    ).toHaveCount(5, { timeout: 40000 });
+    await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+    await expectGraphFits(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(
+        (value) =>
+          document.documentElement.classList.toggle('dark', value === 'dark'),
+        theme,
+      );
+      await page.screenshot({
+        path: info.outputPath(`etl-${theme}.png`),
+        fullPage: true,
+      });
+    }
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expectGraphFits(page);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(
+      page.getByRole('button', { name: 'Esegui ETL' }),
+    ).toBeInViewport();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(391);
+    await page.screenshot({
+      path: info.outputPath('etl-mobile.png'),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const first = await run(page);
+    await page
+      .getByRole('button', { name: 'Visual ETL verification', exact: true })
+      .click();
+    await page
+      .getByRole('button', { name: 'Nuovo Laboratorio', exact: true })
+      .click();
+    await page.getByLabel('Nome laboratorio').fill('Pinned ETL laboratory');
+    await page.getByLabel('Dataset', { exact: true }).selectOption(first.id);
+    await page.getByLabel('Target', { exact: true }).selectOption('y');
+    await page
+      .getByLabel('Problema', { exact: true })
+      .selectOption('regression');
+    await page.getByLabel('Fold', { exact: true }).fill('2');
+    await page.getByLabel('RMSE', { exact: true }).check();
+    const labResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/laboratories') &&
+        response.request().method() === 'POST',
+    );
+    await page
+      .getByRole('button', { name: 'Crea Laboratorio', exact: true })
+      .click();
+    const lab = await (await labResponse).json();
+    await page
+      .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
+      .click();
+    await addFeature(page, 'x');
+    await addModel(page, 'XGBoost', '3');
+    await launch(page);
+    await expect
+      .poll(
+        async () =>
+          (
+            await page.request
+              .get(`/api/v1/laboratories/${lab.id}/experiments`)
+              .then((response) => response.json())
+          )[0]?.status,
+        { timeout: 40000 },
+      )
+      .toBe('completed');
+    await page
+      .getByRole('button', { name: 'Visual ETL verification', exact: true })
+      .click();
+    await page.getByRole('button', { name: /^ETL \(/ }).click();
+    await page.getByRole('button', { name: 'Apri editor' }).click();
+    const second = await run(page);
+    expect(second.id).not.toBe(first.id);
+    expect(
+      (
+        await page.request
+          .get(`/api/v1/laboratories/${lab.id}`)
+          .then((response) => response.json())
+      ).datasetId,
+    ).toBe(first.id);
+    expect(
+      (
+        await page.request.get(`/api/v1/datasets/${first.id}/download`)
+      ).status(),
+    ).toBe(200);
+  } catch (error) {
+    await page.screenshot({
+      path: info.outputPath('etl-failure.png'),
+      fullPage: true,
+    });
+    throw error;
+  } finally {
+    await page.close();
+    await expect
+      .poll(
+        async () =>
+          (await page.request.delete(`/api/v1/records/${projectId}`)).status(),
+        { timeout: 40000 },
+      )
+      .toBe(204);
+  }
+});

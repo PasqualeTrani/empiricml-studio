@@ -7,6 +7,8 @@ import time
 from sqlalchemy import select
 from studio.analyses import evaluate_test, select_features
 from studio.db import DATA_DIR, Record, now, session, update
+from studio.etl_execution import cleanup_output, process_etl
+from studio.etls import ETL_JOBS
 from studio.experiment_evaluation import train_experiment
 from studio.feature_selection import fail_selection_children, run_selection
 from studio.importance import analyze_importance
@@ -21,6 +23,7 @@ def recover():
             select(Record).where(
                 Record.kind.in_(
                     [
+                        *ETL_JOBS,
                         'experiment',
                         'preview',
                         'feature-importance',
@@ -31,6 +34,8 @@ def recover():
             )
         ):
             if record.data['status'] == 'running':
+                if record.kind in ETL_JOBS:
+                    cleanup_output(record.data, record.kind)
                 update(
                     record,
                     status='interrupted',
@@ -44,6 +49,7 @@ def process_one():
             select(Record).where(
                 Record.kind.in_(
                     [
+                        *ETL_JOBS,
                         'experiment',
                         'preview',
                         'feature-importance',
@@ -62,14 +68,18 @@ def process_one():
         job = queued[0]
         identifier, kind, config = job.id, job.kind, job.data['configuration']
         job_values = job.data
-        lab = db.get(Record, job.data['labId']).data
-        dataset = db.get(Record, lab['datasetId']).data
-        test_dataset = (
-            db.get(Record, job_values['testDatasetId']).data
-            if job_values.get('testDatasetId')
-            else None
-        )
+        if kind not in ETL_JOBS:
+            lab = db.get(Record, job.data['labId']).data
+            dataset = db.get(Record, lab['datasetId']).data
+            test_dataset = (
+                db.get(Record, job_values['testDatasetId']).data
+                if job_values.get('testDatasetId')
+                else None
+            )
         update(job, status='running', startedAt=now())
+    if kind in ETL_JOBS:
+        process_etl(job_values, kind)
+        return True
     try:
         if kind == 'feature-selection':
             result = (

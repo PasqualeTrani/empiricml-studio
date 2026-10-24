@@ -44,6 +44,7 @@ export function TestDatasetModal({
         <div className="canvas-dialog-body">
           <fieldset disabled={busy}>
             <TestDatasetPicker
+              projectId={laboratory.projectId}
               trainingId={laboratory.datasetId}
               value={datasetId}
               onChange={setDatasetId}

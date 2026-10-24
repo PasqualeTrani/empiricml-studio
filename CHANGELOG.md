@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.18.0 (2026-10-24)
+
+### Feat
+
+- add project connectors and visual ETL workflows
+
 ## v0.17.0 (2026-10-19)
 
 ### Feat

@@ -1,0 +1,220 @@
+import { ExpressionEditor } from './ExpressionEditor';
+import { LiteralField } from './LiteralField';
+import type { EtlField, Expression } from './types';
+
+export function OperationFields({
+  fields,
+  values,
+  onChange,
+}: {
+  fields: EtlField[];
+  values: Record<string, unknown>;
+  onChange: (values: Record<string, unknown>) => void;
+}) {
+  return (
+    <>
+      {fields.map((field) => (
+        <div className="etl-field" key={field.name}>
+          <label htmlFor={`etl-field-${field.name}`}>{field.label}</label>
+          <Field
+            field={field}
+            value={
+              Object.hasOwn(values, field.name)
+                ? values[field.name]
+                : field.default
+            }
+            onChange={(value) => onChange({ ...values, [field.name]: value })}
+          />
+        </div>
+      ))}
+    </>
+  );
+}
+function Field({
+  field,
+  value,
+  onChange,
+}: {
+  field: EtlField;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const id = `etl-field-${field.name}`;
+  if (field.type === 'expression')
+    return <ExpressionEditor value={value as Expression} onChange={onChange} />;
+  if (field.type === 'literal' || field.type === 'literals')
+    return <LiteralField value={value} onChange={onChange} />;
+  if (field.type === 'columns')
+    return (
+      <OrderedColumns value={(value || []) as string[]} onChange={onChange} />
+    );
+  if (field.type === 'mapping' || field.type === 'aggregations')
+    return (
+      <RecordFields
+        type={field.type}
+        value={(value || []) as Record<string, string>[]}
+        onChange={onChange}
+      />
+    );
+  if (field.type === 'select')
+    return (
+      <select
+        id={id}
+        value={String(value ?? '')}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {field.options?.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </select>
+    );
+  if (field.type === 'boolean')
+    return (
+      <input
+        id={id}
+        type="checkbox"
+        checked={!!value}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    );
+  return (
+    <input
+      id={id}
+      type={field.type === 'number' ? 'number' : 'text'}
+      min={0}
+      value={String(value ?? '')}
+      onChange={(event) =>
+        onChange(
+          field.type === 'number'
+            ? Number(event.target.value)
+            : event.target.value,
+        )
+      }
+    />
+  );
+}
+function OrderedColumns({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (value: string[]) => void;
+}) {
+  return (
+    <div>
+      {value.map((column, index) => (
+        <div className="etl-inline" key={index}>
+          <input
+            aria-label={`Colonna ${index + 1}`}
+            value={column}
+            onChange={(event) =>
+              onChange(
+                value.map((item, position) =>
+                  index === position ? event.target.value : item,
+                ),
+              )
+            }
+          />
+          <button
+            type="button"
+            aria-label={`Rimuovi colonna ${index + 1}`}
+            onClick={() =>
+              onChange(value.filter((_, position) => index !== position))
+            }
+          >
+            ×
+          </button>
+        </div>
+      ))}
+      <button type="button" onClick={() => onChange([...value, ''])}>
+        Aggiungi colonna
+      </button>
+    </div>
+  );
+}
+function RecordFields({
+  type,
+  value,
+  onChange,
+}: {
+  type: string;
+  value: Record<string, string>[];
+  onChange: (value: Record<string, string>[]) => void;
+}) {
+  const names =
+    type === 'mapping' ? ['from', 'to'] : ['column', 'function', 'alias'];
+  const labels: Record<string, string> = {
+    from: 'Da',
+    to: 'A',
+    column: 'Colonna',
+    function: 'Funzione',
+    alias: 'Nome risultante',
+  };
+  return (
+    <div>
+      {value.map((row, index) => (
+        <fieldset key={index}>
+          {names.map((name) => (
+            <label key={name}>
+              {labels[name]}
+              {name === 'function' ? (
+                <select
+                  value={row[name]}
+                  onChange={(event) => change(name, event.target.value, index)}
+                >
+                  {[
+                    'count',
+                    'n_unique',
+                    'sum',
+                    'mean',
+                    'median',
+                    'min',
+                    'max',
+                    'std',
+                    'first',
+                    'last',
+                  ].map((option) => (
+                    <option key={option}>{option}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  value={row[name] || ''}
+                  onChange={(event) => change(name, event.target.value, index)}
+                />
+              )}
+            </label>
+          ))}
+          <button
+            type="button"
+            onClick={() =>
+              onChange(value.filter((_, position) => position !== index))
+            }
+          >
+            Rimuovi
+          </button>
+        </fieldset>
+      ))}
+      <button
+        type="button"
+        onClick={() =>
+          onChange([
+            ...value,
+            Object.fromEntries(
+              names.map((name) => [name, name === 'function' ? 'sum' : '']),
+            ),
+          ])
+        }
+      >
+        Aggiungi
+      </button>
+    </div>
+  );
+  function change(name: string, entry: string, index: number) {
+    onChange(
+      value.map((row, position) =>
+        position === index ? { ...row, [name]: entry } : row,
+      ),
+    );
+  }
+}

@@ -1,5 +1,6 @@
 """Laboratory validation and creation within the caller's transaction."""
 
+from studio.dataset_paths import validate_dataset_project
 from studio.db import insert
 from studio.holdout import test_dataset_values
 from studio.metrics import CLASSIFICATION, REGRESSION
@@ -12,6 +13,7 @@ from studio.validation import splits
 def create_laboratory(db, project_id, body):
     require(db, project_id, 'project')
     dataset = require(db, body.datasetId, 'dataset').data
+    validate_dataset_project(dataset, project_id)
     columns = {c['name'] for c in dataset['columns']}
     for name in [body.targetVariable, body.groupColumn, body.dateColumn]:
         if name is not None and name not in columns:
@@ -19,7 +21,7 @@ def create_laboratory(db, project_id, body):
     allowed = REGRESSION if body.problem == 'regression' else CLASSIFICATION
     if not set(body.metrics) <= allowed or len(set(body.metrics)) != len(body.metrics):
         raise ValueError('Select unique metrics applicable to the problem')
-    lab = body.model_dump()
+    lab = {**body.model_dump(), 'projectId': project_id}
     frame = read_dataset(dataset)
     target = frame[body.targetVariable]
     if target.null_count() or (body.problem == 'binary' and target.n_unique() != 2):

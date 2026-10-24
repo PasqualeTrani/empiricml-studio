@@ -16,6 +16,8 @@ from studio.comparison import compare
 from studio.datasets import upload_dataset
 from studio.db import Record, insert, session, update
 from studio.deletion import delete_record as delete_workspace_record
+from studio.etl_api import router as etl_router
+from studio.etls import ETL_JOBS, project_sources, public_job
 from studio.holdout import attach_test_dataset
 from studio.hpo import hpo_launches, submit_hpo
 from studio.importance import importance_history, submit_importance
@@ -55,6 +57,7 @@ app = FastAPI(
     docs_url='/api/v1/docs',
 )
 PREFIX = '/api/v1'
+app.include_router(etl_router)
 
 
 @app.exception_handler(ValueError)
@@ -98,7 +101,13 @@ def projects():
                         ],
                     }
                 )
-            result.append({**project.data, 'laboratories': labs})
+            result.append(
+                {
+                    **project.data,
+                    'laboratories': labs,
+                    **project_sources(db, project.id),
+                }
+            )
         return result
 
 
@@ -111,7 +120,18 @@ def create_project(body: ProjectInput):
 @app.get(PREFIX + '/datasets')
 def datasets():
     with session() as db:
-        return [r.data for r in records(db, 'dataset')]
+        latest = {r.data.get('latestDatasetId') for r in records(db, 'etl')}
+        return [
+            {
+                **r.data,
+                **(
+                    {'latestEtlResult': r.id in latest}
+                    if r.data.get('provenance')
+                    else {}
+                ),
+            }
+            for r in records(db, 'dataset')
+        ]
 
 
 @app.post(PREFIX + '/datasets', status_code=201)
@@ -183,6 +203,8 @@ def start_preview(identifier: str, body: PipelineInput):
 def job(identifier: str):
     with session() as db:
         record = require(db, identifier)
+        if record.kind in ETL_JOBS:
+            return public_job(record.data)
         if record.kind not in {
             'experiment',
             'preview',
@@ -219,6 +241,7 @@ def project_detail(identifier: str):
         project = require(db, identifier, 'project')
         return {
             **project.data,
+            **project_sources(db, identifier),
             'laboratories': [r.data for r in records(db, 'laboratory', identifier)],
         }
 

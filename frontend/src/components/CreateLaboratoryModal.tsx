@@ -1,3 +1,4 @@
+import { datasetChoices, datasetLabel } from '../etl/datasetChoices';
 import { emptyTimeWindow, windowPayload } from './TimeWindowsFields';
 import { TestDatasetPicker } from './TestDatasetPicker';
 import { revealInvalidField } from './revealInvalidField';
@@ -44,12 +45,14 @@ export function CreateLaboratoryModal({
       setWindows([emptyTimeWindow()]);
       Promise.all([api<Dataset[]>('/datasets'), api<Catalog>('/catalogs')])
         .then(([d, c]) => {
-          setDatasets((current) => mergeDatasets(d, current));
+          setDatasets((current) =>
+            mergeDatasets(datasetChoices(d, projectId), current),
+          );
           setCatalog(c);
         })
         .catch((e) => setError(String(e)));
     }
-  }, [isOpen]);
+  }, [isOpen, projectId]);
   const { uploading, upload, uploadLock } = useDatasetUpload(
     separator,
     (saved) => {
@@ -167,7 +170,7 @@ export function CreateLaboratoryModal({
                 <option value="">Scegli un dataset</option>
                 {datasets.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.name} ({d.rows} righe)
+                    {datasetLabel(d)} ({d.rows} righe)
                   </option>
                 ))}
               </select>
@@ -179,6 +182,7 @@ export function CreateLaboratoryModal({
                 {testDatasetStatus(testUploading, testDatasetId)}
               </summary>
               <TestDatasetPicker
+                projectId={projectId}
                 trainingId={datasetId}
                 value={testDatasetId}
                 onChange={setTestDatasetId}

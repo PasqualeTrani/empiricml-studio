@@ -1,4 +1,7 @@
-import { useRef, useState } from 'react';
+import { ProjectData } from '../etl/ProjectData';
+import '../etl/etl.css';
+import type { Etl } from '../etl/types';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { TestDatasetModal } from './TestDatasetModal';
 import { formatTimestamp } from './formatTimestamp';
 import { DeleteButton } from './DeleteButton';
@@ -17,6 +20,10 @@ import {
   Clock,
 } from 'lucide-react';
 
+const EtlEditor = lazy(() =>
+  import('../etl/EtlEditor').then((module) => ({ default: module.EtlEditor })),
+);
+
 interface Props {
   project: Project;
   onBack: () => void;
@@ -34,9 +41,27 @@ export function ProjectDetailView({
   onDeleteLab,
   onRefresh,
 }: Props) {
+  const [section, setSection] = useState<
+    'laboratories' | 'etls' | 'connectors'
+  >('laboratories');
+  const [etl, setEtl] = useState<Etl | null>(null);
   const [attaching, setAttaching] = useState<Laboratory>();
   const [attached, setAttached] = useState<Record<string, Laboratory>>({});
   const detailsButton = useRef<HTMLButtonElement | null>(null);
+  if (etl)
+    return (
+      <Suspense fallback={<p role="status">Caricamento editor ETL…</p>}>
+        <EtlEditor
+          key={etl.id}
+          initial={etl}
+          projectName={project.name}
+          onClose={() => {
+            setEtl(null);
+            void onRefresh?.();
+          }}
+        />
+      </Suspense>
+    );
   return (
     <>
       {attaching && (
@@ -113,159 +138,193 @@ export function ProjectDetailView({
           </button>
         </div>
 
-        {/* Laboratories Listing */}
-        {project.laboratories.length === 0 ? (
-          <EmptyState
-            icon={FlaskConical}
-            title="Nessun Laboratorio in questo progetto"
-            description="Crea un Laboratorio definendo il Dataset di partenza, il Metodo di Validazione empirica, le Metriche da tracciare e il Criterio di Comparazione statistica."
-            action={{
-              label: '+ Definisci il Primo Laboratorio',
-              onClick: onOpenNewLab,
-            }}
+        <nav className="project-sections" aria-label="Sezioni progetto">
+          <button
+            aria-pressed={section === 'laboratories'}
+            onClick={() => setSection('laboratories')}
+          >
+            Laboratori ({project.laboratories.length})
+          </button>
+          <button
+            aria-pressed={section === 'etls'}
+            onClick={() => setSection('etls')}
+          >
+            ETL ({project.etls?.length || 0})
+          </button>
+          <button
+            aria-pressed={section === 'connectors'}
+            onClick={() => setSection('connectors')}
+          >
+            Connettori ({project.connectors?.length || 0})
+          </button>
+        </nav>
+        {section !== 'laboratories' && (
+          <ProjectData
+            projectId={project.id}
+            section={section}
+            onOpen={setEtl}
+            onRefresh={onRefresh}
           />
-        ) : (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                Laboratori
-              </h2>
-              <span className="text-xs text-[var(--text-muted)]">
-                Usa “Visualizza dettagli” per esplorare o registrare esperimenti
-              </span>
-            </div>
+        )}
+        <div hidden={section !== 'laboratories'}>
+          {/* Laboratories Listing */}
+          {project.laboratories.length === 0 ? (
+            <EmptyState
+              icon={FlaskConical}
+              title="Nessun Laboratorio in questo progetto"
+              description="Crea un Laboratorio definendo il Dataset di partenza, il Metodo di Validazione empirica, le Metriche da tracciare e il Criterio di Comparazione statistica."
+              action={{
+                label: '+ Definisci il Primo Laboratorio',
+                onClick: onOpenNewLab,
+              }}
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Laboratori
+                </h2>
+                <span className="text-xs text-[var(--text-muted)]">
+                  Usa “Visualizza dettagli” per esplorare o registrare
+                  esperimenti
+                </span>
+              </div>
 
-            <div className="laboratory-grid">
-              {project.laboratories.map((original) => {
-                const lab = attached[original.id]
-                  ? {
-                      ...original,
-                      testDatasetId: attached[original.id].testDatasetId,
-                      testDatasetName: attached[original.id].testDatasetName,
-                    }
-                  : original;
-                const completedExps = lab.experiments.filter(
-                  (e) => e.status === 'completed',
-                ).length;
-                const runningExps = lab.experiments.filter(
-                  (e) => e.status === 'running',
-                ).length;
+              <div className="laboratory-grid">
+                {project.laboratories.map((original) => {
+                  const lab = attached[original.id]
+                    ? {
+                        ...original,
+                        testDatasetId: attached[original.id].testDatasetId,
+                        testDatasetName: attached[original.id].testDatasetName,
+                      }
+                    : original;
+                  const completedExps = lab.experiments.filter(
+                    (e) => e.status === 'completed',
+                  ).length;
+                  const runningExps = lab.experiments.filter(
+                    (e) => e.status === 'running',
+                  ).length;
 
-                return (
-                  <div
-                    key={lab.id}
-                    className="laboratory-card p-5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-3.5 flex-1 min-w-0">
-                      {/* Title & Description */}
-                      <div>
-                        <div className="laboratory-card-heading flex items-center justify-between gap-2">
-                          <span className="folder-icon">
-                            <Folder aria-hidden="true" />
-                          </span>
-                          <h3 className="text-base font-semibold text-[var(--text-primary)] truncate">
-                            {lab.name}
-                          </h3>
+                  return (
+                    <div
+                      key={lab.id}
+                      className="laboratory-card p-5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm flex flex-col justify-between gap-4"
+                    >
+                      <div className="space-y-3.5 flex-1 min-w-0">
+                        {/* Title & Description */}
+                        <div>
+                          <div className="laboratory-card-heading flex items-center justify-between gap-2">
+                            <span className="folder-icon">
+                              <Folder aria-hidden="true" />
+                            </span>
+                            <h3 className="text-base font-semibold text-[var(--text-primary)] truncate">
+                              {lab.name}
+                            </h3>
+                          </div>
+                          {lab.description && (
+                            <p className="text-xs text-[var(--text-muted)] line-clamp-2 max-w-2xl leading-relaxed mt-1">
+                              {lab.description}
+                            </p>
+                          )}
                         </div>
-                        {lab.description && (
-                          <p className="text-xs text-[var(--text-muted)] line-clamp-2 max-w-2xl leading-relaxed mt-1">
-                            {lab.description}
-                          </p>
-                        )}
+
+                        {/* 4 Distinctive Pillars of the Laboratory */}
+                        <LaboratoryPillars
+                          laboratory={lab}
+                          presentation={cardPillars}
+                        />
                       </div>
 
-                      {/* 4 Distinctive Pillars of the Laboratory */}
-                      <LaboratoryPillars
-                        laboratory={lab}
-                        presentation={cardPillars}
-                      />
-                    </div>
-
-                    {/* Experiment count and accessible delete action */}
-                    <div className="flex flex-wrap items-end justify-between gap-3 shrink-0 pt-3 border-t border-[var(--border-subtle)]">
-                      <div className="text-right">
-                        <div className="text-xs font-mono font-semibold text-[var(--text-primary)] flex items-center gap-1.5 justify-end">
-                          <TestTube2
-                            className="w-3.5 h-3.5 text-[var(--accent-primary)]"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            {lab.experiments.length}{' '}
-                            {lab.experiments.length === 1
-                              ? 'Esperimento'
-                              : 'Esperimenti'}
-                          </span>
-                        </div>
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-1 flex items-center gap-1.5 justify-end">
-                          <span className="text-[var(--status-success-fg)] flex items-center gap-1">
-                            <CheckCircle2
-                              className="w-3 h-3"
+                      {/* Experiment count and accessible delete action */}
+                      <div className="flex flex-wrap items-end justify-between gap-3 shrink-0 pt-3 border-t border-[var(--border-subtle)]">
+                        <div className="text-right">
+                          <div className="text-xs font-mono font-semibold text-[var(--text-primary)] flex items-center gap-1.5 justify-end">
+                            <TestTube2
+                              className="w-3.5 h-3.5 text-[var(--accent-primary)]"
                               aria-hidden="true"
                             />
-                            {completedExps} completati
-                          </span>
-                          {runningExps > 0 && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-[var(--status-warning-fg)] flex items-center gap-1">
-                                <Clock className="w-3 h-3" aria-hidden="true" />
-                                {runningExps} in corso
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="card-actions">
-                        <button
-                          type="button"
-                          className="project-open"
-                          onClick={() => onSelectLab(lab.id)}
-                        >
-                          Visualizza dettagli{' '}
-                          <ArrowRight size={22} aria-hidden="true" />
-                        </button>
-                        <div className="laboratory-secondary-actions">
-                          {lab.testDatasetId ? (
-                            <span
-                              className="text-xs text-[var(--text-muted)]"
-                              title="Associazione immutabile"
-                            >
-                              Test set: {lab.testDatasetName}
+                            <span>
+                              {lab.experiments.length}{' '}
+                              {lab.experiments.length === 1
+                                ? 'Esperimento'
+                                : 'Esperimenti'}
                             </span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="test-set-action"
-                              aria-label="Aggiungi test set"
-                              onClick={(event) => {
-                                detailsButton.current =
-                                  event.currentTarget
-                                    .closest('.card-actions')
-                                    ?.querySelector<HTMLButtonElement>(
-                                      '.project-open',
-                                    ) || null;
-                                setAttaching(lab);
-                              }}
-                            >
-                              <Plus size={20} aria-hidden="true" /> Test set
-                            </button>
-                          )}
-                          <DeleteButton
-                            label={`Elimina laboratorio ${lab.name}`}
-                            onDelete={() => onDeleteLab(lab.id)}
-                            className="card-delete"
-                            text="Elimina"
-                          />
+                          </div>
+                          <div className="text-[11px] font-mono text-[var(--text-muted)] mt-1 flex items-center gap-1.5 justify-end">
+                            <span className="text-[var(--status-success-fg)] flex items-center gap-1">
+                              <CheckCircle2
+                                className="w-3 h-3"
+                                aria-hidden="true"
+                              />
+                              {completedExps} completati
+                            </span>
+                            {runningExps > 0 && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="text-[var(--status-warning-fg)] flex items-center gap-1">
+                                  <Clock
+                                    className="w-3 h-3"
+                                    aria-hidden="true"
+                                  />
+                                  {runningExps} in corso
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="card-actions">
+                          <button
+                            type="button"
+                            className="project-open"
+                            onClick={() => onSelectLab(lab.id)}
+                          >
+                            Visualizza dettagli{' '}
+                            <ArrowRight size={22} aria-hidden="true" />
+                          </button>
+                          <div className="laboratory-secondary-actions">
+                            {lab.testDatasetId ? (
+                              <span
+                                className="text-xs text-[var(--text-muted)]"
+                                title="Associazione immutabile"
+                              >
+                                Test set: {lab.testDatasetName}
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                className="test-set-action"
+                                aria-label="Aggiungi test set"
+                                onClick={(event) => {
+                                  detailsButton.current =
+                                    event.currentTarget
+                                      .closest('.card-actions')
+                                      ?.querySelector<HTMLButtonElement>(
+                                        '.project-open',
+                                      ) || null;
+                                  setAttaching(lab);
+                                }}
+                              >
+                                <Plus size={20} aria-hidden="true" /> Test set
+                              </button>
+                            )}
+                            <DeleteButton
+                              label={`Elimina laboratorio ${lab.name}`}
+                              onDelete={() => onDeleteLab(lab.id)}
+                              className="card-delete"
+                              text="Elimina"
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </>
   );

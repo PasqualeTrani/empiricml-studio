@@ -11,6 +11,9 @@ export interface Column {
   type: string;
 }
 export interface Dataset {
+  latestEtlResult?: boolean;
+  projectId?: string;
+  provenance?: { etlId: string; runId: string };
   id: string;
   name: string;
   rows: number;
@@ -46,8 +49,10 @@ export interface EditorSettings {
   parameter: string;
   values: unknown[];
 }
-export interface EditorConfiguration
-  extends Omit<Configuration, 'modelAlgorithm'> {
+export interface EditorConfiguration extends Omit<
+  Configuration,
+  'modelAlgorithm'
+> {
   modelAlgorithm: string | null;
   editor?: EditorSettings;
 }
@@ -135,18 +140,16 @@ export interface ManualAlgorithm {
   search?: HpoSettings;
 }
 export type AlgorithmConfiguration =
-  | ManualAlgorithm
-  | { id: string; kind: 'baseline' };
-export interface ExperimentComposition
-  extends Pick<
-    Configuration,
-    | 'name'
-    | 'description'
-    | 'steps'
-    | 'features'
-    | 'earlyStopping'
-    | 'validationFraction'
-  > {
+  ManualAlgorithm | { id: string; kind: 'baseline' };
+export interface ExperimentComposition extends Pick<
+  Configuration,
+  | 'name'
+  | 'description'
+  | 'steps'
+  | 'features'
+  | 'earlyStopping'
+  | 'validationFraction'
+> {
   algorithms: AlgorithmConfiguration[];
   targetTransforms: (string | null)[];
 }
@@ -235,6 +238,8 @@ export interface Laboratory {
   experiments: Experiment[];
 }
 export interface Project {
+  etls?: { id: string; name: string; latestDatasetId: string | null }[];
+  connectors?: { id: string; name: string }[];
   id: string;
   name: string;
   description: string;

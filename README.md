@@ -389,6 +389,72 @@ including incomplete rows. Project descriptions are optional; existing descripti
 are preserved. Metadata timestamps display `YYYY-MM-DD HH:mm UTC`; dataset values
 and stored timestamp precision are unchanged.
 
+## Project connectors and visual ETLs
+
+Projects contain **Laboratori**, **ETL** and **Connettori** sections. Create a
+connector once and reuse it across Extract nodes and ETLs in that project.
+Connection settings belong to the connector; SQL queries and file selections
+belong to individual Extract nodes. Local source uploads are immutable and
+confined to the project. CSV, Parquet, Excel and SQLite uploads use the existing
+`MAX_UPLOAD_BYTES` limit. SQLite connectors select an uploaded database file.
+
+The connector catalog includes local files, generic SQL, PostgreSQL, MySQL,
+SQL Server, SQLite, Oracle, Redshift, BigQuery, Snowflake, Databricks and S3.
+For generic SQL, specify a ConnectorX URI and a matching supported dialect
+(`postgres`, `mysql`, `tsql` or `oracle`). Redshift uses the PostgreSQL cursor
+protocol. BigQuery, Snowflake and Databricks use their official clients; SQLite
+uses a read-only SQLite connection. Use database accounts with read-only grants:
+dialect-aware query validation supplements database permissions. Connection tests
+run through the persistent queue. Cloud adapter unit tests use simulated clients
+and do not verify access to a live service.
+
+Passwords, tokens, service-account JSON, private keys and complete database URIs
+are encrypted with a local Fernet key in the persistent volume. APIs expose only
+configured-secret names. Preserve `connector.key` together with workspace backups;
+losing it makes saved credentials unreadable. Leaving a secret untouched on edit
+preserves it; explicitly clearing the field removes it. S3 paths are relative to
+the connector's configured bucket and allowed prefix.
+
+The full-page editor offers typed visual controls for column selection, renaming,
+casts, recursive filters and calculations, null handling, text and dates, row
+operations, joins, unions, aggregation, pivot/unpivot, list expansion and windows.
+Only SQL Extract nodes accept SQL text. Add nodes with the catalog selector and
+connect them by dragging handles or using the keyboard-accessible input selectors.
+Joins distinguish left/right inputs. Ordered operations require explicit ordering
+columns; pivots require explicit output values. Learned training transformations
+such as scalers and encoders remain in laboratory pipelines.
+
+Save incomplete drafts with **Salva bozza**. Execution requires an acyclic graph
+with valid inputs and one output that depends on every node. **Anteprima** computes
+the selected node's actual first five result rows, including complete joins and
+aggregations; source inputs are never sampled before transformation. Editing makes
+a previous preview stale, and obsolete responses cannot replace newer requests.
+
+**Esegui ETL** saves and snapshots the current definition and connectors. The worker
+executes ETL runs, previews and connection tests in a supervised subprocess.
+`ETL_TIMEOUT_SECONDS` defaults to 300; `ETL_EXTERNAL_TIMEOUT_SECONDS` defaults to 60
+for drivers exposing request timeouts. The subprocess deadline also bounds drivers
+without that capability. The worker shares the API network namespace. Restarts
+interrupt running jobs without retrying; queued snapshots survive. Only one full
+run of an ETL may be active at once.
+
+CSV and Parquet scans remain lazy; database and Excel reads materialize before
+returning a LazyFrame. Lazy execution does not promise streaming for every source
+or transformation. Polars writes a temporary Parquet and validates its schema and
+row count before publication. The dataset record, completed job and latest-result
+pointer publish in one SQLite transaction. Failed runs preserve the last valid
+result. Each success has an immutable path under `etl-results/<etl>/<run>/` and a
+normalized `name-etl-data.parquet` basename shown before execution. Renaming only
+affects future runs. History provides download links for every successful run.
+
+Laboratory creation and external test-set selection offer the project's latest
+successful nonempty ETL datasets alongside uploads. The selected `datasetId` is
+captured explicitly and remains fixed after later ETL runs, including runs after
+experiments have started. Zero-row outputs with valid schemas remain downloadable.
+Referenced connectors and ETLs whose results are used by laboratories cannot be
+deleted. Project deletion evaluates its internal dependencies together and remains
+blocked by active jobs. Legacy UUID-named dataset files remain readable.
+
 ## Install quality tools
 
 Install the Python tools in isolated environments:

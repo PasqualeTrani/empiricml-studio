@@ -1,14 +1,17 @@
+import { datasetChoices, datasetLabel } from '../etl/datasetChoices';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useDatasetUpload } from '../hooks/useDatasetUpload';
 import { Dataset } from '../types/empiric';
 
 export function TestDatasetPicker({
+  projectId,
   trainingId,
   value,
   onChange,
   onUploading,
 }: {
+  projectId?: string;
   trainingId: string;
   value: string;
   onChange: (id: string) => void;
@@ -23,14 +26,19 @@ export function TestDatasetPicker({
       .then((data) => {
         if (!controller.signal.aborted)
           setDatasets((current) => [
-            ...new Map([...data, ...current].map((d) => [d.id, d])).values(),
+            ...new Map(
+              [...datasetChoices(data, projectId), ...current].map((d) => [
+                d.id,
+                d,
+              ]),
+            ).values(),
           ]);
       })
       .catch((failure) => {
         if (!controller.signal.aborted) setError(String(failure));
       });
     return () => controller.abort();
-  }, []);
+  }, [projectId]);
   const { upload, uploading } = useDatasetUpload(
     separator,
     (saved) => {
@@ -60,7 +68,7 @@ export function TestDatasetPicker({
             .filter((d) => d.id !== trainingId)
             .map((d) => (
               <option key={d.id} value={d.id}>
-                {d.name}
+                {datasetLabel(d)}
               </option>
             ))}
         </select>

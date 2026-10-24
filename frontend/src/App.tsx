@@ -61,7 +61,14 @@ export default function App() {
       <Navbar
         theme={theme}
         onToggleTheme={toggleTheme}
-        onNavigateHome={() => navigation.home(handleBackToProjects)}
+        onNavigateHome={() => {
+          if (
+            window.dispatchEvent(
+              new Event('studio-before-navigate', { cancelable: true }),
+            )
+          )
+            navigation.home(handleBackToProjects);
+        }}
         navigationDisabled={navigation.busy}
       />
 

@@ -199,7 +199,7 @@ def test_join_variants(how):
     result = transform(
         'join',
         [frame(), right],
-        {'how': how, 'leftOn': ['id'], 'rightOn': ['id'], 'orderBy': ['id']},
+        {'how': how, 'leftOn': ['id'], 'rightOn': ['id']},
     ).collect()
     assert (
         result.height
@@ -216,13 +216,20 @@ def test_join_variants(how):
     )
 
 
-def test_join_cardinality_and_schema_failures():
-    with pytest.raises(pl.exceptions.ComputeError):
+def test_join_defaults_and_schema_failures():
+    for removed in ['suffix', 'validate', 'strategy', 'tolerance', 'by', 'orderBy']:
+        with pytest.raises(ValueError, match='unsupported field'):
+            transform(
+                'join',
+                [frame(), frame()],
+                {'leftOn': ['id'], 'rightOn': ['id'], removed: 'x'},
+            )
+    with pytest.raises(ValueError, match='one key'):
         transform(
             'join',
             [frame(), frame()],
-            {'leftOn': ['group'], 'rightOn': ['group'], 'validate': '1:1'},
-        ).collect()
+            {'how': 'asof', 'leftOn': ['id', 'group'], 'rightOn': ['id', 'group']},
+        )
     with pytest.raises(pl.exceptions.ColumnNotFoundError, match='absent'):
         transform('select', [frame()], {'columns': ['absent']}).collect_schema()
     with pytest.raises(pl.exceptions.InvalidOperationError):

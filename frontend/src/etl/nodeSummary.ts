@@ -1,8 +1,14 @@
-import type { Connector, EtlNode, Expression, SourceFile } from './types';
+import type {
+  Connector,
+  EtlNode,
+  EtlOperation,
+  Expression,
+  SourceFile,
+} from './types';
 
 function expressionSummary(value: Expression): string {
   if (!value || typeof value !== 'object') return '…';
-  if ('column' in value) return value.column;
+  if ('column' in value) return value.column || '…';
   if ('literal' in value) return JSON.stringify(value.literal);
   if (!('args' in value) || !Array.isArray(value.args)) return '…';
   const symbols: Record<string, string> = {
@@ -24,6 +30,94 @@ function expressionSummary(value: Expression): string {
     ? args.join(` ${symbols[value.op]} `)
     : `${value.op}(${args.join(', ')})`;
 }
+
+function formatDetailValue(type: string, value: unknown): string {
+  if (type === 'expression') return expressionSummary(value as Expression);
+  if (type === 'boolean') return value ? 'Sì' : 'No';
+  if (type === 'mapping' && Array.isArray(value)) {
+    return (
+      value
+        .map((item: { from?: string; to?: string }) => `${item.from || '…'} → ${item.to || '…'}`)
+        .join(', ') || '—'
+    );
+  }
+  if (type === 'aggregations' && Array.isArray(value)) {
+    return (
+      value
+        .map(
+          (item: { alias?: string; function?: string; column?: string }) =>
+            `${item.alias || '…'} = ${item.function || 'sum'}(${item.column || '…'})`,
+        )
+        .join(', ') || '—'
+    );
+  }
+  if (Array.isArray(value)) {
+    return (
+      value
+        .map((item) => (typeof item === 'string' ? item : JSON.stringify(item)))
+        .filter(Boolean)
+        .join(', ') || '—'
+    );
+  }
+  if (value === null) return 'null';
+  if (typeof value === 'boolean') return value ? 'Sì' : 'No';
+  if (typeof value === 'object') return expressionSummary(value as Expression);
+  return String(value ?? '').trim() || '—';
+}
+
+export function nodeDetails(
+  node: EtlNode,
+  operation: EtlOperation | undefined,
+  connectors: Connector[],
+  files: SourceFile[],
+): Array<{ label: string; value: string }> {
+  const p = node.parameters;
+  if (node.operation === 'extract') {
+    const connector = connectors.find((item) => item.id === p.connectorId);
+    const fileName =
+      files.find((file) => file.path === p.path)?.name || String(p.path || '');
+    const details: Array<{ label: string; value: string }> = [
+      {
+        label: 'Connettore',
+        value: connector
+          ? `${connector.name} · ${connector.kind}`
+          : 'Non configurato',
+      },
+    ];
+    if (connector && ['local', 's3'].includes(connector.kind)) {
+      details.push({
+        label: 'File da leggere',
+        value: fileName || 'Non selezionato',
+      });
+      details.push({
+        label: 'Formato',
+        value: String(p.format || 'csv').toUpperCase(),
+      });
+    } else if (connector || p.query) {
+      details.push({
+        label: 'Query SQL',
+        value: String(p.query || 'Non definita'),
+      });
+    } else if (fileName) {
+      details.push({ label: 'File da leggere', value: fileName });
+    }
+    return details;
+  }
+  if (operation?.fields.length) {
+    return operation.fields.map((field) => ({
+      label: field.label,
+      value: formatDetailValue(
+        field.type,
+        Object.hasOwn(p, field.name) ? p[field.name] : field.default,
+      ),
+    }));
+  }
+  return Object.entries(p).map(([key, value]) => ({
+    label: key,
+    value: formatDetailValue('text', value),
+  }));
+}
+
 export function nodeSummary(
   node: EtlNode,
   connectors: Connector[],

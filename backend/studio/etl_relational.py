@@ -9,52 +9,25 @@ def join(inputs, params):
     left, right = inputs
     how = params['how']
     if how == 'cross':
-        return left.join(right, how='cross', suffix=params['suffix'])
-    keys = {
-        'left_on': params['leftOn'],
-        'right_on': params['rightOn'],
-        'suffix': params['suffix'],
-    }
+        return left.join(right, how='cross')
     if not params['leftOn'] or len(params['leftOn']) != len(params['rightOn']):
         raise ValueError('leftOn/rightOn: provide matching join keys')
     if how == 'asof':
-        if len(params['leftOn']) != 1 or not params['orderBy']:
-            raise ValueError(
-                'orderBy: as-of requires ordering and one key on each side'
-            )
-        if params['validate'] != 'm:m':
-            validate_asof_cardinality(left, right, params)
-        return ordered(left, params).join_asof(
+        if len(params['leftOn']) != 1:
+            raise ValueError('leftOn/rightOn: as-of requires one key on each side')
+        return left.sort(params['leftOn']).join_asof(
             right.sort(params['rightOn']),
             left_on=params['leftOn'][0],
             right_on=params['rightOn'][0],
-            by=params['by'] or None,
-            strategy=params['strategy'],
-            tolerance=params['tolerance'],
-            suffix=params['suffix'],
             coalesce=params['coalesce'],
         )
     return left.join(
-        right, how=how, validate=params['validate'], coalesce=params['coalesce'], **keys
+        right,
+        left_on=params['leftOn'],
+        right_on=params['rightOn'],
+        how=how,
+        coalesce=params['coalesce'],
     )
-
-
-def validate_asof_cardinality(left, right, params):
-    for side, frame, key in [('left', left, 'leftOn'), ('right', right, 'rightOn')]:
-        unique = params['validate'] == '1:1' or params['validate'] == (
-            '1:m' if side == 'left' else 'm:1'
-        )
-        if unique:
-            columns = list(dict.fromkeys(params['by'] + params[key]))
-            duplicates = (
-                frame.group_by(columns)
-                .len()
-                .filter(pl.col('len') > 1)
-                .limit(1)
-                .collect()
-            )
-            if duplicates.height:
-                raise ValueError(f'validate: {side} as-of keys must be unique')
 
 
 def aggregate(frame, params):

@@ -79,7 +79,6 @@
 .etl-catalog,
 .etl-canvas-section,
 .etl-results,
-.etl-node-panel,
 .etl-resource-grid article {
   border: 1px solid var(--border-strong);
   border-radius: 12px;
@@ -101,7 +100,6 @@
   align-items: center;
 }
 .etl-catalog-header,
-.etl-node-panel-header,
 .etl-results-header {
   display: flex;
   align-items: center;
@@ -176,47 +174,88 @@
   flex: 1;
   min-width: 0;
 }
-.etl-node-panel {
-  width: 340px;
-  flex-shrink: 0;
-  max-height: 650px;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.etl-node-panel-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 .etl-diagram {
+  position: relative;
   height: 460px;
   width: 100%;
 }
 .etl-diagram-node {
   position: relative;
-  width: 220px;
-  padding: 14px;
+  width: 180px;
+  padding: 12px 14px;
   border: 2px solid var(--accent-primary);
   border-radius: 10px;
   background: var(--bg-surface);
   color: var(--text-primary);
+  text-align: center;
 }
-.etl-diagram-node-header {
+.etl-diagram-node-title {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.etl-node-tooltip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 15;
+  width: min(300px, calc(100% - 24px));
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: var(--card-shadow);
+  pointer-events: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  font-size: 0.8rem;
 }
-.etl-diagram-node strong {
+.etl-node-tooltip-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
 }
-.etl-diagram-node small {
-  display: block;
-  margin-top: 7px;
+.etl-node-tooltip-op {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+.etl-node-tooltip-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.etl-node-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.etl-node-tooltip-row dt {
+  color: var(--text-secondary);
+}
+.etl-node-tooltip-row dd {
+  margin: 0;
+  font-weight: 500;
+  text-align: right;
   overflow-wrap: anywhere;
+}
+.etl-context-menu {
+  position: absolute;
+  z-index: 25;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  box-shadow: var(--card-shadow);
+}
+.etl-context-menu button {
+  width: 100%;
+  text-align: left;
+  color: var(--status-danger-fg);
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-fg);
+  font-weight: 600;
 }
 .etl-node-badges {
   display: flex;
@@ -308,6 +347,10 @@
   stroke: var(--accent-primary);
   stroke-width: 2;
 }
+.etl-diagram .react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--focus-ring);
+  stroke-width: 3.5;
+}
 .etl-diagram .react-flow__controls-button {
   padding: 5px;
   background: var(--bg-surface);
@@ -339,6 +382,7 @@
   flex: 1;
   width: 100px;
 }
+.etl-form,
 .etl-field,
 .etl-expression,
 .etl-literal {
@@ -350,7 +394,7 @@
   border-left: 2px solid var(--border-strong);
   padding-left: 8px;
 }
-.etl-node-panel fieldset {
+.etl-form fieldset {
   border: 1px solid var(--border-subtle);
   padding: 8px;
   margin-top: 10px;
@@ -403,8 +447,7 @@
     flex-direction: column;
   }
   .etl-catalog,
-  .etl-catalog.collapsed,
-  .etl-node-panel {
+  .etl-catalog.collapsed {
     width: 100%;
     max-height: none;
   }

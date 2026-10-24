@@ -6,7 +6,18 @@
   "permissions": {
     "allow": [
       "command(git branch)",
-      "command(docker compose)"
+      "command(docker compose)",
+      "command(git status)",
+      "command(git log)",
+      "command(git ls-files)",
+      "command(git grep)",
+      "command(grep)",
+      "command(git rev-list)",
+      "command(git checkout)",
+      "command(docker run --rm --read-only --tmpfs /tmp -v /workspaces/empiricml-studio/backend:/app:ro -w /app -e DATA_DIR=/tmp/studio-tests -e PYTHONDONTWRITEBYTECODE=1 empiricml-studio-backend sh -c 'alembic upgrade head \u0026\u0026 pytest -q -o cache_dir=/tmp/pytest-cache')",
+      "command(sh /tmp/install-qlty.sh)",
+      "command(docker tag)",
+      "command(docker run --rm -v /tmp/e2e-results:/results mcr.microsoft.com/playwright:v1.64.0-noble chmod -R a+rX /results)"
     ]
   },
   "trustedWorkspaces": [

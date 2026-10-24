@@ -70,5 +70,5 @@ def validate_transform(operation, values):
         require_fields(values, ['leftOn', 'rightOn'])
         if len(values['leftOn']) != len(values['rightOn']):
             raise ValueError('leftOn/rightOn: provide matching join keys')
-        if values['how'] == 'asof':
-            require_fields(values, ['orderBy'])
+        if values['how'] == 'asof' and len(values['leftOn']) != 1:
+            raise ValueError('leftOn/rightOn: as-of requires one key on each side')

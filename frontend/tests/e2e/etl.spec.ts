@@ -8,26 +8,27 @@ async function addExtract(
   path: string,
 ) {
   await page.getByRole('button', { name: 'Aggiungi Extract', exact: true }).click();
-  await page.getByLabel('Etichetta nodo').fill(label);
-  await page
+  const dialog = page.getByRole('dialog', { name: 'Extract' });
+  await dialog.getByLabel('Etichetta nodo').fill(label);
+  await dialog
     .getByRole('combobox', { name: 'Connettore', exact: true })
     .selectOption(connectorId);
-  await page
+  await dialog
     .getByRole('combobox', { name: 'File da leggere', exact: true })
     .selectOption(path);
+  await dialog.getByRole('button', { name: 'Conferma', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
 }
-async function connect(page: Page, label: string, port: string) {
-  const option = page
-    .getByRole('combobox', { name: 'Nodo sorgente', exact: true })
-    .locator('option')
-    .filter({ hasText: label });
-  await page
-    .getByRole('combobox', { name: 'Nodo sorgente', exact: true })
-    .selectOption((await option.getAttribute('value'))!);
-  await page
-    .getByRole('combobox', { name: 'Ingresso', exact: true })
-    .selectOption(port);
-  await page.getByRole('button', { name: 'Collega', exact: true }).click();
+async function connect(page: Page, sourceLabel: string, targetLabel: string) {
+  const sourceHandle = page
+    .locator('.etl-diagram-node')
+    .filter({ hasText: sourceLabel })
+    .locator('.etl-handle-right');
+  const targetHandle = page
+    .locator('.etl-diagram-node')
+    .filter({ hasText: targetLabel })
+    .locator('.etl-handle-left');
+  await sourceHandle.dragTo(targetHandle);
 }
 async function run(page: Page) {
   const submitted = page.waitForResponse(
@@ -134,23 +135,36 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page.getByLabel('Nome ETL').fill('Joined sales');
     await expect(page.getByLabel('Uscita Parquet')).toHaveCount(0);
     await expect(page.getByLabel('Nodo selezionato')).toHaveCount(0);
+    await expect(page.locator('.react-flow__attribution')).toHaveCount(0);
+    await expect(page.locator('.etl-node-panel')).toHaveCount(0);
     await addExtract(page, 'Orders', connector.id, file.path);
     await addExtract(page, 'Additional values', connector.id, file.path);
     await page.getByRole('button', { name: 'Aggiungi Join', exact: true }).click();
-    await expect(page.locator('.etl-node-panel')).not.toContainText('ID:');
+    const joinDialog = page.getByRole('dialog', { name: 'Join' });
+    await expect(joinDialog).not.toContainText('ID:');
+    await expect(joinDialog.getByText('Suffisso omonime')).toHaveCount(0);
+    await expect(joinDialog.getByText('Cardinalità attesa')).toHaveCount(0);
     for (const key of ['Chiavi sinistre', 'Chiavi destre']) {
-      const field = page
+      const field = joinDialog
         .locator('.etl-field')
         .filter({ has: page.getByText(key, { exact: true }) });
       await field.getByRole('button', { name: 'Aggiungi colonna' }).click();
       await field.getByLabel('Colonna 1', { exact: true }).fill('id');
     }
-    await connect(page, 'Orders', 'left');
-    await connect(page, 'Additional values', 'right');
+    await joinDialog
+      .getByRole('button', { name: 'Conferma', exact: true })
+      .click();
+    await expect(joinDialog).toHaveCount(0);
+    await connect(page, 'Orders', 'Join');
+    await connect(page, 'Additional values', 'Join');
     await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(24);
-    await expect(
-      page.locator('.etl-diagram-node .etl-badge-output'),
-    ).toHaveText('Output finale');
+    const joinCard = page
+      .locator('.etl-diagram-node')
+      .filter({ hasText: 'Join' });
+    await joinCard.hover();
+    await expect(page.getByRole('tooltip', { name: 'Dettagli Join' })).toContainText(
+      'Output finale',
+    );
     await page.getByRole('button', { name: 'Anteprima', exact: true }).click();
     await expect(
       page.getByRole('table', { name: 'Anteprima ETL' }).locator('tbody tr'),

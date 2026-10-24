@@ -8,6 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { EtlCatalog, ETL_DRAG_MIME } from './EtlCatalog';
+import { EtlDiagram } from './EtlDiagram';
 import { EtlResults } from './EtlResults';
 import { NodePanel } from './NodePanel';
 import { OperationFields } from './OperationFields';
@@ -21,6 +22,7 @@ import {
   resolveOutputNode,
   swapJoinInputs,
 } from './etlGraphHelpers';
+import { nodeDetails } from './nodeSummary';
 import { outputFilename, useEtlEditor } from './useEtlEditor';
 import type { Etl, EtlDefinition, EtlOperation } from './types';
 import type { Dataset } from '../types/empiric';
@@ -74,77 +76,221 @@ it('normalizes the preview filename consistently', () => {
   expect(outputFilename('???')).toBe('etl-data.parquet');
 });
 
-it('connects explicit left and right inputs, swaps join ports, and hides raw node IDs', () => {
+it('configures ETL nodes in a modal dialog without disconnect or remove commands and keeps edits local until confirmed', () => {
+  const joinCatalog: EtlOperation[] = [
+    {
+      operation: 'join',
+      label: 'Join',
+      category: 'join',
+      fields: [
+        {
+          name: 'how',
+          label: 'Tipo',
+          type: 'select',
+          default: 'inner',
+          options: [
+            'inner',
+            'left',
+            'right',
+            'full',
+            'semi',
+            'anti',
+            'cross',
+            'asof',
+          ],
+        },
+        {
+          name: 'leftOn',
+          label: 'Chiavi sinistre',
+          type: 'columns',
+          default: [],
+          options: null,
+        },
+        {
+          name: 'rightOn',
+          label: 'Chiavi destre',
+          type: 'columns',
+          default: [],
+          options: null,
+        },
+        {
+          name: 'coalesce',
+          label: 'Unisci chiavi omonime',
+          type: 'boolean',
+          default: false,
+          options: null,
+        },
+      ],
+    },
+  ];
+  const node = {
+    id: 'uuid-join-9999',
+    operation: 'join',
+    label: 'Joined sales',
+    parameters: {
+      how: 'inner',
+      leftOn: ['id'],
+      rightOn: ['id'],
+      coalesce: false,
+    },
+    position: { x: 260, y: 60 },
+  };
+  const onClose = vi.fn();
+  const onConfirm = vi.fn();
+  render(
+    <NodePanel
+      node={node}
+      catalog={joinCatalog}
+      connectors={[]}
+      files={[]}
+      onClose={onClose}
+      onConfirm={onConfirm}
+    />,
+  );
+  const dialog = screen.getByRole('dialog', { name: 'Join' });
+  expect(dialog.textContent).not.toContain('uuid-join-9999');
+  expect(
+    screen.queryByRole('button', { name: 'Scollega' }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: 'Rimuovi nodo' }),
+  ).toBeNull();
+  expect(screen.queryByLabelText('Suffisso omonime')).toBeNull();
+  expect(screen.queryByLabelText('Cardinalità attesa')).toBeNull();
+  expect(screen.queryByLabelText('Direzione as-of')).toBeNull();
+  expect(screen.queryByLabelText('Tolleranza as-of (numero o durata)')).toBeNull();
+  expect(screen.queryByLabelText('Gruppi as-of')).toBeNull();
+  expect(
+    screen.queryByLabelText('Ordina per (obbligatorio per operazioni ordinate)'),
+  ).toBeNull();
+  fireEvent.change(screen.getByLabelText('Etichetta nodo'), {
+    target: { value: 'Updated join' },
+  });
+  expect(onConfirm).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma' }));
+  expect(onConfirm).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 'uuid-join-9999', label: 'Updated join' }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it('renders only node names inside cards, hides React Flow attribution, shows hover details, and deletes via context menu or Delete key', () => {
   const definition: EtlDefinition = {
     version: 1,
-    output: 'uuid-join-9999',
+    output: 'n2',
     nodes: [
       {
-        id: 'uuid-left-1111',
+        id: 'n1',
         operation: 'extract',
-        label: 'Orders source',
-        parameters: {},
+        label: 'Orders Feed',
+        parameters: { connectorId: 'c1', path: 'orders.csv', format: 'csv' },
         position: { x: 0, y: 0 },
       },
       {
-        id: 'uuid-right-2222',
-        operation: 'extract',
-        label: 'Customers source',
-        parameters: {},
-        position: { x: 0, y: 120 },
-      },
-      {
-        id: 'uuid-join-9999',
-        operation: 'join',
-        label: 'Joined sales',
-        parameters: {},
-        position: { x: 260, y: 60 },
+        id: 'n2',
+        operation: 'filter',
+        label: 'Active Orders',
+        parameters: {
+          predicate: { op: 'gt', args: [{ column: 'x' }, { literal: 10 }] },
+        },
+        position: { x: 260, y: 0 },
       },
     ],
-    edges: [
-      {
-        id: 'edge-1',
-        source: 'uuid-left-1111',
-        target: 'uuid-join-9999',
-        port: 'left',
-      },
-    ],
+    edges: [{ id: 'e1', source: 'n1', target: 'n2', port: 'input' }],
   };
-  const change = vi.fn();
-  const preview = vi.fn();
+  const catalog: EtlOperation[] = [
+    { operation: 'extract', label: 'Extract', category: 'source', fields: [] },
+    {
+      operation: 'filter',
+      label: 'Filtra righe',
+      category: 'filter',
+      fields: [
+        {
+          name: 'predicate',
+          label: 'Condizione',
+          type: 'expression',
+          default: null,
+          options: null,
+        },
+      ],
+    },
+  ];
+  const connectors = [
+    {
+      id: 'c1',
+      projectId: 'p1',
+      name: 'Warehouse CSV',
+      description: '',
+      kind: 'local',
+      configuration: {},
+      configuredSecrets: [],
+    },
+  ];
+  const files = [{ id: 'f1', path: 'orders.csv', name: 'orders.csv', size: 64 }];
+  expect(
+    nodeDetails(definition.nodes[0], catalog[0], connectors, files),
+  ).toEqual([
+    { label: 'Connettore', value: 'Warehouse CSV · local' },
+    { label: 'File da leggere', value: 'orders.csv' },
+    { label: 'Formato', value: 'CSV' },
+  ]);
+  const onChange = vi.fn();
+  const onSelect = vi.fn();
+  const onEditNode = vi.fn();
   const { container } = render(
-    <NodePanel
-      node={definition.nodes[2]}
+    <EtlDiagram
       definition={definition}
-      catalog={[]}
-      connectors={[]}
-      files={[]}
-      onChange={change}
-      onPreview={preview}
+      catalog={catalog}
+      connectors={connectors}
+      files={files}
+      selected="n2"
+      previewNodeId="n2"
+      onSelect={onSelect}
+      onChange={onChange}
+      onEditNode={onEditNode}
     />,
   );
-  expect(container.textContent).not.toContain('uuid-left-1111');
-  expect(container.textContent).not.toContain('uuid-right-2222');
-  expect(container.textContent).not.toContain('uuid-join-9999');
-  expect(container.textContent).toContain('Orders source → Sinistro');
-  fireEvent.change(screen.getByLabelText('Nodo sorgente'), {
-    target: { value: 'uuid-right-2222' },
+  expect(container.querySelector('.react-flow__attribution')).toBeNull();
+  const cards = container.querySelectorAll('.etl-diagram-node');
+  expect(cards).toHaveLength(2);
+  expect(cards[0].textContent).toBe('Orders Feed');
+  expect(cards[1].textContent).toBe('Active Orders');
+  expect(screen.queryByRole('tooltip')).toBeNull();
+
+  fireEvent.mouseEnter(cards[1]);
+  const tooltip = screen.getByRole('tooltip', {
+    name: 'Dettagli Active Orders',
   });
-  fireEvent.change(screen.getByLabelText('Ingresso'), {
-    target: { value: 'right' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Collega' }));
-  expect(change.mock.calls[0][0].edges[1]).toMatchObject({
-    source: 'uuid-right-2222',
-    target: 'uuid-join-9999',
-    port: 'right',
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Inverti ingressi' }));
-  expect(change.mock.calls[1][0].edges[0].port).toBe('right');
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Simula fino a questo nodo' }),
+  expect(tooltip.textContent).toContain('Filtra righe');
+  expect(tooltip.textContent).toContain('Output finale');
+  expect(tooltip.textContent).toContain('In anteprima');
+  expect(tooltip.textContent).toContain('x > 10');
+  fireEvent.mouseLeave(cards[1]);
+  expect(screen.queryByRole('tooltip')).toBeNull();
+
+  fireEvent.doubleClick(cards[1]);
+  expect(onEditNode).toHaveBeenCalledWith('n2');
+
+  fireEvent.contextMenu(cards[0], { clientX: 40, clientY: 40 });
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Elimina nodo' }));
+  expect(onChange).toHaveBeenCalledWith(
+    expect.objectContaining({
+      nodes: [expect.objectContaining({ id: 'n2' })],
+      edges: [],
+      output: 'n2',
+    }),
   );
-  expect(preview).toHaveBeenCalledOnce();
+
+  onChange.mockClear();
+  fireEvent.keyDown(window, { key: 'Delete' });
+  expect(onChange).toHaveBeenCalledWith(
+    expect.objectContaining({
+      nodes: [expect.objectContaining({ id: 'n1' })],
+      edges: [],
+      output: 'n1',
+    }),
+  );
 });
 
 it('automatically resolves output to the terminal sink node and assigns join ports cleanly', () => {

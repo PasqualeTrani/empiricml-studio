@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.0 (2026-10-24)
+
+### BREAKING CHANGE
+
+- ETL joins no longer accept suffix, validate, strategy, tolerance, by, or orderBy parameters. Existing definitions using these fields must be updated.
+
+### Feat
+
+- refine ETL node interactions and simplify joins
+
 ## v0.19.0 (2026-10-24)
 
 ### Feat

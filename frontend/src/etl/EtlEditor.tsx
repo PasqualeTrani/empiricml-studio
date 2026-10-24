@@ -10,7 +10,7 @@ import {
   resolveOutputNode,
 } from './etlGraphHelpers';
 import { outputFilename, useEtlEditor } from './useEtlEditor';
-import type { Connector, Etl, EtlOperation, SourceFile } from './types';
+import type { Connector, Etl, EtlNode, EtlOperation, SourceFile } from './types';
 import './etl.css';
 
 export function EtlEditor({
@@ -30,6 +30,7 @@ export function EtlEditor({
   const [selected, setSelected] = useState(
     () => initial.definition.output || initial.definition.nodes[0]?.id || '',
   );
+  const [editingNode, setEditingNode] = useState<EtlNode | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,30 +72,37 @@ export function EtlEditor({
   ) {
     const entry = catalog.find((item) => item.operation === operationName);
     if (!entry) return;
-    const id = crypto.randomUUID();
-    const nextNodes = [
-      ...etl.definition.nodes,
-      {
-        id,
-        operation: operationName,
-        label: nextNodeLabel(etl.definition.nodes, entry),
-        parameters: Object.fromEntries(
-          entry.fields.map((field) => [
-            field.name,
-            structuredClone(field.default),
-          ]),
-        ),
-        position: customPosition
-          ? {
-              x: Math.round(customPosition.x),
-              y: Math.round(customPosition.y),
-            }
-          : {
-              x: (etl.definition.nodes.length % 4) * 260,
-              y: Math.floor(etl.definition.nodes.length / 4) * 160,
-            },
-      },
-    ];
+    setEditingNode({
+      id: crypto.randomUUID(),
+      operation: operationName,
+      label: nextNodeLabel(etl.definition.nodes, entry),
+      parameters: Object.fromEntries(
+        entry.fields.map((field) => [
+          field.name,
+          structuredClone(field.default),
+        ]),
+      ),
+      position: customPosition
+        ? {
+            x: Math.round(customPosition.x),
+            y: Math.round(customPosition.y),
+          }
+        : {
+            x: (etl.definition.nodes.length % 4) * 260,
+            y: Math.floor(etl.definition.nodes.length / 4) * 160,
+          },
+    });
+  }
+
+  function confirmNode(savedNode: EtlNode) {
+    const exists = etl.definition.nodes.some(
+      (item) => item.id === savedNode.id,
+    );
+    const nextNodes = exists
+      ? etl.definition.nodes.map((item) =>
+          item.id === savedNode.id ? savedNode : item,
+        )
+      : [...etl.definition.nodes, savedNode];
     setEtl({
       ...etl,
       definition: {
@@ -107,7 +115,8 @@ export function EtlEditor({
         ),
       },
     });
-    setSelected(id);
+    setSelected(savedNode.id);
+    setEditingNode(null);
   }
 
   return (
@@ -180,6 +189,12 @@ export function EtlEditor({
             previewNodeId={editor.preview?.nodeId}
             onSelect={setSelected}
             onAddOperation={addNode}
+            onEditNode={(id) => {
+              const target = etl.definition.nodes.find(
+                (item) => item.id === id,
+              );
+              if (target) setEditingNode(target);
+            }}
             onChange={(definition) => {
               setEtl({ ...etl, definition });
               if (
@@ -191,24 +206,18 @@ export function EtlEditor({
             }}
           />
         </section>
-        {node && (
-          <NodePanel
-            key={node.id}
-            node={node}
-            definition={etl.definition}
-            catalog={catalog}
-            connectors={connectors}
-            files={files}
-            onPreview={() => void editor.submit('preview', node.id)}
-            onChange={(definition) => {
-              setEtl({ ...etl, definition });
-              if (!definition.nodes.some((item) => item.id === node.id)) {
-                setSelected(definition.output || '');
-              }
-            }}
-          />
-        )}
       </div>
+      {editingNode && (
+        <NodePanel
+          key={editingNode.id}
+          node={editingNode}
+          catalog={catalog}
+          connectors={connectors}
+          files={files}
+          onClose={() => setEditingNode(null)}
+          onConfirm={confirmNode}
+        />
+      )}
       <EtlResults
         preview={editor.preview?.data}
         stale={

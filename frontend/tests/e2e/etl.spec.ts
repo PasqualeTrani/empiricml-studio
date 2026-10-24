@@ -7,10 +7,7 @@ async function addExtract(
   connectorId: string,
   path: string,
 ) {
-  await page
-    .getByRole('combobox', { name: 'Operazione', exact: true })
-    .selectOption('extract');
-  await page.getByRole('button', { name: '+ Aggiungi nodo' }).click();
+  await page.getByRole('button', { name: 'Aggiungi Extract', exact: true }).click();
   await page.getByLabel('Etichetta nodo').fill(label);
   await page
     .getByRole('combobox', { name: 'Connettore', exact: true })
@@ -135,12 +132,12 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page.getByRole('button', { name: /^ETL \(/ }).click();
     await page.getByRole('button', { name: '+ Nuovo ETL' }).click();
     await page.getByLabel('Nome ETL').fill('Joined sales');
+    await expect(page.getByLabel('Uscita Parquet')).toHaveCount(0);
+    await expect(page.getByLabel('Nodo selezionato')).toHaveCount(0);
     await addExtract(page, 'Orders', connector.id, file.path);
     await addExtract(page, 'Additional values', connector.id, file.path);
-    await page
-      .getByRole('combobox', { name: 'Operazione', exact: true })
-      .selectOption('join');
-    await page.getByRole('button', { name: '+ Aggiungi nodo' }).click();
+    await page.getByRole('button', { name: 'Aggiungi Join', exact: true }).click();
+    await expect(page.locator('.etl-node-panel')).not.toContainText('ID:');
     for (const key of ['Chiavi sinistre', 'Chiavi destre']) {
       const field = page
         .locator('.etl-field')
@@ -150,6 +147,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     }
     await connect(page, 'Orders', 'left');
     await connect(page, 'Additional values', 'right');
+    await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(24);
+    await expect(
+      page.locator('.etl-diagram-node .etl-badge-output'),
+    ).toHaveText('Output finale');
     await page.getByRole('button', { name: 'Anteprima', exact: true }).click();
     await expect(
       page.getByRole('table', { name: 'Anteprima ETL' }).locator('tbody tr'),

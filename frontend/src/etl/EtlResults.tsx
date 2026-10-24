@@ -1,14 +1,19 @@
-import type { EtlJob, EtlPreview } from './types';
 import { formatTimestamp } from '../components/formatTimestamp';
+import { formatEtlError, nodeDisplayName } from './etlGraphHelpers';
+import type { EtlJob, EtlNode, EtlPreview } from './types';
 
 export function EtlResults({
   preview,
   stale,
   runs,
+  nodes = [],
+  previewNodeId,
 }: {
   preview: EtlPreview | undefined;
   stale: boolean;
   runs: EtlJob[];
+  nodes?: EtlNode[];
+  previewNodeId?: string;
 }) {
   const latest = runs
     .slice()
@@ -16,6 +21,14 @@ export function EtlResults({
     .find(
       (run) => run.status === 'completed' && run.result && 'id' in run.result,
     );
+  const previewNode = nodes.find((item) => item.id === previewNodeId);
+  const disconnectedLabels = (preview?.disconnected || []).map((id) =>
+    nodeDisplayName(
+      nodes.find((item) => item.id === id),
+      'Nodo scollegato',
+    ),
+  );
+
   return (
     <section className="etl-results">
       {latest?.result && 'id' in latest.result && (
@@ -27,15 +40,27 @@ export function EtlResults({
           · {latest.result.rows} righe
         </p>
       )}
-      <h2>Anteprima dati · prime cinque righe</h2>
+      <div className="etl-results-header">
+        <div>
+          <h2>
+            Anteprima dati · prime cinque righe
+            {previewNode ? ` (${nodeDisplayName(previewNode)})` : ''}
+          </h2>
+        </div>
+        {preview && (
+          <span className="etl-results-meta">
+            {preview.rows.length} righe di {preview.columns.length} colonne
+          </span>
+        )}
+      </div>
       {stale && (
         <p role="status">
           Anteprima obsoleta: eseguila di nuovo per vedere le modifiche.
         </p>
       )}
-      {!preview && <p>Seleziona un nodo e premi Anteprima.</p>}
-      {!!preview?.disconnected.length && (
-        <p>Nodi scollegati: {preview.disconnected.join(', ')}</p>
+      {!preview && <p>Seleziona un nodo sul canvas e premi Anteprima.</p>}
+      {!!disconnectedLabels.length && (
+        <p>Nodi scollegati: {disconnectedLabels.join(', ')}</p>
       )}
       {preview && (
         <div className="table-scroll">
@@ -72,7 +97,9 @@ export function EtlResults({
             .map((run) => (
               <li key={run.id}>
                 {formatTimestamp(run.createdAt)} · {run.status}
-                {run.error && <p role="alert">{run.error}</p>}
+                {run.error && (
+                  <p role="alert">{formatEtlError(run.error, nodes)}</p>
+                )}
                 {run.result && 'id' in run.result && (
                   <a href={`/api/v1/datasets/${run.result.id}/download`}>
                     Scarica {run.result.name}

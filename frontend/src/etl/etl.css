@@ -42,6 +42,9 @@
   min-width: 0;
   width: 100%;
 }
+.etl-editor select {
+  max-width: 100%;
+}
 .etl-editor input[type='checkbox'] {
   width: auto;
   align-self: start;
@@ -73,6 +76,7 @@
   color: var(--accent-primary);
   text-decoration: underline;
 }
+.etl-catalog,
 .etl-canvas-section,
 .etl-results,
 .etl-node-panel,
@@ -81,6 +85,92 @@
   border-radius: 12px;
   background: var(--bg-surface);
   padding: 16px;
+}
+.etl-catalog {
+  width: 280px;
+  flex-shrink: 0;
+  max-height: 650px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+.etl-catalog.collapsed {
+  width: 56px;
+  padding: 12px 8px;
+  align-items: center;
+}
+.etl-catalog-header,
+.etl-node-panel-header,
+.etl-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.etl-catalog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: hidden;
+}
+.etl-catalog-hint,
+.etl-pipeline-summary,
+.etl-results-meta {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.etl-catalog-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.etl-editor .etl-catalog-chip {
+  padding: 4px 9px;
+  font-size: 0.74rem;
+  border-radius: 999px;
+}
+.etl-editor .etl-catalog-chip[aria-pressed='true'],
+.project-sections button[aria-pressed='true'] {
+  background: var(--accent-primary);
+  color: var(--accent-primary-fg);
+}
+.etl-catalog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.etl-catalog-card {
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent-primary);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  cursor: grab;
+}
+.etl-editor .etl-catalog-card-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+}
+.etl-catalog-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.etl-catalog-card-text small {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
 }
 .etl-canvas-section {
   flex: 1;
@@ -95,11 +185,17 @@
   flex-direction: column;
   gap: 12px;
 }
+.etl-node-panel-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .etl-diagram {
-  height: 430px;
+  height: 460px;
   width: 100%;
 }
 .etl-diagram-node {
+  position: relative;
   width: 220px;
   padding: 14px;
   border: 2px solid var(--accent-primary);
@@ -107,10 +203,41 @@
   background: var(--bg-surface);
   color: var(--text-primary);
 }
+.etl-diagram-node-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.etl-diagram-node strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .etl-diagram-node small {
   display: block;
   margin-top: 7px;
   overflow-wrap: anywhere;
+}
+.etl-node-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.etl-node-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.etl-badge-output {
+  background: var(--accent-primary);
+  color: var(--accent-primary-fg);
+}
+.etl-badge-preview {
+  border: 1px solid var(--accent-primary);
+  color: var(--accent-primary);
 }
 .etl-category-join {
   border-color: #a855f7;
@@ -122,6 +249,60 @@
 .etl-category-filter,
 .etl-category-rows {
   border-color: #0ea5e9;
+}
+.etl-category-missing,
+.etl-category-text,
+.etl-category-date {
+  border-color: #14b8a6;
+}
+.etl-category-reshape {
+  border-color: #f97316;
+}
+.etl-diagram .react-flow__handle.etl-handle {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  border: 2px solid var(--bg-surface);
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  transition: transform 0.12s ease;
+}
+.etl-diagram .react-flow__handle.etl-handle:hover {
+  transform: translate(-50%, -50%) scale(1.35);
+}
+.etl-diagram .react-flow__handle.etl-handle-top {
+  top: 0;
+  left: 50%;
+}
+.etl-diagram .react-flow__handle.etl-handle-top-right {
+  top: 0;
+  left: 100%;
+}
+.etl-diagram .react-flow__handle.etl-handle-right {
+  top: 50%;
+  left: 100%;
+}
+.etl-diagram .react-flow__handle.etl-handle-bottom-right {
+  top: 100%;
+  left: 100%;
+}
+.etl-diagram .react-flow__handle.etl-handle-bottom {
+  top: 100%;
+  left: 50%;
+}
+.etl-diagram .react-flow__handle.etl-handle-bottom-left {
+  top: 100%;
+  left: 0;
+}
+.etl-diagram .react-flow__handle.etl-handle-left {
+  top: 50%;
+  left: 0;
+}
+.etl-diagram .react-flow__handle.etl-handle-top-left {
+  top: 0;
+  left: 0;
 }
 .etl-diagram .react-flow__edge-path {
   stroke: var(--accent-primary);
@@ -145,6 +326,10 @@
   flex-wrap: wrap;
   align-items: center;
   margin-bottom: 12px;
+}
+.etl-actions > label {
+  min-width: 0;
+  flex: 1 1 180px;
 }
 .etl-actions h2,
 .etl-project-section > header h2 {
@@ -212,36 +397,21 @@
   gap: 12px;
   margin-block: 16px;
 }
-.project-sections button[aria-pressed='true'] {
-  background: var(--accent-primary);
-  color: var(--accent-primary-fg);
-}
 @media (width <= 900px) {
-  .etl-workspace {
+  .etl-workspace,
+  .etl-identity {
     flex-direction: column;
   }
+  .etl-catalog,
+  .etl-catalog.collapsed,
   .etl-node-panel {
     width: 100%;
     max-height: none;
   }
-  .etl-identity {
-    flex-direction: column;
+  .etl-catalog-list {
+    max-height: 220px;
   }
   .etl-editor {
     padding-inline: 12px;
   }
-}
-
-.etl-actions > label {
-  min-width: 0;
-  flex: 1 1 180px;
-}
-.etl-editor select {
-  max-width: 100%;
-}
-
-.etl-diagram-node strong {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }

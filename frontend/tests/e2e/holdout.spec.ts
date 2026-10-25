@@ -49,7 +49,13 @@ for (const width of [1280, 390]) {
       await page
         .locator('.project-card')
         .filter({ hasText: `Holdout ${width}` })
-        .getByRole('button', { name: 'Visualizza dettagli' })
+        .click();
+      await page
+        .getByRole('tab', { name: 'Machine Learning', exact: true })
+        .click();
+      await page
+        .locator('.laboratory-card')
+        .filter({ hasText: 'Holdout flow' })
         .click();
       await page.getByRole('button', { name: 'Aggiungi test set' }).click();
       await page.getByLabel('Dataset di test').selectOption(holdout.id);
@@ -59,11 +65,6 @@ for (const width of [1280, 390]) {
       await expect(
         page.getByText('Test set: holdout-80-csv-data.parquet'),
       ).toBeVisible();
-      await page
-        .locator('.laboratory-card')
-        .filter({ hasText: 'Holdout flow' })
-        .getByRole('button', { name: 'Visualizza dettagli' })
-        .click();
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();
@@ -123,12 +124,13 @@ for (const width of [1280, 390]) {
       await page
         .locator('.project-card')
         .filter({ hasText: `Holdout ${width}` })
-        .getByRole('button', { name: 'Visualizza dettagli' })
+        .click();
+      await page
+        .getByRole('tab', { name: 'Machine Learning', exact: true })
         .click();
       await page
         .locator('.laboratory-card')
         .filter({ hasText: 'Holdout flow' })
-        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
         .getByRole('row', {

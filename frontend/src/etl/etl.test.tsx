@@ -10,6 +10,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { EtlCatalog, ETL_DRAG_MIME } from './EtlCatalog';
 import { EtlDiagram } from './EtlDiagram';
 import { EtlResults } from './EtlResults';
+import { ConnectorForm } from './ConnectorForm';
+import { DatasetForm } from './DatasetForm';
 import { NodePanel } from './NodePanel';
 import { OperationFields } from './OperationFields';
 import { datasetChoices } from './datasetChoices';
@@ -582,4 +584,107 @@ it('shows an explicitly saved null literal without replacing it with the default
   expect(
     (screen.getByLabelText('Tipo valore') as HTMLSelectElement).value,
   ).toBe('null');
+});
+
+it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders single-panel DatasetForm with preview and origin actions', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string) =>
+      response(
+        String(path).endsWith('/tests')
+          ? {
+              id: 'job-test',
+              status: 'completed',
+              error: null,
+              createdAt: '2026-10-25T10:00:00Z',
+              result: { message: 'Connessione S3 verificata' },
+            }
+          : { id: 'etl-1', name: 'Pipeline ETL' },
+      ),
+    ),
+  );
+  const onTested = vi.fn();
+  const s3Connector = {
+    id: 'conn-s3',
+    projectId: 'project',
+    name: 'S3 Bucket',
+    description: 'Data lake',
+    kind: 's3',
+    configuration: { region: 'eu-west-1', bucket: 'empiric-bucket', prefix: 'raw/' },
+    configuredSecrets: ['accessKeyId', 'secretAccessKey'],
+  };
+  const view = render(
+    <ConnectorForm
+      projectId="project"
+      catalog={[
+        {
+          kind: 's3',
+          label: 'Amazon S3',
+          family: 'file',
+          fields: ['region', 'bucket', 'prefix'],
+          secrets: ['accessKeyId', 'secretAccessKey'],
+        },
+      ]}
+      initial={s3Connector}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+      onTested={onTested}
+    />,
+  );
+  expect((screen.getByLabelText('Bucket') as HTMLInputElement).value).toBe(
+    'empiric-bucket',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Verifica connessione' }));
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toContain(
+      'Connessione S3 verificata',
+    ),
+  );
+  view.unmount();
+
+  const onOpenEtl = vi.fn();
+  render(
+    <DatasetForm
+      projectId="project"
+      connectors={[s3Connector]}
+      initial={{
+        id: 'ds-1',
+        projectId: 'project',
+        name: 'Sales Dataset',
+        description: 'Output ETL',
+        origin: 'etl',
+        source: { etlId: 'etl-1' },
+        currentVersionId: 'v1',
+        currentVersion: {
+          id: 'v1',
+          projectDatasetId: 'ds-1',
+          projectId: 'project',
+          name: 'Sales Dataset',
+          rows: 10,
+          columns: [{ name: 'amount', type: 'Float64' }],
+          preview: [{ amount: 42.5 }],
+          createdAt: '2026-10-25T10:00:00Z',
+          path: '/tmp/v1.parquet',
+        },
+        operation: null,
+        updatedAt: '2026-10-25T10:00:00Z',
+      }}
+      onClose={vi.fn()}
+      onSaved={vi.fn()}
+      onOpenEtl={onOpenEtl}
+    />,
+  );
+  expect(
+    screen.getByRole('heading', { name: 'Anteprima (prime 20 righe)' }),
+  ).toBeTruthy();
+  expect(screen.getByText('42.5')).toBeTruthy();
+  expect(screen.queryByLabelText('Storico versioni')).toBeNull();
+  expect(screen.queryByText('Scarica Parquet')).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Schema' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Apri ETL' }));
+  await waitFor(() =>
+    expect(onOpenEtl).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'etl-1' }),
+    ),
+  );
 });

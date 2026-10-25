@@ -1,42 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 const THEME_STORAGE_KEY = 'empiricml_studio_theme';
 export function useTheme() {
-  // Theme state: light or dark
-  const [theme, setTheme] = useState<'light' | 'dark'>(readTheme);
+  const theme: 'dark' = 'dark';
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    document.documentElement.classList.add('dark');
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
+      localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     } catch {
       // ignore
     }
-  }, [theme]);
+  }, []);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  const toggleTheme = () => {};
 
   return { theme, toggleTheme };
-}
-
-function readTheme(): 'light' | 'dark' {
-  try {
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
-    if (
-      window.matchMedia &&
-      window.matchMedia('(prefers-color-scheme: light)').matches
-    ) {
-      return 'light';
-    }
-  } catch {
-    // ignore
-  }
-  return 'dark';
 }

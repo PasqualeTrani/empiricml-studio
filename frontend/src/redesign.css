@@ -1,15 +1,15 @@
 /* Shared visual language for the five workspace pages and their dialogs. */
 :root {
-  --bg-canvas: #edf7f3;
-  --bg-surface: #f8fffc;
-  --bg-surface-elevated: #fff;
-  --bg-subtle: #e3f3ed;
-  --bg-input: #f5fcf9;
-  --border-subtle: #b4d8cc;
-  --border-strong: #80b9a6;
-  --accent-primary: #007b63;
-  --accent-border: #6cbda6;
-  --surface-glow: rgba(0, 150, 117, 0.06);
+  --bg-canvas: #000b29;
+  --bg-surface: #0b1b40;
+  --bg-surface-elevated: #11264d;
+  --bg-subtle: #061334;
+  --bg-input: #061334;
+  --border-subtle: #27456c;
+  --border-strong: #3e5a7d;
+  --accent-primary: #b6465f;
+  --accent-border: rgba(218, 159, 147, 0.35);
+  --surface-glow: rgba(182, 70, 95, 0.08);
 }
 
 .studio-shell {
@@ -47,29 +47,10 @@
   overflow: hidden;
   flex-shrink: 0;
 }
-.project-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
-}
-.project-card {
-  padding: 26px 30px;
-  border-color: var(--accent-border);
-  background:
-    linear-gradient(115deg, var(--surface-glow), transparent 65%),
-    var(--bg-surface);
-  box-shadow: var(--card-shadow);
-  border-radius: 16px;
-  overflow: visible;
-}
 .laboratory-card {
-  padding: 26px 30px;
-  border-color: var(--accent-border);
-  background:
-    linear-gradient(115deg, var(--surface-glow), transparent 65%),
-    var(--bg-surface);
-  box-shadow: var(--card-shadow);
-  border-radius: 16px;
+  border-color: var(--border-subtle);
+  background: color-mix(in srgb, var(--color-ink-800) 80%, transparent);
+  border-radius: 12px;
   overflow: visible;
   gap: 20px;
 }
@@ -241,7 +222,7 @@
   background: none;
 }
 .importance-bar {
-  background: linear-gradient(90deg, var(--accent-primary), #00b68c);
+  background: linear-gradient(90deg, var(--accent-primary), #da9f93);
   height: 18px;
 }
 .importance-table {
@@ -273,25 +254,27 @@
 }
 
 html.dark {
-  --bg-canvas: #00100d;
-  --bg-surface: #041b16;
-  --bg-surface-elevated: #08271f;
-  --bg-subtle: #08241e;
-  --bg-input: #01140f;
-  --border-subtle: #124638;
-  --border-strong: #176651;
-  --text-primary: #f4f8f7;
-  --text-secondary: #bdd3e1;
-  --text-muted: #a1bdcd;
-  --accent-primary: #00d5aa;
-  --accent-primary-hover: #25efc3;
-  --accent-primary-fg: #001a13;
-  --accent-subtle: #00d5aa0f;
-  --accent-border: #00aa87;
-  --status-success-fg: #00e6b8;
-  --focus-ring: #00e1bd;
-  --surface-glow: #00c4930b;
-  --card-shadow: 0 10px 40px #0003, inset 0 0 32px #00c49308;
+  --bg-canvas: #000b29;
+  --bg-surface: #0b1b40;
+  --bg-surface-elevated: #11264d;
+  --bg-subtle: #061334;
+  --bg-input: #061334;
+  --border-subtle: #27456c;
+  --border-strong: #3e5a7d;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8da0b9;
+  --accent-primary: #b6465f;
+  --accent-primary-hover: #ca827b;
+  --accent-primary-fg: #ebd4cb;
+  --accent-subtle: rgba(182, 70, 95, 0.16);
+  --accent-border: rgba(218, 159, 147, 0.35);
+  --status-success-fg: #ebd4cb;
+  --focus-ring: #da9f93;
+  --surface-glow: rgba(182, 70, 95, 0.08);
+  --card-shadow:
+    0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px 0 rgba(0, 0, 0, 0.4),
+    0 8px 24px -12px rgba(0, 0, 0, 0.6);
 }
 
 .studio-shell::before {
@@ -536,8 +519,10 @@ html.dark {
   width: 26px;
   height: 26px;
 }
-.view-projects .studio-main {
-  padding-top: 75px;
+.view-projects .studio-main,
+.view-project-detail .studio-main {
+  width: 100%;
+  padding-top: 0;
 }
 .view-lab-detail .studio-main {
   width: min(1290px, calc(100% - 48px));
@@ -923,9 +908,6 @@ html.dark {
   .project-card-heading {
     gap: 14px;
   }
-  .project-card {
-    padding: 22px;
-  }
   .project-card-summary {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
@@ -991,14 +973,8 @@ html.dark {
   .project-search {
     flex-basis: 100%;
   }
-  .project-grid {
-    grid-template-columns: 1fr;
-  }
   .experiment-configuration {
     grid-template-columns: 1fr;
-  }
-  .project-card {
-    padding: 20px;
   }
   .project-card-summary {
     grid-template-columns: 1fr 1fr;
@@ -1060,8 +1036,10 @@ html.dark {
     width: calc(100% - 32px);
     padding-top: 20px;
   }
-  .view-projects .studio-main {
-    padding-top: 32px;
+  .view-projects .studio-main,
+  .view-project-detail .studio-main {
+    width: 100%;
+    padding-top: 0;
   }
   .laboratory-card .laboratory-pillars {
     grid-template-columns: 1fr;

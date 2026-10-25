@@ -29,10 +29,12 @@ test('creates date-only temporal windows and reloads the unchanged API configura
   await page
     .locator('.project-card')
     .filter({ hasText: 'Temporal windows' })
-    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
   await page
-    .getByRole('button', { name: 'Nuovo Laboratorio', exact: true })
+    .getByRole('tab', { name: 'Machine Learning', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Nuovo laboratorio', exact: true })
     .click();
   const picker = page.getByLabel('Dataset di test');
   await expect(picker).not.toBeVisible();
@@ -96,12 +98,13 @@ test('creates date-only temporal windows and reloads the unchanged API configura
   await page
     .locator('.project-card')
     .filter({ hasText: 'Temporal windows' })
-    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
+  await page
+    .getByRole('tab', { name: 'Machine Learning', exact: true })
     .click();
   await page
     .locator('.laboratory-card')
     .filter({ hasText: 'Temporal protocol' })
-    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
   await expect(page.getByText('2 partizioni')).toBeVisible();
 });

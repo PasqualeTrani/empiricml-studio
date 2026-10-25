@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { LaboratoryDetailView } from './LaboratoryDetailView';
 import { ProjectDetailView } from './ProjectDetailView';
 import { Laboratory, Project } from '../types/empiric';
 
@@ -10,6 +11,7 @@ const lab = {
   datasetId: 'train',
   experiments: [],
   metrics: ['RMSE'],
+  results: { columns: [], rows: [] },
 } as unknown as Laboratory;
 const project = {
   id: 'project',
@@ -24,51 +26,73 @@ const response = (data: unknown) => ({
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function renderCard() {
-  const select = vi.fn();
+function renderDetail() {
   const refresh = vi.fn();
   render(
+    <LaboratoryDetailView
+      project={project}
+      laboratory={lab}
+      onBack={vi.fn()}
+      onRefresh={refresh}
+      onOpenNewExperiment={vi.fn()}
+      onInspectExperiment={vi.fn()}
+    />,
+  );
+  return { refresh };
+}
+
+it('opens laboratory from clickable card in Machine Learning section and isolates delete button', () => {
+  const select = vi.fn();
+  const remove = vi.fn();
+  const view = render(
     <ProjectDetailView
       project={project}
+      initialSection="ml"
       onBack={vi.fn()}
       onSelectLab={select}
       onOpenNewLab={vi.fn()}
-      onDeleteLab={vi.fn()}
-      onRefresh={refresh}
+      onDeleteLab={remove}
     />,
   );
-  return { select, refresh };
-}
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Elimina laboratorio Validation' }),
+  );
+  expect(remove).toHaveBeenCalledWith('lab');
+  expect(select).not.toHaveBeenCalled();
 
-it('isolates card actions, traps focus, handles Escape and refreshes immutable association', async () => {
-  const fetch = vi.fn(async (_path: string, options?: RequestInit) =>
+  fireEvent.click(view.container.querySelector('.laboratory-card')!);
+  expect(select).toHaveBeenCalledWith('lab');
+});
+
+it('traps focus, handles Escape and refreshes immutable test set association in LaboratoryDetailView', async () => {
+  const fetch = vi.fn(async (path: string, options?: RequestInit) =>
     response(
       options?.method === 'PUT'
         ? { ...lab, testDatasetId: 'test', testDatasetName: 'External' }
-        : [
-            {
-              id: 'train',
-              name: 'Training',
-              projectId: 'project',
-              rows: 10,
-              latestVersion: true,
-            },
-            {
-              id: 'test',
-              name: 'External',
-              projectId: 'project',
-              rows: 10,
-              latestVersion: true,
-            },
-          ],
+        : String(path).includes('/catalog')
+          ? { metrics: [], validationMethods: [] }
+          : [
+              {
+                id: 'train',
+                name: 'Training',
+                projectId: 'project',
+                rows: 10,
+                latestVersion: true,
+              },
+              {
+                id: 'test',
+                name: 'External',
+                projectId: 'project',
+                rows: 10,
+                latestVersion: true,
+              },
+            ],
     ),
   );
   vi.stubGlobal('fetch', fetch);
-  const { select, refresh } = renderCard();
+  const { refresh } = renderDetail();
   const opener = screen.getByRole('button', { name: 'Aggiungi test set' });
   opener.focus();
-  for (const key of ['Enter', ' ']) fireEvent.keyDown(opener, { key });
-  expect(select).not.toHaveBeenCalled();
   fireEvent.click(opener);
   await waitFor(() =>
     expect(document.activeElement).toBe(
@@ -96,11 +120,10 @@ it('isolates card actions, traps focus, handles Escape and refreshes immutable a
   ).toBeNull();
   await waitFor(() =>
     expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Visualizza dettagli' }),
+      screen.getByRole('button', { name: 'Nuovo Esperimento' }),
     ),
   );
   expect(refresh).toHaveBeenCalledOnce();
-  expect(select).not.toHaveBeenCalled();
   expect(fetch).toHaveBeenCalledWith(
     '/api/v1/laboratories/lab/test-dataset',
     expect.objectContaining({
@@ -114,25 +137,29 @@ it('keeps errors actionable and blocks dismissal while association is pending', 
   let fail!: (error: Error) => void;
   vi.stubGlobal(
     'fetch',
-    vi.fn((_path: string, options?: RequestInit) =>
+    vi.fn((path: string, options?: RequestInit) =>
       options?.method === 'PUT'
         ? new Promise((_resolve, reject) => {
             fail = reject;
           })
         : Promise.resolve(
-            response([
-              {
-                id: 'test',
-                name: 'External',
-                projectId: 'project',
-                rows: 10,
-                latestVersion: true,
-              },
-            ]),
+            response(
+              String(path).includes('/catalog')
+                ? { metrics: [], validationMethods: [] }
+                : [
+                    {
+                      id: 'test',
+                      name: 'External',
+                      projectId: 'project',
+                      rows: 10,
+                      latestVersion: true,
+                    },
+                  ],
+            ),
           ),
     ),
   );
-  renderCard();
+  renderDetail();
   fireEvent.click(screen.getByRole('button', { name: 'Aggiungi test set' }));
   await screen.findByRole('option', { name: 'External · versione test' });
   fireEvent.change(screen.getByLabelText('Dataset di test'), {

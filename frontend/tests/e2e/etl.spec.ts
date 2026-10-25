@@ -103,7 +103,7 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
   await localPickerFixture(page, csv);
   await page.goto('/');
   await page
-    .getByRole('button', { name: 'Nuovo Progetto', exact: true })
+    .getByRole('button', { name: 'Nuovo progetto', exact: true })
     .click();
   await page.getByLabel('Nome del Progetto').fill('Visual ETL verification');
   const created = page.waitForResponse(
@@ -111,11 +111,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       response.url().endsWith('/projects') &&
       response.request().method() === 'POST',
   );
-  await page.getByRole('button', { name: /Crea Progetto/ }).click();
+  await page.getByRole('button', { name: /Crea progetto/i }).click();
   projectId = (await (await created).json()).id;
   try {
-    await page.getByRole('button', { name: /^Connettori \(/ }).click();
-    await page.getByRole('button', { name: '+ Nuovo connettore' }).click();
+    await page.getByRole('button', { name: 'Nuova connessione' }).click();
     const dialog = page.getByRole('dialog', { name: 'Configura connettore' });
     await dialog.getByLabel('Nome', { exact: true }).fill('Shared local files');
     await dialog
@@ -132,14 +131,25 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await dialog.getByRole('button', { name: 'Salva connettore' }).click();
     const connector = await (await connected).json();
     await expect(dialog).toHaveCount(0);
+
+    await page
+      .locator('.etl-resource-grid article')
+      .filter({ hasText: 'Shared local files' })
+      .click();
+    await dialog.getByRole('button', { name: 'Verifica connessione' }).click();
+    await expect(
+      dialog.getByText(/Accesso alla cartella del PC verificato/),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+
     await page.reload();
     await page
       .locator('.project-card')
       .filter({ hasText: 'Visual ETL verification' })
-      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
-    await page.getByRole('button', { name: 'Dataset', exact: true }).click();
-    await page.getByRole('button', { name: '+ Nuovo Dataset' }).click();
+    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await page.getByRole('button', { name: 'Nuovo dataset' }).click();
     const datasetDialog = page.getByRole('dialog', {
       name: 'Configura Dataset',
     });
@@ -169,14 +179,32 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       timeout: 40000,
     });
     await expect(
-      page.getByText('Da connettore', { exact: true }),
+      page.getByText('Da connettore', { exact: true }).first(),
     ).toBeVisible();
+
+    await page
+      .locator('.etl-resource-grid article')
+      .filter({ hasText: 'Orders dataset' })
+      .click();
+    await expect(
+      datasetDialog.getByRole('heading', {
+        name: 'Anteprima (prime 20 righe)',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(datasetDialog.getByLabel('Storico versioni')).toHaveCount(0);
+    await expect(
+      datasetDialog.getByRole('heading', { name: 'Schema', exact: true }),
+    ).toHaveCount(0);
+    await expect(datasetDialog.getByText('Scarica Parquet')).toHaveCount(0);
     const refreshed = page.waitForResponse(
       (response) =>
         response.url().endsWith('/refreshes/local') &&
         response.request().method() === 'POST',
     );
-    await page.getByRole('button', { name: 'Aggiorna', exact: true }).click();
+    await datasetDialog
+      .getByRole('button', { name: 'Aggiorna', exact: true })
+      .click();
     expect((await refreshed).status()).toBe(202);
     await expect
       .poll(
@@ -189,35 +217,20 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
         { timeout: 40000 },
       )
       .toBe('completed');
-    await page.getByRole('button', { name: 'Anteprima e versioni' }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Schema', exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByLabel('Storico versioni').locator('option'),
-    ).toHaveCount(2);
     await page.keyboard.press('Escape');
-    await expect(
-      page.getByRole('button', { name: 'Anteprima e versioni' }),
-    ).toBeFocused();
+    await expect(datasetDialog).toHaveCount(0);
+
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const theme of ['light', 'dark']) {
-      await page.evaluate(
-        (value) =>
-          document.documentElement.classList.toggle('dark', value === 'dark'),
-        theme,
-      );
-      await expect(
-        page.getByText('Da connettore', { exact: true }),
-      ).toBeVisible();
-      await page.screenshot({
-        path: info.outputPath(`datasets-${theme}-mobile.png`),
-        fullPage: true,
-      });
-    }
+    await expect(
+      page.getByText('Da connettore', { exact: true }).first(),
+    ).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath('datasets-dark-mobile.png'),
+      fullPage: true,
+    });
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.getByRole('button', { name: /^ETL \(/ }).click();
-    await page.getByRole('button', { name: '+ Nuovo ETL' }).click();
+    await page.getByRole('tab', { name: /^ETL/ }).click();
+    await page.getByRole('button', { name: 'Nuovo ETL' }).click();
     await page.getByLabel('Nome ETL').fill('Joined sales');
     await expect(page.getByLabel('Uscita Parquet')).toHaveCount(0);
     await expect(page.getByLabel('Nodo selezionato')).toHaveCount(0);
@@ -261,17 +274,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expect(page.locator('.react-flow__edge')).toHaveCount(2);
     await expectGraphFits(page);
     await page.evaluate(() => window.scrollTo(0, 0));
-    for (const theme of ['light', 'dark']) {
-      await page.evaluate(
-        (value) =>
-          document.documentElement.classList.toggle('dark', value === 'dark'),
-        theme,
-      );
-      await page.screenshot({
-        path: info.outputPath(`etl-${theme}.png`),
-        fullPage: true,
-      });
-    }
+    await page.screenshot({
+      path: info.outputPath('etl-dark.png'),
+      fullPage: true,
+    });
     await page.setViewportSize({ width: 390, height: 900 });
     await expectGraphFits(page);
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -290,11 +296,15 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page
       .getByRole('button', { name: 'Visual ETL verification', exact: true })
       .click();
-    await page.getByRole('button', { name: 'Dataset', exact: true }).click();
-    await expect(page.getByText('Da ETL', { exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await expect(page.getByText('Da ETL', { exact: true }).first()).toBeVisible();
     await expect(page.locator('.etl-resource-grid article')).toHaveCount(2);
+
     await page
-      .getByRole('button', { name: 'Nuovo Laboratorio', exact: true })
+      .getByRole('tab', { name: 'Machine Learning', exact: true })
+      .click();
+    await page
+      .getByRole('button', { name: 'Nuovo laboratorio', exact: true })
       .click();
     await page.getByLabel('Nome laboratorio').fill('Pinned ETL laboratory');
     await page.getByLabel('Dataset', { exact: true }).selectOption(first.id);
@@ -333,8 +343,12 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page
       .getByRole('button', { name: 'Visual ETL verification', exact: true })
       .click();
-    await page.getByRole('button', { name: /^ETL \(/ }).click();
-    await page.getByRole('button', { name: 'Apri editor' }).click();
+    await page.getByRole('tab', { name: 'Data', exact: true }).click();
+    await page.getByRole('tab', { name: /^ETL/ }).click();
+    await page
+      .locator('.etl-resource-grid article')
+      .filter({ hasText: 'Joined sales' })
+      .click();
     const second = await run(page);
     expect(second.id).not.toBe(first.id);
     expect(

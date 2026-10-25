@@ -106,7 +106,7 @@ it.each(['', '   ', '  Research description  '])(
     fireEvent.change(screen.getByLabelText('Descrizione'), {
       target: { value: description },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Crea Progetto' }));
+    fireEvent.click(screen.getByRole('button', { name: /Crea progetto/i }));
     expect(onCreate).toHaveBeenCalledWith(
       expect.objectContaining({ description: description.trim() }),
     );

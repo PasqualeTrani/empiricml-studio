@@ -178,11 +178,11 @@
 }
 
 .slot-feature {
-  --section-accent: #0891b2;
+  --section-accent: #da9f93;
 }
 
 .slot-target {
-  --section-accent: #a16207;
+  --section-accent: #ebd4cb;
 }
 
 .section-number {
@@ -244,7 +244,7 @@
   min-width: 0;
 }
 .experiment-page {
-  height: calc(100dvh - 60px);
+  height: calc(100dvh - 64px);
   padding: 12px 14px 14px;
 }
 .experiment-intro {
@@ -526,20 +526,20 @@
 }
 
 .dark .experiment-modal {
-  --accent-primary-fg: #00231c;
-  --bg-canvas: #00100d;
-  --bg-surface: #031b15;
-  --border-strong: #176651;
-  --border-subtle: #124638;
-  --accent-primary: #00d5aa;
+  --accent-primary-fg: #ebd4cb;
+  --bg-canvas: #000b29;
+  --bg-surface: #0b1b40;
+  --border-strong: #3e5a7d;
+  --border-subtle: #27456c;
+  --accent-primary: #b6465f;
 }
 
 .dark .slot-feature {
-  --section-accent: #00c9ec;
+  --section-accent: #da9f93;
 }
 
 .dark .slot-target {
-  --section-accent: #f5d329;
+  --section-accent: #ebd4cb;
 }
 
 .section-items[hidden] {

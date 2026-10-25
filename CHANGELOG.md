@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.1.0 (2026-10-25)
+
+### Feat
+
+- add dark theme and reorganize project sections
+
 ## v2.0.0 (2026-10-25)
 
 ### BREAKING CHANGE

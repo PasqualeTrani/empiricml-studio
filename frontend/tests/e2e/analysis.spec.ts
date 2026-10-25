@@ -44,12 +44,13 @@ async function openLab(page: Page, problem: string) {
   await page
     .locator('.project-card')
     .filter({ hasText: `HPO ${problem}` })
-    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
+  await page
+    .getByRole('tab', { name: 'Machine Learning', exact: true })
     .click();
   await page
     .locator('.laboratory-card')
     .filter({ hasText: `Analysis ${problem}` })
-    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
 }
 

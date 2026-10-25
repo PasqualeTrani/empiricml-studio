@@ -474,12 +474,12 @@
   font-weight: 600;
 }
 .dataset-origin-connector {
-  color: #075e59;
-  background: #a5f3e5;
+  color: #da9f93;
+  background: rgba(182, 70, 95, 0.2);
 }
 .dataset-origin-etl {
-  color: #581c87;
-  background: #e9d5ff;
+  color: #ebd4cb;
+  background: rgba(137, 6, 32, 0.25);
 }
 .dataset-preview-scroll {
   overflow: auto;

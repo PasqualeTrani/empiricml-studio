@@ -29,7 +29,7 @@ function Fixture({ remove }: { remove: () => Promise<void> }) {
   );
 }
 
-it('requires exact lowercase confirmation, traps focus and resets after cancellation', async () => {
+it('requires exact lowercase confirmation for projects, traps focus and resets after cancellation', async () => {
   const remove = vi.fn(async () => {});
   render(<Fixture remove={remove} />);
   const origin = screen.getByRole('button', { name: 'Elimina progetto' });
@@ -95,19 +95,49 @@ it('blocks repeated requests and dismissal while pending, then supports retry af
   expect(remove).toHaveBeenCalledTimes(2);
 });
 
-it('resets confirmation when the item changes', () => {
-  const props = {
-    isOpen: true,
-    title: 'Elimina laboratorio',
-    itemType: 'laboratorio' as const,
-    onCancel: vi.fn(),
-    onConfirm: vi.fn(),
-  };
-  const view = render(<ConfirmDeleteModal {...props} itemName="First" />);
+it('confirms non-project items without requiring typing delete and resets when project item changes', () => {
+  const onConfirm = vi.fn();
+  const view = render(
+    <ConfirmDeleteModal
+      isOpen={true}
+      title="Elimina laboratorio"
+      itemType="laboratorio"
+      itemName="First"
+      onCancel={vi.fn()}
+      onConfirm={onConfirm}
+    />,
+  );
+  expect(screen.queryByLabelText('Digita delete per confermare')).toBeNull();
+  const confirm = screen.getByRole('button', {
+    name: 'Elimina definitivamente',
+  });
+  expect(confirm).toHaveProperty('disabled', false);
+  fireEvent.click(confirm);
+  expect(onConfirm).toHaveBeenCalledOnce();
+
+  view.rerender(
+    <ConfirmDeleteModal
+      isOpen={true}
+      title="Elimina progetto"
+      itemType="progetto"
+      itemName="First"
+      onCancel={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
   fireEvent.change(screen.getByLabelText('Digita delete per confermare'), {
     target: { value: 'delete' },
   });
-  view.rerender(<ConfirmDeleteModal {...props} itemName="Second" />);
+  view.rerender(
+    <ConfirmDeleteModal
+      isOpen={true}
+      title="Elimina progetto"
+      itemType="progetto"
+      itemName="Second"
+      onCancel={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
   expect(screen.getByLabelText('Digita delete per confermare')).toHaveProperty(
     'value',
     '',

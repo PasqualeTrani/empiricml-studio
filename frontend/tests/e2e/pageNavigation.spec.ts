@@ -8,12 +8,13 @@ async function enter(page: import('@playwright/test').Page) {
   await page
     .locator('.project-card')
     .filter({ hasText: 'Fotball' })
-    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
+  await page
+    .getByRole('tab', { name: 'Machine Learning', exact: true })
     .click();
   await page
     .locator('.laboratory-card')
     .filter({ hasText: 'Fotball' })
-    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
 }
 
@@ -114,6 +115,6 @@ test('blocks navbar and page dismissal during a submission and restores navigati
   await expect(home).toBeEnabled();
   await home.click();
   await expect(
-    page.getByRole('heading', { name: /Progetti di Machine Learning/ }),
+    page.getByRole('heading', { name: 'I tuoi progetti' }),
   ).toBeVisible();
 });

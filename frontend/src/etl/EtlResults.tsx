@@ -33,11 +33,8 @@ export function EtlResults({
     <section className="etl-results">
       {latest?.result && 'id' in latest.result && (
         <p>
-          Ultimo dataset riuscito:{' '}
-          <a href={`/api/v1/datasets/${latest.result.id}/download`}>
-            {latest.result.name}
-          </a>{' '}
-          · {latest.result.rows} righe
+          Ultimo dataset riuscito: <strong>{latest.result.name}</strong> ·{' '}
+          {latest.result.rows} righe
         </p>
       )}
       <div className="etl-results-header">
@@ -101,9 +98,7 @@ export function EtlResults({
                   <p role="alert">{formatEtlError(run.error, nodes)}</p>
                 )}
                 {run.result && 'id' in run.result && (
-                  <a href={`/api/v1/datasets/${run.result.id}/download`}>
-                    Scarica {run.result.name}
-                  </a>
+                  <span> · {run.result.name}</span>
                 )}
               </li>
             ))}

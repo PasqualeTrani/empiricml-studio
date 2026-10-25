@@ -1,3 +1,4 @@
+import { projectDataset } from './datasetFixture';
 import { expect, Page } from '@playwright/test';
 
 export async function laboratory(page: Page) {
@@ -7,17 +8,7 @@ export async function laboratory(page: Page) {
   const csv =
     'x,y\n' +
     Array.from({ length: 80 }, (_, i) => `${i},${2 * i + 1}`).join('\n');
-  const dataset = await page.request
-    .post('/api/v1/datasets', {
-      multipart: {
-        file: {
-          name: 'launch.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from(csv),
-        },
-      },
-    })
-    .then((r) => r.json());
+  const dataset = await projectDataset(page, project.id, 'launch.csv', csv);
   const lab = await page.request
     .post(`/api/v1/projects/${project.id}/laboratories`, {
       data: {
@@ -47,6 +38,6 @@ export async function removeLaboratory(
     )
     .toBe(204);
   expect(
-    (await page.request.delete(`/api/v1/records/${datasetId}`)).status(),
-  ).toBe(204);
+    (await page.request.get(`/api/v1/datasets/${datasetId}`)).status(),
+  ).toBe(404);
 }

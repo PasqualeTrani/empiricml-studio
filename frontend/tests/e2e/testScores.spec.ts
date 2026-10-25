@@ -1,3 +1,4 @@
+import { projectDataset } from './datasetFixture';
 import { expect, test } from '@playwright/test';
 import { addFeature, addModel, launch } from './canvasActions';
 import { removeLaboratory } from './canvasLaboratory';
@@ -25,17 +26,13 @@ for (const viewport of [
         { length: 40 },
         (_, i) => `${i + start},${2 * (i + start) + 1}`,
       ).join('\n');
-    const train = await request
-      .post('/api/v1/datasets', {
-        multipart: {
-          file: {
-            name: 'train.csv',
-            mimeType: 'text/csv',
-            buffer: Buffer.from(csv(0)),
-          },
-        },
-      })
-      .then((r) => r.json());
+    const train = await projectDataset(page, project.id, 'train.csv', csv(0));
+    const external = await projectDataset(
+      page,
+      project.id,
+      'external.csv',
+      csv(50),
+    );
     const lab = await request
       .post(`/api/v1/projects/${project.id}/laboratories`, {
         data: {
@@ -81,11 +78,7 @@ for (const viewport of [
     await page.keyboard.press('Escape');
     await expect(opener).toBeFocused();
     await opener.press('Space');
-    await page.getByLabel('Carica test CSV o Parquet').setInputFiles({
-      name: 'external.csv',
-      mimeType: 'text/csv',
-      buffer: Buffer.from(csv(50)),
-    });
+    await page.getByLabel('Dataset di test').selectOption(external.id);
     await expect(page.getByLabel('Dataset di test')).not.toHaveValue('');
     const attachButton = page.getByRole('button', {
       name: 'Associa test set',
@@ -99,7 +92,9 @@ for (const viewport of [
     await page.keyboard.press('Shift+Tab');
     await expect(attachButton).toBeFocused();
     await attachButton.click();
-    await expect(page.getByText('Test set: external.csv')).toBeVisible();
+    await expect(
+      page.getByText('Test set: external-csv-data.parquet'),
+    ).toBeVisible();
     await expect(opener).toHaveCount(0);
     await page
       .locator('.laboratory-card')
@@ -161,8 +156,5 @@ for (const viewport of [
       ).result.testEvaluation.metrics,
     ).toHaveLength(2);
     await removeLaboratory(page, project.id, train.id);
-    expect(
-      (await request.delete(`/api/v1/records/${saved.testDatasetId}`)).status(),
-    ).toBe(204);
   });
 }

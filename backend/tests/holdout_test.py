@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import polars as pl
 import pytest
+from dataset_fixture_test import materialize
 from studio.holdout import validate_holdout
 from target_holdout_test import upload_test
 from workspace_test import client, enqueue, result, setup_lab
@@ -86,7 +87,7 @@ def test_single_class_test_preserves_native_undefined_score():
     _, _, lab, config = setup_lab('binary')
     source = result(enqueue(lab, config))
     data = 'x,z,y\n' + '\n'.join(f'{i},0,0' for i in range(80, 100))
-    test = client.post('/api/v1/datasets', files={'file': ('one.csv', data)}).json()
+    test = materialize(client, {'id': lab['projectId']}, 'one.csv', data)
     attached = client.put(
         f'/api/v1/laboratories/{lab["id"]}/test-dataset', json={'datasetId': test['id']}
     )

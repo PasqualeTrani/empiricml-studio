@@ -13,7 +13,7 @@ from studio.etl_graph import graph_order, node_inputs
 from studio.etl_validation import validate_node
 from studio.records import records, require
 
-ETL_JOBS = {'etl-run', 'etl-preview', 'connector-test'}
+ETL_JOBS = {'etl-run', 'etl-preview', 'connector-test', 'dataset-refresh'}
 
 
 def filename(name):
@@ -54,13 +54,11 @@ def save_connector(db, project_id, body, existing=None):
 def save_etl(db, project_id, body, existing=None):
     require(db, project_id, 'project')
     for node in body.definition.nodes:
-        connector_id = node.parameters.get('connectorId')
-        if connector_id:
-            record = require(db, connector_id, 'connector')
+        dataset_id = node.parameters.get('datasetId')
+        if dataset_id:
+            record = require(db, dataset_id, 'project-dataset')
             if record.parent_id != project_id:
-                raise ValueError(
-                    f'Node {node.id}: connector belongs to another project'
-                )
+                raise ValueError(f'Node {node.id}: dataset belongs to another project')
     values = {
         **body.model_dump(),
         'projectId': project_id,
@@ -77,7 +75,12 @@ def etl_summary(data):
 
 
 def project_sources(db, project_id):
+    from studio.project_datasets import dataset_summary
+
     return {
+        'datasets': [
+            dataset_summary(db, r) for r in records(db, 'project-dataset', project_id)
+        ],
         'etls': [etl_summary(record.data) for record in records(db, 'etl', project_id)],
         'connectors': [
             public_connector(record.data)
@@ -90,7 +93,8 @@ def public_job(data):
     return {
         key: value
         for key, value in data.items()
-        if key not in {'connectors', 'configuration'}
+        if key
+        not in {'connectors', 'configuration', 'datasets', 'output', 'localInput'}
     }
 
 
@@ -103,33 +107,18 @@ def submit_etl(db, identifier, body, kind):
     ):
         raise HTTPException(409, 'This ETL already has an active run')
     config = save_etl(db, record.parent_id, body.etl, record)
-    definition = config['definition']
     target = body.nodeId if kind == 'etl-preview' else None
-    order, incoming, disconnected = graph_order(definition, target)
-    if not target and disconnected:
-        raise ValueError(f'edges: disconnected nodes: {", ".join(disconnected)}')
-    nodes = {node['id']: node for node in definition['nodes']}
-    snapshots = {}
-    for node_id in order:
-        node = nodes[node_id]
-        node_inputs(node, incoming[node_id])
-        if node['operation'] == 'extract':
-            connector_id = node['parameters'].get('connectorId')
-            if not connector_id:
-                raise ValueError(f'Node {node_id}: connectorId: select a connector')
-            connector = require(db, connector_id, 'connector')
-            if connector.parent_id != record.parent_id:
-                raise ValueError('Connector belongs to another project')
-            validate_node(node, connector.data)
-            snapshots[connector_id] = deepcopy(connector.data)
-        else:
-            validate_node(node)
+    snapshots = snapshot_inputs(db, record.parent_id, config['definition'], target)
+    output = etl_output(db, record) if kind == 'etl-run' else None
     payload = insert(
         db,
         kind,
         {
             'configuration': deepcopy(config),
-            'connectors': snapshots,
+            'connectors': {},
+            'datasets': snapshots,
+            'output': output,
+            'inputVersions': {key: value['id'] for key, value in snapshots.items()},
             'nodeId': target,
             'status': 'queued',
             'error': None,
@@ -142,8 +131,61 @@ def submit_etl(db, identifier, body, kind):
     return public_job(payload)
 
 
+def snapshot_inputs(db, project_id, definition, target):
+    order, incoming, disconnected = graph_order(definition, target)
+    if not target and disconnected:
+        raise ValueError(f'edges: disconnected nodes: {", ".join(disconnected)}')
+    nodes = {node['id']: node for node in definition['nodes']}
+    snapshots = {}
+    for node_id in order:
+        node = nodes[node_id]
+        node_inputs(node, incoming[node_id])
+        if node['operation'] == 'extract':
+            if set(node['parameters']) != {'datasetId'}:
+                raise ValueError('Extract requires only datasetId')
+            dataset_id = node['parameters']['datasetId']
+            dataset = require(db, dataset_id, 'project-dataset')
+            if dataset.parent_id != project_id:
+                raise ValueError('Dataset belongs to another project')
+            version_id = dataset.data.get('currentVersionId')
+            if not version_id:
+                raise ValueError('Dataset has no ready version')
+            snapshots[dataset_id] = deepcopy(require(db, version_id, 'dataset').data)
+        else:
+            validate_node(node)
+    return snapshots
+
+
+def etl_output(db, record):
+    from studio.project_datasets import output_snapshot
+
+    dataset_id = record.data.get('outputDatasetId')
+    if not dataset_id:
+        output_dataset = insert(
+            db,
+            'project-dataset',
+            {
+                'name': record.data['name'],
+                'description': '',
+                'projectId': record.parent_id,
+                'origin': 'etl',
+                'source': {'etlId': record.id},
+                'currentVersionId': None,
+            },
+            record.parent_id,
+        )
+        dataset_id = output_dataset['id']
+        db.flush()
+        update(record, outputDatasetId=dataset_id)
+    return output_snapshot(db, require(db, dataset_id, 'project-dataset').data)
+
+
 def submit_test(db, identifier):
     record = require(db, identifier, 'connector')
+    from studio.browser_inputs import browser_connector
+
+    if browser_connector(record.data):
+        raise ValueError('Verify access to this folder in the browser on your computer')
     return public_job(
         insert(
             db,

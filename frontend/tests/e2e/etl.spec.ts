@@ -1,21 +1,16 @@
+import { localPickerFixture } from './localPickerFixture';
 import { expect, test, type Page } from '@playwright/test';
 import { addFeature, addModel, launch } from './canvasActions';
 
-async function addExtract(
-  page: Page,
-  label: string,
-  connectorId: string,
-  path: string,
-) {
-  await page.getByRole('button', { name: 'Aggiungi Extract', exact: true }).click();
+async function addExtract(page: Page, label: string, datasetId: string) {
+  await page
+    .getByRole('button', { name: 'Aggiungi Extract', exact: true })
+    .click();
   const dialog = page.getByRole('dialog', { name: 'Extract' });
   await dialog.getByLabel('Etichetta nodo').fill(label);
   await dialog
-    .getByRole('combobox', { name: 'Connettore', exact: true })
-    .selectOption(connectorId);
-  await dialog
-    .getByRole('combobox', { name: 'File da leggere', exact: true })
-    .selectOption(path);
+    .getByRole('combobox', { name: 'Dataset', exact: true })
+    .selectOption(datasetId);
   await dialog.getByRole('button', { name: 'Conferma', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }
@@ -28,7 +23,18 @@ async function connect(page: Page, sourceLabel: string, targetLabel: string) {
     .locator('.etl-diagram-node')
     .filter({ hasText: targetLabel })
     .locator('.etl-handle-left');
-  await sourceHandle.dragTo(targetHandle);
+  const count = await page.locator('.react-flow__edge').count();
+  await sourceHandle.hover();
+  await page.mouse.down();
+  const target = await targetHandle.boundingBox();
+  expect(target).not.toBeNull();
+  await page.mouse.move(
+    target!.x + target!.width / 2,
+    target!.y + target!.height / 2,
+    { steps: 12 },
+  );
+  await page.mouse.up();
+  await expect(page.locator('.react-flow__edge')).toHaveCount(count + 1);
 }
 async function run(page: Page) {
   const submitted = page.waitForResponse(
@@ -89,6 +95,12 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
   page.on('dialog', (dialog) => dialog.accept());
   let projectId = '';
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  const csv =
+    'id,x,y\n' +
+    Array.from({ length: 40 }, (_, i) => `${i},${i + 1},${2 * i + 1}`).join(
+      '\n',
+    );
+  await localPickerFixture(page, csv);
   await page.goto('/');
   await page
     .getByRole('button', { name: 'Nuovo Progetto', exact: true })
@@ -106,22 +118,12 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page.getByRole('button', { name: '+ Nuovo connettore' }).click();
     const dialog = page.getByRole('dialog', { name: 'Configura connettore' });
     await dialog.getByLabel('Nome', { exact: true }).fill('Shared local files');
-    const csv =
-      'id,x,y\n' +
-      Array.from({ length: 40 }, (_, i) => `${i},${i + 1},${2 * i + 1}`).join(
-        '\n',
-      );
-    const uploaded = page.waitForResponse(
-      (response) =>
-        response.url().endsWith('/source-files') &&
-        response.request().method() === 'POST',
-    );
-    await dialog.getByLabel('Carica file sorgente nel progetto').setInputFiles({
-      name: 'orders.csv',
-      mimeType: 'text/csv',
-      buffer: Buffer.from(csv),
-    });
-    const file = await (await uploaded).json();
+    await dialog
+      .getByRole('button', { name: 'Scegli cartella sul PC' })
+      .click();
+    await expect(
+      dialog.getByText('Cartella sul tuo PC: PC Research'),
+    ).toBeVisible();
     const connected = page.waitForResponse(
       (response) =>
         response.url().endsWith('/connectors') &&
@@ -130,6 +132,90 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await dialog.getByRole('button', { name: 'Salva connettore' }).click();
     const connector = await (await connected).json();
     await expect(dialog).toHaveCount(0);
+    await page.reload();
+    await page
+      .locator('.project-card')
+      .filter({ hasText: 'Visual ETL verification' })
+      .getByRole('button', { name: 'Visualizza dettagli' })
+      .click();
+    await page.getByRole('button', { name: 'Dataset', exact: true }).click();
+    await page.getByRole('button', { name: '+ Nuovo Dataset' }).click();
+    const datasetDialog = page.getByRole('dialog', {
+      name: 'Configura Dataset',
+    });
+    await datasetDialog
+      .getByLabel('Nome', { exact: true })
+      .fill('Orders dataset');
+    await datasetDialog
+      .getByRole('combobox', { name: 'Connettore', exact: true })
+      .selectOption(connector.id);
+    await datasetDialog
+      .getByRole('button', { name: 'Scegli file dal PC' })
+      .click();
+    await expect(
+      datasetDialog.getByText('File selezionato: nested/orders.csv'),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(() => Reflect.get(window, 'localFilePickerStarts')),
+    ).toEqual(['PC Research']);
+    const datasetCreated = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/datasets/local') &&
+        response.request().method() === 'POST',
+    );
+    await datasetDialog.getByRole('button', { name: 'Salva Dataset' }).click();
+    const dataset = await (await datasetCreated).json();
+    await expect(page.getByText('40 righe · 3 colonne')).toBeVisible({
+      timeout: 40000,
+    });
+    await expect(
+      page.getByText('Da connettore', { exact: true }),
+    ).toBeVisible();
+    const refreshed = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/refreshes/local') &&
+        response.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Aggiorna', exact: true }).click();
+    expect((await refreshed).status()).toBe(202);
+    await expect
+      .poll(
+        async () =>
+          (
+            await page.request
+              .get(`/api/v1/project-datasets/${dataset.id}`)
+              .then((r) => r.json())
+          ).operation.status,
+        { timeout: 40000 },
+      )
+      .toBe('completed');
+    await page.getByRole('button', { name: 'Anteprima e versioni' }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Schema', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel('Storico versioni').locator('option'),
+    ).toHaveCount(2);
+    await page.keyboard.press('Escape');
+    await expect(
+      page.getByRole('button', { name: 'Anteprima e versioni' }),
+    ).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(
+        (value) =>
+          document.documentElement.classList.toggle('dark', value === 'dark'),
+        theme,
+      );
+      await expect(
+        page.getByText('Da connettore', { exact: true }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: info.outputPath(`datasets-${theme}-mobile.png`),
+        fullPage: true,
+      });
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.getByRole('button', { name: /^ETL \(/ }).click();
     await page.getByRole('button', { name: '+ Nuovo ETL' }).click();
     await page.getByLabel('Nome ETL').fill('Joined sales');
@@ -137,9 +223,11 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expect(page.getByLabel('Nodo selezionato')).toHaveCount(0);
     await expect(page.locator('.react-flow__attribution')).toHaveCount(0);
     await expect(page.locator('.etl-node-panel')).toHaveCount(0);
-    await addExtract(page, 'Orders', connector.id, file.path);
-    await addExtract(page, 'Additional values', connector.id, file.path);
-    await page.getByRole('button', { name: 'Aggiungi Join', exact: true }).click();
+    await addExtract(page, 'Orders', dataset.id);
+    await addExtract(page, 'Additional values', dataset.id);
+    await page
+      .getByRole('button', { name: 'Aggiungi Join', exact: true })
+      .click();
     const joinDialog = page.getByRole('dialog', { name: 'Join' });
     await expect(joinDialog).not.toContainText('ID:');
     await expect(joinDialog.getByText('Suffisso omonime')).toHaveCount(0);
@@ -155,6 +243,7 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .getByRole('button', { name: 'Conferma', exact: true })
       .click();
     await expect(joinDialog).toHaveCount(0);
+    await expectGraphFits(page);
     await connect(page, 'Orders', 'Join');
     await connect(page, 'Additional values', 'Join');
     await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(24);
@@ -162,9 +251,9 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .locator('.etl-diagram-node')
       .filter({ hasText: 'Join' });
     await joinCard.hover();
-    await expect(page.getByRole('tooltip', { name: 'Dettagli Join' })).toContainText(
-      'Output finale',
-    );
+    await expect(
+      page.getByRole('tooltip', { name: 'Dettagli Join' }),
+    ).toContainText('Output finale');
     await page.getByRole('button', { name: 'Anteprima', exact: true }).click();
     await expect(
       page.getByRole('table', { name: 'Anteprima ETL' }).locator('tbody tr'),
@@ -201,6 +290,9 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page
       .getByRole('button', { name: 'Visual ETL verification', exact: true })
       .click();
+    await page.getByRole('button', { name: 'Dataset', exact: true }).click();
+    await expect(page.getByText('Da ETL', { exact: true })).toBeVisible();
+    await expect(page.locator('.etl-resource-grid article')).toHaveCount(2);
     await page
       .getByRole('button', { name: 'Nuovo Laboratorio', exact: true })
       .click();

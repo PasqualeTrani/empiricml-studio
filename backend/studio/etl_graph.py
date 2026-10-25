@@ -2,7 +2,8 @@
 
 from collections import Counter
 
-from studio.connectors import extract
+import polars as pl
+from studio.dataset_paths import dataset_path
 from studio.etl_transforms import transform
 
 
@@ -63,7 +64,7 @@ def node_inputs(node, edges):
     return [edge['source'] for edge in edges]
 
 
-def compile_graph(definition, connectors, target=None):
+def compile_graph(definition, datasets, target=None):
     order, incoming, disconnected = graph_order(definition, target)
     if target is None and disconnected:
         raise ValueError(f'edges: disconnected nodes: {", ".join(disconnected)}')
@@ -75,8 +76,8 @@ def compile_graph(definition, connectors, target=None):
         try:
             inputs = node_inputs(node, incoming[identifier])
             if node['operation'] == 'extract':
-                record = connectors[node['parameters']['connectorId']]
-                frame = extract(record, node['parameters'])
+                record = datasets[node['parameters']['datasetId']]
+                frame = pl.scan_parquet(dataset_path(record))
             else:
                 frame = transform(
                     node['operation'],

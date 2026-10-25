@@ -4,6 +4,7 @@ import polars as pl
 import pytest
 from empml import baselines
 from studio.catalog import model_catalog, model_class, model_metadata
+from studio.dataset_paths import dataset_path
 from studio.db import DATA_DIR
 from studio.estimator import PipelineEstimator
 from studio.schemas import PipelineInput
@@ -95,7 +96,7 @@ def test_new_estimators_evaluate_and_restore_artifacts(problem, family):
     saved = joblib.load(
         DATA_DIR / 'artifacts' / lab['id'] / completed['id'] / 'fold-1.joblib'
     )
-    data = pl.read_parquet(DATA_DIR / 'datasets' / f'{dataset["id"]}.parquet')
+    data = pl.read_parquet(dataset_path(dataset))
     X = model_frame(data, config['features'])
     prediction = (
         saved['model'].predict_proba(X)

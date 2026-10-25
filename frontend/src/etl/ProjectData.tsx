@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
+import {
+  accessLocalFolder,
+  cancelledPicker,
+  isBrowserConnector,
+} from './localFiles';
 import { ConnectorForm } from './ConnectorForm';
-import { SourceUpload } from './SourceUpload';
-import type {
-  Connector,
-  ConnectorCatalog,
-  Etl,
-  EtlJob,
-  SourceFile,
-} from './types';
+import type { Connector, ConnectorCatalog, Etl, EtlJob } from './types';
 
 export function ProjectData({
   projectId,
@@ -25,7 +23,6 @@ export function ProjectData({
   const [connectors, setConnectors] = useState<Connector[]>([]);
   const [etls, setEtls] = useState<Etl[]>([]);
   const [catalog, setCatalog] = useState<ConnectorCatalog[]>([]);
-  const [files, setFiles] = useState<SourceFile[]>([]);
   const [editing, setEditing] = useState<Connector | 'new' | null>(null);
   const [deleting, setDeleting] = useState<{ id: string; name: string } | null>(
     null,
@@ -38,21 +35,14 @@ export function ProjectData({
       Promise.all([
         api<Connector[]>(`/projects/${projectId}/connectors`),
         api<Etl[]>(`/projects/${projectId}/etls`),
-        api<SourceFile[]>(`/projects/${projectId}/source-files`),
         api<ConnectorCatalog[]>('/connector-catalog'),
       ]),
     [projectId],
   );
   const applyResources = useCallback(
-    ([c, e, f, list]: [
-      Connector[],
-      Etl[],
-      SourceFile[],
-      ConnectorCatalog[],
-    ]) => {
+    ([c, e, list]: [Connector[], Etl[], ConnectorCatalog[]]) => {
       setConnectors(c);
       setEtls(e);
-      setFiles(f);
       setCatalog(list);
     },
     [],
@@ -95,7 +85,7 @@ export function ProjectData({
     try {
       await work();
     } catch (failure) {
-      setError(String(failure));
+      if (!cancelledPicker(failure)) setError(String(failure));
     } finally {
       setBusy(false);
     }
@@ -159,14 +149,27 @@ export function ProjectData({
                       (!!test && ['queued', 'running'].includes(test.status))
                     }
                     onClick={() =>
-                      void action(async () =>
-                        setTest(
-                          await post<EtlJob>(
-                            `/connectors/${item.id}/tests`,
-                            {},
-                          ),
-                        ),
-                      )
+                      void action(async () => {
+                        if (isBrowserConnector(item)) {
+                          await accessLocalFolder(item.configuration);
+                          setTest({
+                            id: item.id,
+                            status: 'completed',
+                            error: null,
+                            createdAt: new Date().toISOString(),
+                            result: {
+                              message:
+                                'Accesso alla cartella del PC verificato',
+                            },
+                          });
+                        } else
+                          setTest(
+                            await post<EtlJob>(
+                              `/connectors/${item.id}/tests`,
+                              {},
+                            ),
+                          );
+                      })
                     }
                   >
                     Verifica connessione
@@ -183,30 +186,10 @@ export function ProjectData({
           </article>
         ))}
       </div>
-      {section === 'connectors' && (
-        <>
-          <SourceUpload
-            projectId={projectId}
-            onUploaded={(file) => setFiles((current) => [...current, file])}
-          />
-          <details>
-            <summary>File sorgente ({files.length})</summary>
-            <ul>
-              {files.map((file) => (
-                <li key={file.id}>
-                  {file.name} · {file.size} byte
-                </li>
-              ))}
-            </ul>
-          </details>
-        </>
-      )}
       {editing && (
         <ConnectorForm
           projectId={projectId}
           catalog={catalog}
-          files={files}
-          onFiles={(file) => setFiles((current) => [...current, file])}
           initial={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(null)}
           onSaved={() => {

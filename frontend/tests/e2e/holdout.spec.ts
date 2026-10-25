@@ -1,3 +1,4 @@
+import { projectDataset } from './datasetFixture';
 import {
   addCanvasItem,
   addModel,
@@ -17,24 +18,17 @@ for (const width of [1280, 390]) {
     const project = await page.request
       .post('/api/v1/projects', { data: { name: `Holdout ${width}` } })
       .then((r) => r.json());
-    const upload = async (start: number) =>
-      page.request
-        .post('/api/v1/datasets', {
-          multipart: {
-            file: {
-              name: `holdout-${start}.csv`,
-              mimeType: 'text/csv',
-              buffer: Buffer.from(
-                'x,z,y\n' +
-                  Array.from(
-                    { length: 80 },
-                    (_, i) => `${start + i},1,${2 * (start + i) + 1}`,
-                  ).join('\n'),
-              ),
-            },
-          },
-        })
-        .then((r) => r.json());
+    const upload = (start: number) =>
+      projectDataset(
+        page,
+        project.id,
+        `holdout-${start}.csv`,
+        'x,z,y\n' +
+          Array.from(
+            { length: 80 },
+            (_, i) => `${start + i},1,${2 * (start + i) + 1}`,
+          ).join('\n'),
+      );
     const train = await upload(0);
     const holdout = await upload(80);
     try {
@@ -62,7 +56,9 @@ for (const width of [1280, 390]) {
       await page
         .getByRole('button', { name: 'Associa test set', exact: true })
         .click();
-      await expect(page.getByText('Test set: holdout-80.csv')).toBeVisible();
+      await expect(
+        page.getByText('Test set: holdout-80-csv-data.parquet'),
+      ).toBeVisible();
       await page
         .locator('.laboratory-card')
         .filter({ hasText: 'Holdout flow' })

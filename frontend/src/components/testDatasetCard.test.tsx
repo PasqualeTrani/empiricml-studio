@@ -5,6 +5,7 @@ import { Laboratory, Project } from '../types/empiric';
 
 const lab = {
   id: 'lab',
+  projectId: 'project',
   name: 'Validation',
   datasetId: 'train',
   experiments: [],
@@ -45,8 +46,20 @@ it('isolates card actions, traps focus, handles Escape and refreshes immutable a
       options?.method === 'PUT'
         ? { ...lab, testDatasetId: 'test', testDatasetName: 'External' }
         : [
-            { id: 'train', name: 'Training' },
-            { id: 'test', name: 'External' },
+            {
+              id: 'train',
+              name: 'Training',
+              projectId: 'project',
+              rows: 10,
+              latestVersion: true,
+            },
+            {
+              id: 'test',
+              name: 'External',
+              projectId: 'project',
+              rows: 10,
+              latestVersion: true,
+            },
           ],
     ),
   );
@@ -66,8 +79,10 @@ it('isolates card actions, traps focus, handles Escape and refreshes immutable a
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(opener);
   fireEvent.click(opener);
-  await screen.findByRole('option', { name: 'External' });
-  expect(screen.queryByRole('option', { name: 'Training' })).toBeNull();
+  await screen.findByRole('option', { name: 'External · versione test' });
+  expect(
+    screen.queryByRole('option', { name: 'Training · versione train' }),
+  ).toBeNull();
   const submit = screen.getByRole('button', { name: 'Associa test set' });
   expect(submit.hasAttribute('disabled')).toBe(true);
   fireEvent.change(screen.getByLabelText('Dataset di test'), {
@@ -104,12 +119,22 @@ it('keeps errors actionable and blocks dismissal while association is pending', 
         ? new Promise((_resolve, reject) => {
             fail = reject;
           })
-        : Promise.resolve(response([{ id: 'test', name: 'External' }])),
+        : Promise.resolve(
+            response([
+              {
+                id: 'test',
+                name: 'External',
+                projectId: 'project',
+                rows: 10,
+                latestVersion: true,
+              },
+            ]),
+          ),
     ),
   );
   renderCard();
   fireEvent.click(screen.getByRole('button', { name: 'Aggiungi test set' }));
-  await screen.findByRole('option', { name: 'External' });
+  await screen.findByRole('option', { name: 'External · versione test' });
   fireEvent.change(screen.getByLabelText('Dataset di test'), {
     target: { value: 'test' },
   });

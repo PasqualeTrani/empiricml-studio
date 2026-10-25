@@ -19,7 +19,7 @@ See [Codespaces port forwarding](https://docs.github.com/en/codespaces/developin
 
 `make up` starts the services in the background and waits for health checks.
 `make down` stops services while keeping the named `workspace` volume. Database,
-uploaded datasets, fold models and predictions survive restarts.
+project datasets, fold models and predictions survive restarts.
 Removing the volume permanently deletes those data.
 
 ## Coding assistant
@@ -81,8 +81,8 @@ share the same responsive surfaces and locally scrolling tables.
 
 ## Run an experiment
 
-1. Create a project and a laboratory. Upload CSV or Parquet; CSV delimiters are
-   detected automatically, with an explicit separator override available.
+1. Create a project, a connector and a Dataset. Wait for its first extraction to
+   finish, then create a laboratory by selecting the ready Dataset version.
 2. Select a target, regression or binary classification, a validation strategy,
    and compatible metrics. The laboratory protocol and dataset are immutable.
    Group validation requires a group column; time validation requires explicit
@@ -96,9 +96,8 @@ share the same responsive surfaces and locally scrolling tables.
    fraction 0.2). Summaries show the actual partition count and saved percentage
    threshold. Statistical comparison uses Alpha (%) (default 5); values must be
    strictly between 0 and 100 and are converted to fractions only for the API.
-   The optional separate test set starts collapsed; expand it to select or upload
-   a dataset. Collapsing it preserves selection, separator and any ongoing upload.
-   Laboratory creation waits for uploads to finish.
+   The optional separate test set starts collapsed; expand it to select a ready,
+   nonempty Dataset version from this project. Collapsing preserves the selection.
 3. Choose “Nuovo Esperimento” to open the full-page editor below the navbar.
    The laboratory stays mounted, hidden and inactive; returning restores its search,
    sorting, compact mode, selection, scroll position and focus. The editor has four
@@ -431,71 +430,105 @@ including incomplete rows. Project descriptions are optional; existing descripti
 are preserved. Metadata timestamps display `YYYY-MM-DD HH:mm UTC`; dataset values
 and stored timestamp precision are unchanged.
 
-## Project connectors and visual ETLs
+## Project datasets, connectors and visual ETLs
 
-Projects contain **Laboratori**, **ETL** and **Connettori** sections. Create a
-connector once and reuse it across Extract nodes and ETLs in that project.
-Connection settings belong to the connector; SQL queries and file selections
-belong to individual Extract nodes. Local source uploads are immutable and
-confined to the project. CSV, Parquet, Excel and SQLite uploads use the existing
-`MAX_UPLOAD_BYTES` limit. SQLite connectors select an uploaded database file.
+The manual flow is **Connector → Dataset → ETL → Dataset**. Projects have
+**Laboratori**, **Dataset**, **ETL** and **Connettori** sections. A Dataset is one
+persistent project object with a name, description, source and current version.
+Its versions are immutable `dataset` records with schema, row count, a stored
+20-row preview, provenance and Parquet path. All versions remain until the Dataset
+is deleted. Dataset cards distinguish connector sources (turquoise) and ETL
+outputs (purple), and offer editing, previews, downloads and version history.
 
-The connector catalog includes local files, generic SQL, PostgreSQL, MySQL,
-SQL Server, SQLite, Oracle, Redshift, BigQuery, Snowflake, Databricks and S3.
-For generic SQL, specify a ConnectorX URI and a matching supported dialect
-(`postgres`, `mysql`, `tsql` or `oracle`). Redshift uses the PostgreSQL cursor
-protocol. BigQuery, Snowflake and Databricks use their official clients; SQLite
-uses a read-only SQLite connection. Use database accounts with read-only grants:
-dialect-aware query validation supplements database permissions. Connection tests
-run through the persistent queue. Cloud adapter unit tests use simulated clients
-and do not verify access to a live service.
+Local file connectors use **Scegli cartella sul PC** to open the computer's native
+folder picker. Creating a Dataset uses **Scegli file dal PC**, starting in that
+connector's folder; files outside it are rejected. Only the selected CSV, Parquet
+or Excel file is sent to the backend (maximum 256 MiB), never the entire folder.
+The folder handle stays in IndexedDB in this browser profile. No absolute computer
+path is sent to or interpreted by the server. The File System Access pickers require
+a compatible browser (such as Chrome or Edge) and HTTPS or localhost. Unsupported
+browsers show an explicit message instead of browsing server directories.
 
-Passwords, tokens, service-account JSON, private keys and complete database URIs
-are encrypted with a local Fernet key in the persistent volume. APIs expose only
-configured-secret names. Preserve `connector.key` together with workspace backups;
-losing it makes saved credentials unreadable. Leaving a secret untouched on edit
-preserves it; explicitly clearing the field removes it. S3 paths are relative to
-the connector's configured bucket and allowed prefix.
+Manual refresh reads the file again from the computer. The browser may ask to renew
+read permission; another browser/profile must reconnect the named folder. A missing
+file or denied permission leaves the last Dataset version usable. Changing the
+connector folder requires selecting the Dataset file again. After transfer, the
+persistent job owns an isolated input copy and can finish with the browser closed;
+the temporary input is removed on completion, failure or interrupted-job recovery.
+Connection verification for these connectors checks the browser's read permission.
+ETL execution and previews continue to read only published Parquet versions.
 
-The full-page editor offers typed visual controls for column selection, renaming,
-casts, recursive filters and calculations, null handling, text and dates, row
-operations, joins, unions, aggregation, pivot/unpivot, list expansion and windows.
-Only SQL Extract nodes accept SQL text. Add nodes with the catalog selector and
-connect them by dragging handles or using the keyboard-accessible input selectors.
-Joins distinguish left/right inputs. Ordered operations require explicit ordering
-columns; pivots require explicit output values. Learned training transformations
-such as scalers and encoders remain in laboratory pipelines.
+`STUDIO_SOURCE_DIR` (default `./sources`) remains a read-only `/sources` mount for
+SQLite and existing server-folder connectors. It does not select the user's PC
+folder. SQLite files open read-only; server paths remain confined after resolving
+symbolic links. Global Dataset uploads remain retired. Application deletion never
+removes files from the user's computer or external source directories.
 
-Save incomplete drafts with **Salva bozza**. Execution requires an acyclic graph
-with valid inputs and one output that depends on every node. **Anteprima** computes
-the selected node's actual first five result rows, including complete joins and
-aggregations; source inputs are never sampled before transformation. Editing makes
-a previous preview stale, and obsolete responses cannot replace newer requests.
+Database connectors require host, port, user, password and database (service name
+for Oracle); the forms default standard ports. Generic SQL uses the same fields
+with `postgres`, `mysql`, `tsql` or `oracle` dialect. Connection URIs are constructed
+internally with encoded credentials. Redshift uses the PostgreSQL cursor protocol.
+BigQuery, Snowflake and Databricks retain their service-specific settings and clients.
+Use read-only database grants alongside the dialect-aware SELECT validation.
+S3 requires access key ID and secret access key, with bucket, region and an optional
+allowed prefix. Session tokens are unsupported. File Dataset sources require an
+explicit CSV, Parquet or Excel format and retain separator/header/skip/sheet options.
 
-**Esegui ETL** saves and snapshots the current definition and connectors. The worker
-executes ETL runs, previews and connection tests in a supervised subprocess.
-`ETL_TIMEOUT_SECONDS` defaults to 300; `ETL_EXTERNAL_TIMEOUT_SECONDS` defaults to 60
-for drivers exposing request timeouts. The subprocess deadline also bounds drivers
-without that capability. The worker shares the API network namespace. Restarts
-interrupt running jobs without retrying; queued snapshots survive. Only one full
-run of an ETL may be active at once.
+Secrets remain Fernet-encrypted; APIs expose only configured-secret names. Preserve
+`connector.key` with workspace backups. Leaving a secret untouched on edit preserves
+it; explicitly clearing it removes it, subject to required-field validation.
+Cloud adapter tests use simulated clients, not live cloud credentials.
 
-CSV and Parquet scans remain lazy; database and Excel reads materialize before
-returning a LazyFrame. Lazy execution does not promise streaming for every source
-or transformation. Polars writes a temporary Parquet and validates its schema and
-row count before publication. The dataset record, completed job and latest-result
-pointer publish in one SQLite transaction. Failed runs preserve the last valid
-result. Each success has an immutable path under `etl-results/<etl>/<run>/` and a
-normalized `name-etl-data.parquet` basename shown before execution. Renaming only
-affects future runs. History provides download links for every successful run.
+Creating a connector Dataset queues its first extraction. **Aggiorna** manually
+snapshots source settings and encrypted connector credentials. Only one refresh
+per Dataset can be active. A failed or interrupted refresh preserves the previous
+usable version; a Dataset without a successful extraction cannot be selected.
+Refreshes never trigger dependent ETLs automatically.
 
-Laboratory creation and external test-set selection offer the project's latest
-successful nonempty ETL datasets alongside uploads. The selected `datasetId` is
-captured explicitly and remains fixed after later ETL runs, including runs after
-experiments have started. Zero-row outputs with valid schemas remain downloadable.
-Referenced connectors and ETLs whose results are used by laboratories cannot be
-deleted. Project deletion evaluates its internal dependencies together and remains
-blocked by active jobs. Legacy UUID-named dataset files remain readable.
+ETL graphs use contract version 2. Each Extract contains only `datasetId`, referencing
+a Dataset in the same project. Submission pins current input versions; execution
+uses `scan_parquet()` on those local files and never contacts their original source.
+Column/filter optimization remains available, while joins and aggregations can
+still require substantial computation. Each ETL owns one output Dataset, named from
+the ETL on its first execution. Subsequent runs add versions to that same Dataset.
+Outputs can feed other ETLs in the project.
+
+The visual transformation catalog, graph editing and incomplete drafts remain
+available. Execution requires an acyclic graph whose nodes all reach the output.
+**Anteprima** computes the first five rows after all transformations, without
+sampling inputs. Graph edits or changes to source versions invalidate previews;
+obsolete responses are ignored. A dedicated preview worker has its own queue
+assignment, lock, heartbeat and restart recovery, separate from long-running jobs.
+Both workers limit CPU threads. ETL, refresh and connection-test jobs run in
+supervised subprocesses (`ETL_TIMEOUT_SECONDS`, default 300). External driver
+request timeouts use `ETL_EXTERNAL_TIMEOUT_SECONDS`, default 60.
+
+Files are published under
+`/data/projects/<project-key>/datasets/<dataset-key>/versions/<version-id>/<dataset-name>.parquet`.
+Keys combine normalized names and stable IDs; renaming never moves existing files.
+A temporary Parquet is validated and atomically renamed before the version record,
+current-version pointer and completed job publish in one SQLite transaction.
+Failures/restarts clean incomplete output and preserve queued snapshots; running
+jobs become interrupted without automatic retries.
+
+Laboratories and external test sets select ready nonempty project Dataset versions
+and retain those IDs forever, including queued experiments after a refresh. Empty
+versions remain downloadable and valid ETL inputs. Active jobs and references from
+Datasets, ETLs and laboratories block destructive deletion. Delete a dependent
+Dataset before its source connector or ETL. Deleting a project evaluates all its
+internal references together. No automatic startup reset or data migration is used.
+
+| API                                      | Purpose                                                  |
+| ---------------------------------------- | -------------------------------------------------------- |
+| `/projects/{id}/datasets`                | List/create project Datasets                             |
+| `/project-datasets/{id}`                 | Detail/edit metadata and source                          |
+| `/project-datasets/{id}/refreshes`       | Submit/list manual refreshes                             |
+| `/project-datasets/{id}/versions`        | List retained versions                                   |
+| `/datasets/{versionId}`                  | Immutable version metadata                               |
+| `/datasets/{versionId}/download`         | Download version Parquet                                 |
+| `/source-directories`                    | Browse the confined SQLite/source mount                  |
+| `/projects/{id}/datasets/local`          | Create from one browser-selected file (multipart)        |
+| `/project-datasets/{id}/refreshes/local` | Refresh with freshly read browser file bytes (multipart) |
 
 ## Install quality tools
 

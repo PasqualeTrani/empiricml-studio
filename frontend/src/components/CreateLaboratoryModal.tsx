@@ -2,8 +2,7 @@ import { datasetChoices, datasetLabel } from '../etl/datasetChoices';
 import { emptyTimeWindow, windowPayload } from './TimeWindowsFields';
 import { TestDatasetPicker } from './TestDatasetPicker';
 import { revealInvalidField } from './revealInvalidField';
-import { useDatasetUpload } from '../hooks/useDatasetUpload';
-import { FlaskConical, LoaderCircle } from 'lucide-react';
+import { FlaskConical } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
@@ -30,12 +29,10 @@ export function CreateLaboratoryModal({
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [datasetId, setDatasetId] = useState('');
   const [testDatasetId, setTestDatasetId] = useState('');
-  const [testUploading, setTestUploading] = useState(false);
   const [target, setTarget] = useState('');
   const [problem, setProblem] = useState('binary');
   const [validation, setValidation] = useState('StratifiedKFold');
   const [metrics, setMetrics] = useState<string[]>([]);
-  const [separator, setSeparator] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [windows, setWindows] = useState(() => [emptyTimeWindow()]);
@@ -45,24 +42,13 @@ export function CreateLaboratoryModal({
       setWindows([emptyTimeWindow()]);
       Promise.all([api<Dataset[]>('/datasets'), api<Catalog>('/catalogs')])
         .then(([d, c]) => {
-          setDatasets((current) =>
-            mergeDatasets(datasetChoices(d, projectId), current),
-          );
+          setDatasets(datasetChoices(d, projectId));
           setCatalog(c);
         })
         .catch((e) => setError(String(e)));
     }
   }, [isOpen, projectId]);
-  const { uploading, upload, uploadLock } = useDatasetUpload(
-    separator,
-    (saved) => {
-      setDatasets((current) => mergeDatasets(current, [saved]));
-      setDatasetId(saved.id);
-      setTarget('');
-    },
-    setError,
-  );
-  const pending = busy || uploading || testUploading;
+  const pending = busy;
   if (!isOpen) return null;
   return (
     <div
@@ -76,7 +62,7 @@ export function CreateLaboratoryModal({
         onInvalidCapture={revealInvalidField}
         onSubmit={async (e) => {
           e.preventDefault();
-          if (uploadLock.current || busy || testUploading) return;
+          if (busy) return;
           setBusy(true);
           setError('');
           const data = new FormData(e.currentTarget);
@@ -131,32 +117,6 @@ export function CreateLaboratoryModal({
           >
             <h3 id="dataset-heading">Dataset e problema</h3>
             <label>
-              Separatore CSV (vuoto: rilevamento automatico)
-              <input
-                maxLength={1}
-                value={separator}
-                onChange={(e) => setSeparator(e.target.value)}
-              />
-            </label>
-            <label>
-              Carica CSV o Parquet
-              <input
-                type="file"
-                accept=".csv,.parquet"
-                disabled={pending}
-                onChange={(e) => {
-                  void uploadSelectedFile(e.target.files, upload);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-            {uploading && (
-              <p role="status" className="upload-status">
-                <LoaderCircle className="spinner" aria-hidden="true" />
-                Caricamento dataset…
-              </p>
-            )}
-            <label>
               Dataset
               <select
                 aria-label="Dataset"
@@ -179,14 +139,13 @@ export function CreateLaboratoryModal({
             <details>
               <summary>
                 Test set separato (opzionale)
-                {testDatasetStatus(testUploading, testDatasetId)}
+                {testDatasetId ? ' · Test set selezionato' : ''}
               </summary>
               <TestDatasetPicker
                 projectId={projectId}
                 trainingId={datasetId}
                 value={testDatasetId}
                 onChange={setTestDatasetId}
-                onUploading={setTestUploading}
               />
             </details>
             <label>
@@ -319,25 +278,4 @@ function DatasetPreview({ dataset }: { dataset: Dataset | undefined }) {
       </div>
     </details>
   );
-}
-
-function mergeDatasets(loaded: Dataset[], current: Dataset[]) {
-  return [
-    ...new Map(
-      [...loaded, ...current].map((dataset) => [dataset.id, dataset]),
-    ).values(),
-  ];
-}
-
-async function uploadSelectedFile(
-  files: FileList | null,
-  upload: (file: File) => Promise<void>,
-) {
-  const file = files?.[0];
-  if (file) await upload(file);
-}
-
-function testDatasetStatus(uploading: boolean, datasetId: string) {
-  if (uploading) return ' · Caricamento test set…';
-  return datasetId ? ' · Test set selezionato' : '';
 }

@@ -21,3 +21,7 @@ test-results/
 *.pdf
 *.jpeg
 .env
+
+sources/*
+!sources/.gitkeep
+.e2e-sources/

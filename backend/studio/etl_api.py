@@ -1,9 +1,10 @@
-"""HTTP endpoints for project-owned connectors, source files and ETL definitions."""
+"""HTTP endpoints for project datasets, confined sources, connectors and ETLs."""
 
 from pathlib import Path
 
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter
 from fastapi.responses import FileResponse
+from sqlalchemy import text
 from studio.connector_catalog import connector_catalog
 from studio.connector_secrets import public_connector
 from studio.dataset_paths import dataset_path
@@ -11,8 +12,14 @@ from studio.db import session
 from studio.etl_catalog import etl_catalog
 from studio.etl_schemas import ConnectorInput, EtlInput, EtlSubmission
 from studio.etls import public_job, save_connector, save_etl, submit_etl, submit_test
+from studio.project_datasets import (
+    DatasetInput,
+    dataset_summary,
+    refresh_dataset,
+    save_dataset,
+)
 from studio.records import records, require
-from studio.source_files import upload_source
+from studio.source_directories import browse
 
 router = APIRouter(prefix='/api/v1')
 
@@ -62,17 +69,64 @@ def test_connector(identifier: str):
         return submit_test(db, identifier)
 
 
-@router.get('/projects/{identifier}/source-files')
-def source_files(identifier: str):
+@router.get('/source-directories')
+def source_directories(path: str = '.'):
+    return browse(path)
+
+
+@router.get('/projects/{identifier}/datasets')
+def project_datasets(identifier: str):
     with session() as db:
         require(db, identifier, 'project')
-        return [record.data for record in records(db, 'source-file', identifier)]
+        return [
+            dataset_summary(db, r) for r in records(db, 'project-dataset', identifier)
+        ]
 
 
-@router.post('/projects/{identifier}/source-files', status_code=201)
-async def create_source_file(identifier: str, file: UploadFile = File(...)):
+@router.post('/projects/{identifier}/datasets', status_code=201)
+def create_dataset(identifier: str, body: DatasetInput):
     with session() as db:
-        return await upload_source(db, identifier, file)
+        db.execute(text('BEGIN IMMEDIATE'))
+        data = save_dataset(db, identifier, body)
+        db.flush()
+        refresh_dataset(db, data['id'])
+        db.flush()
+        return dataset_summary(db, require(db, data['id']))
+
+
+@router.get('/project-datasets/{identifier}')
+def project_dataset(identifier: str):
+    with session() as db:
+        return dataset_summary(db, require(db, identifier, 'project-dataset'))
+
+
+@router.put('/project-datasets/{identifier}')
+def edit_dataset(identifier: str, body: DatasetInput):
+    with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
+        record = require(db, identifier, 'project-dataset')
+        return save_dataset(db, record.parent_id, body, record)
+
+
+@router.post('/project-datasets/{identifier}/refreshes', status_code=202)
+def refresh(identifier: str):
+    with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
+        return public_job(refresh_dataset(db, identifier))
+
+
+@router.get('/project-datasets/{identifier}/refreshes')
+def refreshes(identifier: str):
+    with session() as db:
+        require(db, identifier, 'project-dataset')
+        return [public_job(r.data) for r in records(db, 'dataset-refresh', identifier)]
+
+
+@router.get('/project-datasets/{identifier}/versions')
+def versions(identifier: str):
+    with session() as db:
+        require(db, identifier, 'project-dataset')
+        return [r.data for r in records(db, 'dataset', identifier)]
 
 
 @router.get('/projects/{identifier}/etls')

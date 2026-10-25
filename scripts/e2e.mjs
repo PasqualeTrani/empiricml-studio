@@ -1,5 +1,7 @@
+import { mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
+mkdirSync('.e2e-sources', { recursive: true });
 const args = [
   'compose',
   '-p',
@@ -15,6 +17,7 @@ function run(command, options) {
     env: {
       ...process.env,
       STUDIO_FRONTEND_PORT: '3001',
+      STUDIO_SOURCE_DIR: './.e2e-sources',
       E2E_BASE_URL: 'http://localhost:3001',
     },
   });

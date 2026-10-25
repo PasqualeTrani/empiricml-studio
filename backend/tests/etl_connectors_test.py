@@ -9,8 +9,8 @@ import pytest
 from studio.connector_secrets import encrypt
 from studio.connector_sql import validate_query
 from studio.connectors import LocalConnector, S3Connector, SqlConnector
-from studio.db import DATA_DIR
 from studio.etl_schemas import FileExtract, SqlExtract
+from studio.source_directories import source_root
 
 
 @pytest.mark.parametrize(
@@ -46,19 +46,21 @@ def test_dialect_read_queries(kind, query):
 def test_local_source_rejects_traversal_and_symlink(tmp_path):
     outside = tmp_path / 'outside.csv'
     outside.write_text('x\n1\n')
-    root = DATA_DIR / 'sources' / 'confined'
+    root = source_root() / 'confined'
     root.mkdir(parents=True, exist_ok=True)
     link = root / 'linked.csv'
     link.unlink(missing_ok=True)
     link.symlink_to(outside)
-    adapter = LocalConnector({'projectId': 'confined'})
+    adapter = LocalConnector(
+        {'projectId': 'confined', 'configuration': {'directory': 'confined'}}
+    )
     for path in ['../../outside.csv', str(outside), 'linked.csv']:
         with pytest.raises(ValueError):
-            adapter.load_data(FileExtract(path=path))
+            adapter.load_data(FileExtract(path=path, format='csv'))
 
 
 def test_real_excel_source():
-    root = DATA_DIR / 'sources' / 'excel'
+    root = source_root() / 'excel'
     root.mkdir(parents=True, exist_ok=True)
     path = root / 'book.xlsx'
     # Minimal Office Open XML workbook exercises the actual fastexcel reader.
@@ -75,7 +77,7 @@ def test_real_excel_source():
             archive.writestr(name, contents)
     path.write_bytes(buffer.getvalue())
     frame = (
-        LocalConnector({'projectId': 'excel'})
+        LocalConnector({'projectId': 'excel', 'configuration': {'directory': 'excel'}})
         .load_data(FileExtract(path='book.xlsx', format='excel'))
         .collect()
     )
@@ -116,8 +118,13 @@ def test_redshift_uses_cursor_protocol(monkeypatch):
     adapter = SqlConnector(
         {
             'kind': 'redshift',
-            'configuration': {},
-            'encryptedSecrets': encrypt({'uri': 'redshift://user:password@host/db'}),
+            'configuration': {
+                'host': 'host',
+                'port': '5439',
+                'user': 'user',
+                'database': 'db',
+            },
+            'encryptedSecrets': encrypt({'password': 'password'}),
         }
     )
     adapter.load_data(SqlExtract(query='SELECT 1')).collect()
@@ -209,3 +216,34 @@ def test_driver_errors_redact_password_and_service_account():
 def test_malformed_sql_is_a_validation_error():
     with pytest.raises(ValueError, match='query'):
         validate_query('SELECT * FROM', 'postgresql', {})
+
+
+def test_encoded_password_is_redacted_without_a_stored_uri():
+    from studio.connector_secrets import safe_error
+
+    record = {'encryptedSecrets': encrypt({'password': 'p@ss:/?'})}
+    assert (
+        safe_error(ValueError('failed p%40ss%3A%2F%3F p@ss:/?'), {'c': record})
+        == 'failed [redacted] [redacted]'
+    )
+
+
+def test_generic_oracle_connection_test_uses_dual(monkeypatch):
+    read = MagicMock(return_value=pl.DataFrame({'x': [1]}))
+    monkeypatch.setattr(pl, 'read_database_uri', read)
+    adapter = SqlConnector(
+        {
+            'kind': 'sql',
+            'configuration': {
+                'dialect': 'oracle',
+                'host': 'host',
+                'port': '1521',
+                'user': 'user',
+                'service': 'service',
+            },
+            'encryptedSecrets': encrypt({'password': 'password'}),
+        }
+    )
+    adapter.test()
+    assert read.call_args.args[0] == 'SELECT 1 FROM DUAL'
+    assert read.call_args.args[1].endswith('/service')

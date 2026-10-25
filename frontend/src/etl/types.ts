@@ -16,12 +16,6 @@ export interface Connector {
   configuration: Record<string, string>;
   configuredSecrets: string[];
 }
-export interface SourceFile {
-  id: string;
-  path: string;
-  name: string;
-  size: number;
-}
 export interface EtlNode {
   id: string;
   operation: string;
@@ -36,7 +30,7 @@ export interface EtlEdge {
   port: 'input' | 'left' | 'right';
 }
 export interface EtlDefinition {
-  version: 1;
+  version: 2;
   nodes: EtlNode[];
   edges: EtlEdge[];
   output: string | null;
@@ -69,6 +63,7 @@ export interface EtlPreview {
   disconnected: string[];
 }
 export interface EtlJob {
+  inputVersions?: Record<string, string>;
   id: string;
   status: Experiment['status'];
   error: string | null;
@@ -79,3 +74,22 @@ export type Expression =
   | { column: string }
   | { literal: unknown }
   | { op: string; args: Expression[] };
+
+export interface DatasetVersion extends Dataset {
+  projectDatasetId: string;
+  projectId: string;
+  createdAt: string;
+  path: string;
+}
+export interface ProjectDataset {
+  id: string;
+  projectId: string;
+  name: string;
+  description: string;
+  origin: 'connector' | 'etl';
+  source: Record<string, unknown>;
+  currentVersionId: string | null;
+  currentVersion: DatasetVersion | null;
+  operation: { id: string; status: string; error: string | null } | null;
+  updatedAt: string;
+}

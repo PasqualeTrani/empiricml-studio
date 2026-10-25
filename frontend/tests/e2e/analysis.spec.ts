@@ -1,3 +1,4 @@
+import { projectDataset } from './datasetFixture';
 import {
   addCanvasItem,
   closeCatalog,
@@ -20,17 +21,7 @@ async function createAnalysisLab(page: Page, problem: 'regression' | 'binary') {
         problem === 'binary' ? row % 2 : row * 2 + 1,
       ].join(','),
     ).join('\n');
-  const dataset = await page.request
-    .post('/api/v1/datasets', {
-      multipart: {
-        file: {
-          name: 'analysis.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from(csv),
-        },
-      },
-    })
-    .then((r) => r.json());
+  const dataset = await projectDataset(page, project.id, 'analysis.csv', csv);
   const lab = await page.request
     .post(`/api/v1/projects/${project.id}/laboratories`, {
       data: {

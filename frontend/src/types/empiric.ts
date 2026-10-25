@@ -11,7 +11,8 @@ export interface Column {
   type: string;
 }
 export interface Dataset {
-  latestEtlResult?: boolean;
+  createdAt?: string;
+  latestVersion?: boolean;
   projectId?: string;
   provenance?: { etlId: string; runId: string };
   id: string;
@@ -238,6 +239,7 @@ export interface Laboratory {
   experiments: Experiment[];
 }
 export interface Project {
+  datasets?: import('../etl/types').ProjectDataset[];
   etls?: { id: string; name: string; latestDatasetId: string | null }[];
   connectors?: { id: string; name: string }[];
   id: string;

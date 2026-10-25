@@ -1,3 +1,4 @@
+import { projectDataset } from './datasetFixture';
 import {
   addStep,
   addFeature,
@@ -10,16 +11,15 @@ import { expectFieldFocus } from './fieldFocus';
 import { expect, test } from '@playwright/test';
 
 const createdProjects: string[] = [];
-const createdDatasets: string[] = [];
 test.afterEach(async ({ request }) => {
   if (!process.env.E2E_CLEANUP) return;
-  for (const id of [...createdProjects, ...createdDatasets]) {
+  for (const id of createdProjects) {
     const response = await request.delete(`/api/v1/records/${id}`);
     expect(response.status()).toBe(204);
   }
 });
 
-test('empty workspace through upload, generated feature, real training and reload', async ({
+test('empty workspace through a project dataset, generated feature, real training and reload', async ({
   page,
 }, testInfo) => {
   page.on('response', async (response) => {
@@ -27,8 +27,6 @@ test('empty workspace through upload, generated feature, real training and reloa
       return;
     if (response.url().endsWith('/projects'))
       createdProjects.push((await response.json()).id);
-    if (response.url().endsWith('/datasets'))
-      createdDatasets.push((await response.json()).id);
   });
   page.on('pageerror', (error) => console.error(error.message));
   // External font availability must not block application checks.
@@ -51,26 +49,21 @@ test('empty workspace through upload, generated feature, real training and reloa
   );
   await page.getByLabel('Nome del Progetto').fill('End to end research');
   await page.getByRole('button', { name: /Crea Progetto/ }).click();
+  await expect.poll(() => createdProjects.length).toBe(1);
+  const csv =
+    'x,y\n' +
+    Array.from({ length: 80 }, (_, i) => `${i},${i * 2 + 1}`).join('\n');
+  const dataset = await projectDataset(
+    page,
+    createdProjects[0],
+    'sample.csv',
+    csv,
+  );
   await page
     .getByRole('button', { name: 'Nuovo Laboratorio', exact: true })
     .click();
   await page.getByLabel('Nome laboratorio').fill('Real regression');
-  const csv =
-    'x,y\n' +
-    Array.from({ length: 80 }, (_, i) => `${i},${i * 2 + 1}`).join('\n');
-  const uploaded = page.waitForResponse(
-    (response) =>
-      response.url().endsWith('/datasets') &&
-      response.request().method() === 'POST',
-  );
-  await page.getByLabel('Carica CSV o Parquet').setInputFiles({
-    name: 'sample.csv',
-    mimeType: 'text/csv',
-    buffer: Buffer.from(csv),
-  });
-  const uploadResponse = await uploaded;
-  expect(uploadResponse.status(), await uploadResponse.text()).toBe(201);
-  await expect(page.getByLabel('Dataset', { exact: true })).not.toHaveValue('');
+  await page.getByLabel('Dataset', { exact: true }).selectOption(dataset.id);
   await page.getByLabel('Target', { exact: true }).selectOption('y');
   await page.getByLabel('Problema', { exact: true }).selectOption('regression');
   await page.getByLabel('Fold', { exact: true }).fill('2');

@@ -4,6 +4,7 @@ import joblib
 import numpy as np
 import polars as pl
 import pytest
+from dataset_fixture_test import materialize
 from importance_test import snapshot
 from studio.db import DATA_DIR
 from studio.target import TRANSFORMS, transform_target
@@ -50,7 +51,8 @@ def upload_test(problem='regression'):
         f'{i},{i % 7},{i % 2 if problem == "binary" else 2 * i + 1}'
         for i in range(80, 100)
     )
-    return client.post('/api/v1/datasets', files={'file': ('test.csv', data)}).json()
+    project = client.get('/api/v1/projects').json()[0]
+    return materialize(client, project, 'test.csv', data)
 
 
 @pytest.mark.parametrize('problem', ['regression', 'binary'])

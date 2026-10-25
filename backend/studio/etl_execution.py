@@ -8,11 +8,13 @@ import time
 from pathlib import Path
 
 import polars as pl
+from studio.browser_inputs import cleanup_input, input_path
 from studio.connector_secrets import safe_error
-from studio.connectors import connector
+from studio.connectors import connector, extract, scan_file
 from studio.dataset_paths import dataset_path
 from studio.db import DATA_DIR, Record, insert, now, session, update
 from studio.etl_graph import compile_graph
+from studio.etl_schemas import FileExtract
 from studio.serialization import json_safe
 from studio.validation import ROW_ID
 
@@ -27,7 +29,20 @@ def execute(job, kind):
             ) from None
     config = job['configuration']
     target = job.get('nodeId') if kind == 'etl-preview' else None
-    frame, disconnected = compile_graph(config['definition'], job['connectors'], target)
+    if kind == 'dataset-refresh':
+        source = config['source']
+        if job.get('localInput'):
+            params = FileExtract(
+                **{k: v for k, v in source.items() if k != 'connectorId'}
+            )
+            frame = scan_file(input_path(job['localInput']), params)
+        else:
+            frame = extract(job['connectors'][source['connectorId']], source)
+        disconnected = []
+    else:
+        frame, disconnected = compile_graph(
+            config['definition'], job['datasets'], target
+        )
     if kind == 'etl-preview':
         result = frame.limit(5).collect()
         return {
@@ -35,7 +50,7 @@ def execute(job, kind):
             'rows': json_safe(result.to_dicts()),
             'disconnected': disconnected,
         }
-    path = DATA_DIR / 'etl-results' / config['id'] / job['id'] / config['filename']
+    path = DATA_DIR / job['output']['path']
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.partial')
     try:
@@ -57,13 +72,19 @@ def execute(job, kind):
         finally:
             os.close(descriptor)
         return {
-            'name': config['filename'],
+            'name': path.name,
+            'projectDatasetId': job['output']['projectDatasetId'],
             'rows': count,
             'columns': columns(schema),
             'preview': preview,
             'path': str(path.relative_to(DATA_DIR)),
             'projectId': config['projectId'],
-            'provenance': {'etlId': config['id'], 'runId': job['id']},
+            'provenance': {
+                'source': config.get('source'),
+                'etlId': config['id'] if kind == 'etl-run' else None,
+                'runId': job['id'],
+                'inputVersions': job.get('inputVersions', {}),
+            },
         }
     finally:
         temporary.unlink(missing_ok=True)
@@ -94,7 +115,14 @@ def controlled_execute(job, kind):
         process.start()
         while process.is_alive() and time.monotonic() < deadline:
             process.join(timeout=0.5)
-            (DATA_DIR / 'worker.heartbeat').touch()
+            (
+                DATA_DIR
+                / (
+                    'preview-worker.heartbeat'
+                    if kind == 'etl-preview'
+                    else 'worker.heartbeat'
+                )
+            ).touch()
         if process.is_alive():
             raise TimeoutError('ETL operation exceeded the configured timeout')
         if process.exitcode != 0 or not result_path.exists():
@@ -118,14 +146,19 @@ def process_etl(job, kind):
     try:
         result = controlled_execute(job, kind)
         with session() as db:
-            if kind == 'etl-run':
+            if kind in {'etl-run', 'dataset-refresh'}:
                 if not dataset_path(result).is_file():
-                    raise ValueError('ETL output file is missing')
-                result = insert(db, 'dataset', result, job['configuration']['id'])
-                update(
-                    db.get(Record, job['configuration']['id']),
-                    latestDatasetId=result['id'],
+                    raise ValueError('Output file is missing')
+                dataset_id = job['output']['projectDatasetId']
+                result = insert(
+                    db, 'dataset', result, dataset_id, job['output']['versionId']
                 )
+                update(db.get(Record, dataset_id), currentVersionId=result['id'])
+                if kind == 'etl-run':
+                    update(
+                        db.get(Record, job['configuration']['id']),
+                        latestDatasetId=result['id'],
+                    )
             update(
                 db.get(Record, job['id']),
                 status='completed',
@@ -142,8 +175,13 @@ def process_etl(job, kind):
                 finishedAt=now(),
             )
 
+    finally:
+        cleanup_input(job)
+
 
 def cleanup_output(job, kind):
-    if kind == 'etl-run':
-        directory = DATA_DIR / 'etl-results' / job['configuration']['id'] / job['id']
+    cleanup_input(job)
+    shutil.rmtree(DATA_DIR / 'etl-jobs' / job['id'], ignore_errors=True)
+    if kind in {'etl-run', 'dataset-refresh'} and job.get('output'):
+        directory = (DATA_DIR / job['output']['path']).parent
         shutil.rmtree(directory, ignore_errors=True)

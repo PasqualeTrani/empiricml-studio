@@ -1,10 +1,8 @@
-import { DescriptionField } from './DescriptionField';
-import { NameField } from './NameField';
 import { FormError } from './FormError';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useState, useEffect, useRef } from 'react';
 import { Project } from '../types/empiric';
-import { X, Sparkles } from 'lucide-react';
+import { X } from 'lucide-react';
 
 interface Props {
   isOpen: boolean;
@@ -37,9 +35,7 @@ export function CreateProjectModal({
     e.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setErrorMessage(
-        'Il nome del progetto è obbligatorio. Inserisci un titolo descrittivo.',
-      );
+      setErrorMessage('Il nome del progetto è obbligatorio');
       return;
     }
     if (trimmedName.length < 3) {
@@ -67,82 +63,86 @@ export function CreateProjectModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-project-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
     >
-      <div className="relative w-full max-w-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] rounded-2xl p-6 shadow-2xl overflow-hidden">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[var(--accent-subtle)] border border-[var(--accent-border)] flex items-center justify-center text-[var(--accent-primary)]">
-              <Sparkles className="w-5 h-5" aria-hidden="true" />
-            </div>
-            <div>
-              <h2
-                id="create-project-title"
-                className="text-base font-bold text-[var(--text-primary)]"
-              >
-                Nuovo Progetto
-              </h2>
-              <p className="text-xs text-[var(--text-muted)]">
-                Imposta i dettagli del contenitore per i tuoi benchmark
-              </p>
-            </div>
+      <div
+        className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <div className="relative w-full max-w-lg card animate-scale-in">
+        <div className="flex items-start justify-between p-5 border-b border-ink-700">
+          <div>
+            <h2
+              id="create-project-title"
+              className="text-lg font-semibold text-slate-100"
+            >
+              Nuovo progetto
+            </h2>
+            <p className="mt-0.5 text-sm text-slate-400">
+              Crea un nuovo workspace per i tuoi esperimenti
+            </p>
           </div>
-
           <button
             type="button"
             onClick={onClose}
-            className="min-w-[40px] min-h-[40px] p-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] rounded-lg hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            className="btn-ghost -mr-2 p-2 rounded-lg"
             aria-label="Chiudi finestra modale"
           >
-            <X className="w-5 h-5" />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Error Callout if validation fails */}
-        <FormError
-          message={errorMessage}
-          className="mt-4 p-3 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-fg)]/20 text-[var(--status-danger-fg)] flex items-start gap-2 text-xs"
-        />
+        <form onSubmit={handleSubmit}>
+          <div className="p-5 max-h-[60vh] overflow-y-auto space-y-4">
+            <FormError
+              message={errorMessage}
+              className="p-3 rounded-lg bg-error/10 border border-error/20 text-tertiary flex items-start gap-2 text-xs"
+            />
+            <div>
+              <label
+                htmlFor="project-name"
+                className="block text-sm font-medium text-slate-300 mb-1.5"
+              >
+                Nome del Progetto
+              </label>
+              <input
+                ref={inputRef}
+                id="project-name"
+                type="text"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (errorMessage) setErrorMessage('');
+                }}
+                placeholder="es. Customer Churn Analysis"
+                className="input"
+                autoComplete="off"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="project-desc"
+                className="block text-sm font-medium text-slate-300 mb-1.5"
+              >
+                Descrizione
+              </label>
+              <textarea
+                id="project-desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Breve descrizione degli obiettivi del progetto..."
+                rows={4}
+                className="input resize-none"
+              />
+            </div>
+          </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <NameField
-            id="project-name"
-            label="Nome del Progetto"
-            required
-            inputRef={inputRef}
-            placeholder="es. Valutazione Rischio Creditizio Retail"
-            value={name}
-            onChange={(value) => {
-              setName(value);
-              if (errorMessage) setErrorMessage('');
-            }}
-          />
-
-          <DescriptionField
-            label="Descrizione"
-            id="project-desc"
-            rows={3}
-            placeholder="Descrivi l’ambito applicativo o gli obiettivi del progetto..."
-            value={description}
-            onChange={setDescription}
-            className="w-full px-3.5 py-2.5 text-xs bg-[var(--bg-input)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors leading-relaxed resize-y"
-          />
-
-          <div className="pt-3 border-t border-[var(--border-subtle)] flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
+          <div className="flex items-center justify-end gap-2 p-5 border-t border-ink-700 bg-ink-900/50 rounded-b-xl">
+            <button type="button" onClick={onClose} className="btn-secondary">
               Annulla
             </button>
-            <button
-              type="submit"
-              className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:scale-95 rounded-lg transition-all shadow-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-            >
-              Crea Progetto
+            <button type="submit" className="btn-primary">
+              Crea progetto
             </button>
           </div>
         </form>

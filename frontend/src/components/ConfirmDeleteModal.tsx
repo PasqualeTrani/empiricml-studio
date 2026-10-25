@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { AlertTriangle, Trash2 } from 'lucide-react';
 
 interface Props {
   isOpen: boolean;
@@ -21,106 +21,143 @@ export function ConfirmDeleteModal({
   onConfirm,
   onCancel,
 }: Props) {
-  const cancelBtnRef = useRef<HTMLButtonElement>(null);
-
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const [confirmation, setConfirmation] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [previousTarget, setPreviousTarget] = useState(
+    `${itemType}:${itemName}`,
+  );
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  const submitting = useRef(false);
-  useEffect(() => {
+  const target = `${itemType}:${itemName}`;
+  if (target !== previousTarget) {
+    setPreviousTarget(target);
     setConfirmation('');
     setError('');
-  }, [isOpen, itemName, itemType]);
-  useModalFocus(
-    isOpen,
-    () => {
-      if (!submitting.current) onCancel();
-    },
-    cancelBtnRef,
-  );
-  const confirm = async () => {
-    if (confirmation !== 'delete' || submitting.current) return;
-    submitting.current = true;
-    setBusy(true);
+  }
+  const close = () => {
+    if (pending) return;
+    setConfirmation('');
     setError('');
-    try {
-      await onConfirm();
-    } catch (failure) {
-      setError(String(failure));
-    } finally {
-      submitting.current = false;
-      setBusy(false);
-    }
+    onCancel();
   };
+  useModalFocus(isOpen, close, cancelButtonRef);
 
   if (!isOpen) return null;
 
+  const requiresTyping = itemType === 'progetto';
+  const confirmed = !requiresTyping || confirmation === 'delete';
+
   return (
     <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-delete-title"
       aria-describedby="confirm-delete-desc"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
     >
-      <div className="w-full max-w-md rounded-2xl border p-6 shadow-2xl transition-all bg-[var(--bg-surface-elevated)] border-[var(--border-strong)] text-[var(--text-primary)]">
-        <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-[var(--status-danger-bg)] text-[var(--status-danger-fg)] border border-[var(--status-danger-fg)]/20">
-            <AlertTriangle
-              className="w-5 h-5 stroke-[2.2]"
-              aria-hidden="true"
-            />
-          </div>
-          <div className="flex-1">
-            <h3
-              id="confirm-delete-title"
-              className="text-base font-bold text-[var(--text-primary)]"
-            >
-              {title}
-            </h3>
-            <p
-              id="confirm-delete-desc"
-              className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed"
-            >
-              Stai per eliminare definitivamente il {itemType}{' '}
-              <strong className="text-[var(--text-primary)] font-semibold">
-                "{itemName}"
-              </strong>
-              .{' '}
-              {warningMessage ||
-                'Questa operazione non può essere annullata e cancellerà tutti i dati correlati.'}
-            </p>
+      <div
+        className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm"
+        onClick={close}
+        aria-hidden="true"
+      />
+
+      <div className="relative w-full max-w-md card animate-scale-in overflow-hidden">
+        <div className="flex items-start justify-between p-5 border-b border-ink-700">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-error/10 border border-error/25 flex items-center justify-center text-error shrink-0">
+              <AlertTriangle size={20} aria-hidden="true" />
+            </div>
+            <div>
+              <h2
+                id="confirm-delete-title"
+                className="text-lg font-semibold text-slate-100"
+              >
+                {title}
+              </h2>
+              <p className="text-xs text-slate-400">
+                Questa azione è irreversibile
+              </p>
+            </div>
           </div>
         </div>
 
-        <label className="delete-confirmation">
-          Digita delete per confermare
-          <input
-            value={confirmation}
-            disabled={busy}
-            autoComplete="off"
-            onChange={(event) => setConfirmation(event.target.value)}
-          />
-        </label>
-        {error && <p role="alert">{error}</p>}
-        {busy && <p role="status">Eliminazione in corso…</p>}
-        <div className="mt-6 pt-4 border-t border-[var(--border-subtle)] flex items-center justify-end gap-3">
+        <div className="p-5 space-y-4">
+          <div
+            id="confirm-delete-desc"
+            className="space-y-2 text-sm text-slate-300 leading-relaxed"
+          >
+            <p>
+              Stai per eliminare il {itemType}{' '}
+              <span className="font-semibold text-slate-100">“{itemName}”</span>
+              .
+            </p>
+            {warningMessage && (
+              <p className="text-slate-400">{warningMessage}</p>
+            )}
+          </div>
+
+          {requiresTyping && (
+            <div className="delete-confirmation">
+              <label
+                htmlFor="confirm-delete-input"
+                className="block text-sm font-medium text-slate-300 mb-1.5"
+              >
+                Digita{' '}
+                <code className="font-mono text-error">delete</code> per
+                confermare
+              </label>
+              <input
+                id="confirm-delete-input"
+                type="text"
+                autoComplete="off"
+                value={confirmation}
+                disabled={pending}
+                placeholder="delete"
+                onChange={(event) => setConfirmation(event.target.value)}
+                className="input font-mono"
+              />
+            </div>
+          )}
+
+          {error && (
+            <p
+              role="alert"
+              className="text-xs text-error bg-error/10 border border-error/20 rounded-lg px-3 py-2"
+            >
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-2 p-5 border-t border-ink-700 bg-ink-900/50 rounded-b-xl">
           <button
-            ref={cancelBtnRef}
+            ref={cancelButtonRef}
             type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className="min-h-[44px] px-4 py-2.5 text-xs font-semibold rounded-lg border border-[var(--border-strong)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors cursor-pointer"
+            disabled={pending}
+            onClick={close}
+            className="btn-secondary"
           >
             Annulla
           </button>
           <button
             type="button"
-            onClick={() => void confirm()}
-            disabled={confirmation !== 'delete' || busy}
-            className="min-h-[44px] px-4 py-2.5 text-xs font-semibold rounded-lg bg-[var(--status-danger-fg)] hover:opacity-90 active:scale-95 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--status-danger-fg)] transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+            disabled={!confirmed || pending}
+            onClick={async () => {
+              if (!confirmed || pending) return;
+              setPending(true);
+              setError('');
+              try {
+                await onConfirm();
+              } catch (failure) {
+                setError(
+                  failure instanceof Error ? failure.message : String(failure),
+                );
+              } finally {
+                setPending(false);
+              }
+            }}
+            className="btn bg-error text-white hover:bg-error/90 disabled:opacity-40"
           >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
             Elimina definitivamente
           </button>
         </div>

@@ -118,7 +118,9 @@ async function fixture(page: Page, count = 5) {
   await page
     .locator('.project-card')
     .filter({ hasText: 'Compact research' })
-    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
+  await page
+    .getByRole('tab', { name: 'Machine Learning', exact: true })
     .click();
 }
 
@@ -177,7 +179,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await fixture(page);
     await page
-      .getByRole('button', { name: 'Nuovo Laboratorio', exact: true })
+      .getByRole('button', { name: 'Nuovo laboratorio', exact: true })
       .click();
     await expect(
       page.getByText(/The dataset and evaluation protocol/),
@@ -203,19 +205,9 @@ for (const viewport of [
     await expectFieldFocus(page, page.getByLabel('Alpha (%)'));
     await expect(page.locator('input[type="date"]').first()).toHaveCSS(
       'color-scheme',
-      'light',
-    );
-    await capture(page, info, 'laboratory-light');
-    await page.evaluate(() => document.documentElement.classList.add('dark'));
-    await expectFieldFocus(page, page.getByLabel('Alpha (%)'));
-    await expect(page.locator('input[type="date"]').first()).toHaveCSS(
-      'color-scheme',
       'dark',
     );
     await capture(page, info, 'laboratory-dark');
-    await page.evaluate(() =>
-      document.documentElement.classList.remove('dark'),
-    );
     await page.getByText('Schema e prime 20 righe', { exact: true }).click();
     await expect(page.getByLabel('Nome laboratorio')).toHaveValue(
       'Temporal laboratory',
@@ -224,7 +216,6 @@ for (const viewport of [
     await page
       .locator('.laboratory-card')
       .filter({ hasText: 'Laboratory 1' })
-      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
     await page
       .getByRole('button', { name: 'Nuovo Esperimento', exact: true })

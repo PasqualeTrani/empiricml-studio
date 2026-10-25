@@ -17,7 +17,12 @@
       "command(docker run --rm --read-only --tmpfs /tmp -v /workspaces/empiricml-studio/backend:/app:ro -w /app -e DATA_DIR=/tmp/studio-tests -e PYTHONDONTWRITEBYTECODE=1 empiricml-studio-backend sh -c 'alembic upgrade head \u0026\u0026 pytest -q -o cache_dir=/tmp/pytest-cache')",
       "command(sh /tmp/install-qlty.sh)",
       "command(docker tag)",
-      "command(docker run --rm -v /tmp/e2e-results:/results mcr.microsoft.com/playwright:v1.64.0-noble chmod -R a+rX /results)"
+      "command(docker run --rm -v /tmp/e2e-results:/results mcr.microsoft.com/playwright:v1.64.0-noble chmod -R a+rX /results)",
+      "command(unzip)",
+      "command(find /workspaces/empiricml-studio/frontend -maxdepth 4 -not -path '*/node_modules*' -not -path '*/dist*')",
+      "command(find /home/codespace/.gemini/antigravity-cli/brain/b8f59c9d-71c5-4941-97ff-6d72333cd68a/scratch/bolt/.aistudio -type f)",
+      "command(find /workspaces/empiricml-studio/frontend/src/components -maxdepth 2 -type f)",
+      "command(node scripts/e2e.mjs)"
     ]
   },
   "trustedWorkspaces": [

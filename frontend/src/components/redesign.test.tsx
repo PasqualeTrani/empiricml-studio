@@ -5,13 +5,13 @@ import { ImportanceChart } from './ImportanceChart';
 import { CanvasSlot } from './CanvasNodes';
 import { Project } from '../types/empiric';
 
-it('changes project layout and isolates card actions from navigation', () => {
+it('opens a project when clicking its card and isolates card deletion from navigation', () => {
   const open = vi.fn(),
     remove = vi.fn();
   const project: Project = {
     id: 'p',
     name: 'Research',
-    description: '',
+    description: 'Studio empirico',
     createdAt: '2026-10-15T00:00:00Z',
     updatedAt: '2026-10-15T00:00:00Z',
     laboratories: [],
@@ -24,25 +24,14 @@ it('changes project layout and isolates card actions from navigation', () => {
       onOpenNewProject={vi.fn()}
     />,
   );
-  for (const layout of ['Vista elenco', 'Vista griglia']) {
-    fireEvent.click(screen.getByRole('button', { name: layout }));
-    expect(!!view.container.querySelector('.project-list')).toBe(
-      layout === 'Vista elenco',
-    );
-    const card = view.container.querySelector('.project-card')!;
-    expect(card.hasAttribute('role')).toBe(false);
-    expect(card.hasAttribute('tabindex')).toBe(false);
-    fireEvent.click(card);
-    fireEvent.keyDown(card, { key: 'Enter' });
-    fireEvent.keyDown(card, { key: ' ' });
-    expect(open).not.toHaveBeenCalled();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Elimina progetto Research' }),
-    );
-    expect(remove).toHaveBeenCalledWith('p');
-    expect(open).not.toHaveBeenCalled();
-  }
-  fireEvent.click(screen.getByRole('button', { name: 'Visualizza dettagli' }));
+  const card = view.container.querySelector('.project-card')!;
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Elimina progetto Research' }),
+  );
+  expect(remove).toHaveBeenCalledWith('p');
+  expect(open).not.toHaveBeenCalled();
+
+  fireEvent.click(card);
   expect(open).toHaveBeenCalledWith('p');
 });
 

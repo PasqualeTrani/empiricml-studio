@@ -4,7 +4,7 @@ import {
   overviewPillars,
 } from './LaboratoryPillars';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { ProjectsView } from './ProjectsView';
 import { ProjectDetailView } from './ProjectDetailView';
 import { Project, Laboratory } from '../types/empiric';
@@ -19,9 +19,15 @@ const project: Project = {
   laboratories: [],
 };
 
+afterEach(() => vi.unstubAllGlobals());
+
 it.each(['', '   ', 'Saved project description'])(
-  'omits empty descriptions and retains saved text: %j',
+  'omits empty descriptions in ProjectHeader and retains saved text: %j',
   (description) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200, json: async () => [] })),
+    );
     const props = { ...project, description };
     const view = render(
       <ProjectsView
@@ -34,15 +40,9 @@ it.each(['', '   ', 'Saved project description'])(
     const card = screen
       .getByRole('heading', { name: 'Research' })
       .closest('.project-card')!;
-    const paragraph = card
-      .querySelector('h2')
-      ?.parentElement?.querySelector('p:not(.project-date)');
+    const paragraph = card.querySelector('p');
     expect(paragraph?.textContent?.trim() ?? '').toBe(description.trim());
-    if (!description.trim()) expect(paragraph).toBeNull();
-    expect(screen.queryByText(/Monitora i laboratori/)).toBeNull();
-    expect(screen.getByText(/Aggiornato:/).textContent).toContain(
-      '2026-10-08 14:05 UTC',
-    );
+    expect(card.textContent).toContain('ott 26');
     view.unmount();
     const detail = render(
       <ProjectDetailView
@@ -55,16 +55,13 @@ it.each(['', '   ', 'Saved project description'])(
     );
     const detailParagraph = detail.container
       .querySelector('h1')
-      ?.parentElement?.querySelector('p:not(.project-date)');
+      ?.parentElement?.querySelector('p');
     expect(detailParagraph?.textContent?.trim() ?? '').toBe(description.trim());
-    if (!description.trim()) expect(detailParagraph).toBeNull();
-    expect(screen.getByText(/Creato il/).textContent).toContain(
-      '2026-10-07 22:05 UTC',
-    );
+    if (!description.trim()) expect(detailParagraph ?? null).toBeNull();
   },
 );
 
-it('opens laboratories only through explicit controls', () => {
+it('opens laboratories by clicking the card in Machine Learning section and isolates delete', () => {
   const open = vi.fn(),
     remove = vi.fn();
   render(
@@ -81,28 +78,22 @@ it('opens laboratories only through explicit controls', () => {
           } as Laboratory,
         ],
       }}
+      initialSection="ml"
       onBack={vi.fn()}
       onSelectLab={open}
       onOpenNewLab={vi.fn()}
       onDeleteLab={remove}
     />,
   );
-  expect(screen.getByRole('heading', { name: /^Laboratori$/ })).toBeTruthy();
   const card = screen
     .getByRole('heading', { name: 'Lab' })
     .closest('.laboratory-card')!;
-  expect(card.hasAttribute('tabindex')).toBe(false);
-  expect(card.hasAttribute('role')).toBe(false);
-  fireEvent.click(card);
-  fireEvent.keyDown(card, { key: 'Enter' });
-  fireEvent.keyDown(card, { key: ' ' });
-  expect(open).not.toHaveBeenCalled();
   fireEvent.click(
     screen.getByRole('button', { name: 'Elimina laboratorio Lab' }),
   );
   expect(remove).toHaveBeenCalledWith('lab');
   expect(open).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Visualizza dettagli' }));
+  fireEvent.click(card);
   expect(open).toHaveBeenCalledWith('lab');
   expect(screen.getByText('1 completati')).toBeTruthy();
   expect(screen.getByText('1 in corso')).toBeTruthy();

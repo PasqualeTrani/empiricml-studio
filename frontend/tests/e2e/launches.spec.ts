@@ -41,12 +41,13 @@ for (const width of [390, 1280]) {
       await page
         .locator('.project-card')
         .filter({ hasText: 'Launch browser verification' })
-        .getByRole('button', { name: 'Visualizza dettagli' })
+        .click();
+      await page
+        .getByRole('tab', { name: 'Machine Learning', exact: true })
         .click();
       await page
         .locator('.laboratory-card')
         .filter({ hasText: 'Launch laboratory' })
-        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await openEditor(page);
       await page
@@ -69,12 +70,13 @@ for (const width of [390, 1280]) {
       await page
         .locator('.project-card')
         .filter({ hasText: 'Launch browser verification' })
-        .getByRole('button', { name: 'Visualizza dettagli' })
+        .click();
+      await page
+        .getByRole('tab', { name: 'Machine Learning', exact: true })
         .click();
       await page
         .locator('.laboratory-card')
         .filter({ hasText: 'Launch laboratory' })
-        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
         .getByRole('row', {
@@ -167,12 +169,13 @@ for (const zoom of [50, 100, 200]) {
       await page
         .locator('.project-card')
         .filter({ hasText: 'Launch browser verification' })
-        .getByRole('button', { name: 'Visualizza dettagli' })
+        .click();
+      await page
+        .getByRole('tab', { name: 'Machine Learning', exact: true })
         .click();
       await page
         .locator('.laboratory-card')
         .filter({ hasText: 'Launch laboratory' })
-        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })

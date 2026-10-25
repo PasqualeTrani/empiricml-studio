@@ -67,8 +67,15 @@ for (const viewport of [
     await page
       .locator('.project-card')
       .filter({ hasText: `${project.name}` })
-      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
+    await page
+      .getByRole('tab', { name: 'Machine Learning', exact: true })
+      .click();
+    await page
+      .locator('.laboratory-card')
+      .filter({ hasText: 'External validation' })
+      .click();
+
     const opener = page.getByRole('button', { name: 'Aggiungi test set' });
     await opener.focus();
     await opener.press('Enter');
@@ -96,11 +103,6 @@ for (const viewport of [
       page.getByText('Test set: external-csv-data.parquet'),
     ).toBeVisible();
     await expect(opener).toHaveCount(0);
-    await page
-      .locator('.laboratory-card')
-      .filter({ hasText: 'External validation' })
-      .getByRole('button', { name: 'Visualizza dettagli' })
-      .click();
     await expect(
       page.getByRole('heading', { name: 'Valutazione finale sul test set' }),
     ).toHaveCount(0);
@@ -144,7 +146,6 @@ for (const viewport of [
     await page
       .locator('.laboratory-card')
       .filter({ hasText: 'External validation' })
-      .getByRole('button', { name: 'Visualizza dettagli' })
       .click();
     await expect(compact).toHaveAttribute('aria-checked', 'false');
     const saved = await request

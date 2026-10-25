@@ -1,5 +1,5 @@
 import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { copyExperimentConfiguration } from '../hooks/experimentComposition';
 import { ChevronLeft, Plus, TestTube as TestTube2 } from 'lucide-react';
 import {
@@ -13,21 +13,36 @@ import { LaboratoryPillars, overviewPillars } from './LaboratoryPillars';
 import { NativeResultsTable } from './NativeResultsTable';
 import { ComparisonPanel } from './ComparisonPanel';
 import { statusLabel } from './ExperimentStatus';
+import { TestDatasetModal } from './TestDatasetModal';
 
 interface Props {
   project: Project;
   laboratory: Laboratory;
   onBack: () => void;
+  onRefresh?: () => void | Promise<void>;
   onOpenNewExperiment: (configuration?: EditorConfiguration) => void;
   onInspectExperiment: (experiment: Experiment, focus?: AnalysisFocus) => void;
 }
 export function LaboratoryDetailView({
   project,
-  laboratory,
+  laboratory: initialLaboratory,
   onBack,
+  onRefresh,
   onOpenNewExperiment,
   onInspectExperiment,
 }: Props) {
+  const [attachedLab, setAttachedLab] = useState<Laboratory | null>(null);
+  const [attaching, setAttaching] = useState(false);
+  const newExpButton = useRef<HTMLButtonElement | null>(null);
+  const laboratory =
+    attachedLab && attachedLab.id === initialLaboratory.id
+      ? {
+          ...initialLaboratory,
+          testDatasetId: attachedLab.testDatasetId,
+          testDatasetName: attachedLab.testDatasetName,
+        }
+      : initialLaboratory;
+
   const [analysis, setAnalysis] = useState<{
     experiment: Experiment;
     kind: AnalysisFocus['kind'];
@@ -49,6 +64,18 @@ export function LaboratoryDetailView({
   );
   return (
     <>
+      {attaching && (
+        <TestDatasetModal
+          laboratory={laboratory}
+          onClose={() => setAttaching(false)}
+          onAttached={(saved) => {
+            setAttachedLab(saved);
+            setAttaching(false);
+            requestAnimationFrame(() => newExpButton.current?.focus());
+            void onRefresh?.();
+          }}
+        />
+      )}
       {analysis && (
         <FeatureAnalysisDialog
           experiment={analysis.experiment}
@@ -62,7 +89,7 @@ export function LaboratoryDetailView({
           }}
         />
       )}
-      <div className="laboratory-view space-y-6 pb-16">
+      <div className="laboratory-view max-w-7xl mx-auto px-5 lg:px-8 py-6 space-y-6 pb-16">
         <nav
           aria-label="Percorso di navigazione"
           className="flex items-center gap-2 text-xs text-[var(--text-muted)]"
@@ -85,7 +112,7 @@ export function LaboratoryDetailView({
           </span>
         </nav>
 
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-2 gap-4 border-b border-[var(--border-subtle)]">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-4 gap-4 border-b border-[var(--border-subtle)]">
           <div className="space-y-1.5 max-w-3xl">
             <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight">
               {laboratory.name}
@@ -97,10 +124,28 @@ export function LaboratoryDetailView({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
+            {laboratory.testDatasetId ? (
+              <span
+                className="text-xs text-slate-300 px-3 py-2 rounded-lg bg-ink-800 border border-ink-700 font-mono"
+                title="Associazione immutabile"
+              >
+                Test set: {laboratory.testDatasetName}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="btn-secondary test-set-action"
+                aria-label="Aggiungi test set"
+                onClick={() => setAttaching(true)}
+              >
+                <Plus size={16} aria-hidden="true" /> Test set
+              </button>
+            )}
             <button
+              ref={newExpButton}
               onClick={() => onOpenNewExperiment()}
-              className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:scale-95 rounded-lg transition-all shadow-sm flex items-center gap-2 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2"
+              className="btn-primary min-h-[40px]"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
               <span>Nuovo Esperimento</span>

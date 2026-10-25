@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-label="Icona progetti EmpiricML: tre livelli sovrapposti">
+<defs>
+   <linearGradient id="topGradient" x1="0" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#ebd4cb"/><stop offset="0.55" stop-color="#da9f93"/><stop offset="1" stop-color="#da9f93"/></linearGradient>
+   <linearGradient id="middleGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#da9f93"/><stop offset="0.6" stop-color="#b6465f"/><stop offset="1" stop-color="#890620"/></linearGradient>
+   <linearGradient id="bottomGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6465f"/><stop offset="1" stop-color="#890620"/></linearGradient>
+   <linearGradient id="badgeGradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#000b29"/><stop offset="1" stop-color="#890620" stop-opacity="0.55"/></linearGradient>
+ </defs>
+<path d="M 28.5 29.00 C 30.7 27.65 33.3 27.65 35.5 29.00 L 52.1 38.60 C 54.8 40.20 54.8 43.10 52.1 44.70 L 35.5 54.30 C 33.3 55.65 30.7 55.65 28.5 54.30 L 11.9 44.70 C 9.2 43.10 9.2 40.20 11.9 38.60 Z" fill="url(#bottomGradient)" stroke="#ebd4cb" stroke-opacity="0.18" stroke-width="0.7"/>
+<path d="M 28.5 20.00 C 30.7 18.65 33.3 18.65 35.5 20.00 L 52.1 29.60 C 54.8 31.20 54.8 34.10 52.1 35.70 L 35.5 45.30 C 33.3 46.65 30.7 46.65 28.5 45.30 L 11.9 35.70 C 9.2 34.10 9.2 31.20 11.9 29.60 Z" fill="url(#middleGradient)" stroke="#ebd4cb" stroke-opacity="0.18" stroke-width="0.7"/>
+<path d="M 28.5 11.00 C 30.7 9.65 33.3 9.65 35.5 11.00 L 52.1 20.60 C 54.8 22.20 54.8 25.10 52.1 26.70 L 35.5 36.30 C 33.3 37.65 30.7 37.65 28.5 36.30 L 11.9 26.70 C 9.2 25.10 9.2 22.20 11.9 20.60 Z" fill="url(#topGradient)" stroke="#ebd4cb" stroke-opacity="0.18" stroke-width="0.7"/>
+</svg>

@@ -33,12 +33,13 @@ for (const width of [390, 1440]) {
       await page
         .locator('.project-card')
         .filter({ hasText: `${project.name}` })
-        .getByRole('button', { name: 'Visualizza dettagli' })
+        .click();
+      await page
+        .getByRole('tab', { name: 'Machine Learning', exact: true })
         .click();
       await page
         .locator('.laboratory-card')
         .filter({ hasText: `${lab.name}` })
-        .getByRole('button', { name: 'Visualizza dettagli' })
         .click();
       const checkbox = page.getByRole('checkbox', {
         name: 'Seleziona esperimento Source tree',

@@ -1,23 +1,7 @@
-import { formatTimestamp } from './formatTimestamp';
-import { SearchField, projectSearch } from './SearchField';
-import { DeleteButton } from './DeleteButton';
-import { EmptyState } from './EmptyState';
-import { WorkspaceStats } from './WorkspaceStats';
 import { useState, useMemo } from 'react';
+import { Plus, Calendar, Trash2, Search, FolderPlus } from 'lucide-react';
 import { Project } from '../types/empiric';
-import {
-  Calendar,
-  Folder,
-  LayoutGrid,
-  List,
-  Atom,
-  FlaskConical,
-  Clock,
-  CircleCheck as CheckCircle2,
-  TestTube as TestTube2,
-  Plus,
-  ArrowRight,
-} from 'lucide-react';
+import projectIconUrl from '../assets/empiricml-project-icon.svg';
 
 interface Props {
   projects: Project[];
@@ -32,270 +16,162 @@ export function ProjectsView({
   onOpenNewProject,
   onDeleteProject,
 }: Props) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [list, setList] = useState(false);
+  const [search, setSearch] = useState('');
 
-  const filteredProjects = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase().trim();
     if (!q) return projects;
-    return projects.filter((p) => {
-      return (
+    return projects.filter(
+      (p) =>
         p.name.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.laboratories.some(
-          (lab) =>
-            lab.name.toLowerCase().includes(q) ||
-            lab.datasetName.toLowerCase().includes(q),
-        )
-      );
-    });
-  }, [projects, searchQuery]);
+        p.description.toLowerCase().includes(q),
+    );
+  }, [projects, search]);
 
   return (
-    <div className="projects-view space-y-6 pb-16">
-      {/* View Header with Clear Hierarchy */}
-      <div className="projects-heading flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2 border-b border-[var(--border-subtle)]">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            Progetti <span>di</span> Machine Learning
-          </h1>
-          <p>
-            Organizza i tuoi progetti, esplora i laboratori e analizza i
-            risultati dei tuoi esperimenti.
-          </p>
-        </div>
-
-        {/* Primary CTA (prominent on desktop & mobile) */}
-        <button
-          onClick={onOpenNewProject}
-          className="min-h-[44px] px-5 py-2.5 text-xs font-semibold text-[var(--accent-primary-fg)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] active:scale-[0.98] rounded-lg transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-2 shrink-0"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
-          <span>Nuovo Progetto</span>
-        </button>
-      </div>
-
-      {/* Workspace-at-a-glance stats */}
-      <WorkspaceStats projects={projects} />
-
-      {/* Search and Filter Bar with Status Text */}
-      <div className="projects-toolbar flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <SearchField
-          presentation={projectSearch}
-          value={searchQuery}
-          onChange={setSearchQuery}
-        />
-
-        {/* System status: Filter count feedback */}
-        <div className="text-xs font-mono text-[var(--text-muted)] shrink-0 self-center">
-          <span>{filteredProjects.length}</span> di{' '}
-          <span>{projects.length}</span> progetti mostrati
-        </div>
-        <div
-          className="view-toggle"
-          role="group"
-          aria-label="Visualizzazione progetti"
-        >
-          <button
-            type="button"
-            aria-label="Vista griglia"
-            aria-pressed={!list}
-            onClick={() => setList(false)}
-          >
-            <LayoutGrid size={22} />
-          </button>
-          <button
-            type="button"
-            aria-label="Vista elenco"
-            aria-pressed={list}
-            onClick={() => setList(true)}
-          >
-            <List size={22} />
-          </button>
+    <div className="min-h-[calc(100vh-4rem)]">
+      {/* Hero header */}
+      <div className="relative overflow-hidden border-b border-ink-700">
+        <div className="absolute inset-0 grid-pattern opacity-60" />
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-teal-500/10 blur-3xl" />
+        <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-amber-500/5 blur-3xl" />
+        <div className="relative px-5 lg:px-8 py-14 lg:py-20 max-w-7xl mx-auto">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div>
+              <h1 className="text-3xl lg:text-4xl font-bold text-slate-100 tracking-tight">
+                I tuoi progetti
+              </h1>
+              <p className="mt-2 text-slate-400 max-w-xl">
+                Esplora, sperimenta e metti in produzione modelli di machine
+                learning con il rigore del metodo scientifico.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenNewProject}
+              className="btn-primary group shrink-0"
+            >
+              <Plus
+                size={18}
+                className="transition group-hover:rotate-90 duration-300"
+              />
+              Nuovo progetto
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Projects Grid or Empty State */}
-      {filteredProjects.length === 0 ? (
-        <EmptyState
-          icon={Atom}
-          title={
-            searchQuery
-              ? 'Nessun risultato trovato'
-              : 'Nessun progetto registrato'
-          }
-          description={
-            searchQuery
-              ? `Nessun progetto corrisponde alla ricerca "${searchQuery}". Prova con un termine diverso oppure svuota il filtro.`
-              : 'Inizia creando il tuo primo progetto di validazione per strutturare dataset e benchmark empirici.'
-          }
-          action={
-            searchQuery
-              ? undefined
-              : { label: '+ Crea il primo Progetto', onClick: onOpenNewProject }
-          }
-          secondaryAction={
-            searchQuery
-              ? { label: 'Azzera ricerca', onClick: () => setSearchQuery('') }
-              : undefined
-          }
-        />
-      ) : (
-        <ProjectCards
-          list={list}
-          filteredProjects={filteredProjects}
-          onSelectProject={onSelectProject}
-          onDeleteProject={onDeleteProject}
-        />
-      )}
-    </div>
-  );
-}
-
-function ProjectCards({
-  list,
-  filteredProjects,
-  onSelectProject,
-  onDeleteProject,
-}: {
-  list: boolean;
-  filteredProjects: Project[];
-  onSelectProject: (projectId: string) => void;
-  onDeleteProject: (projectId: string) => void;
-}) {
-  return (
-    <div className={`project-grid${list ? ' project-list' : ''}`}>
-      {filteredProjects.map((project) => {
-        const totalLabs = project.laboratories.length;
-        const allExperiments = project.laboratories.flatMap(
-          (l) => l.experiments,
-        );
-        const totalExperiments = allExperiments.length;
-        const completedExperiments = allExperiments.filter(
-          (e) => e.status === 'completed',
-        ).length;
-        const runningExperiments = allExperiments.filter(
-          (e) => e.status === 'running',
-        ).length;
-
-        return (
-          <div
-            key={project.id}
-            className="project-card relative flex flex-col justify-between rounded-xl border overflow-hidden p-5 bg-[var(--bg-surface)] border-[var(--border-subtle)]"
-          >
-            <div className="project-card-heading">
-              <span className="folder-icon">
-                <Folder aria-hidden="true" />
-              </span>
-              <div className="project-card-identity">
-                <h2>{project.name}</h2>
-                <p className="project-date">
-                  <Calendar size={20} aria-hidden="true" /> Aggiornato:{' '}
-                  {formatTimestamp(project.updatedAt)}
-                </p>
-                {project.description.trim() && <p>{project.description}</p>}
-
-                {/* Laboratory name chips (visual only) */}
-                {project.laboratories.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {project.laboratories.slice(0, 3).map((lab) => (
-                      <span
-                        key={lab.id}
-                        className="inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--text-muted)] max-w-40 truncate"
-                      >
-                        {lab.name}
-                      </span>
-                    ))}
-                    {project.laboratories.length > 3 && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--accent-primary)]">
-                        +{project.laboratories.length - 3}
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Footer: laboratory and experiment counts */}
-            <div className="project-card-summary">
-              {/* Laboratori Count */}
-              <div className="project-stat">
-                <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-medium">
-                  <FlaskConical
-                    className="w-3.5 h-3.5 text-[var(--accent-primary)]"
-                    aria-hidden="true"
-                  />
-                  <span>Laboratori</span>
-                </div>
-                <span className="font-mono font-bold text-[var(--accent-primary)] tabular-nums text-xs">
-                  {totalLabs}
-                </span>
-              </div>
-
-              {/* Experiment count with accessible breakdown (text + icon) */}
-              <div className="project-stat">
-                <div className="flex items-center gap-1.5 text-[var(--text-secondary)] font-medium">
-                  <TestTube2
-                    className="w-3.5 h-3.5 text-[var(--accent-primary)]"
-                    aria-hidden="true"
-                  />
-                  <span>Esperimenti</span>
-                </div>
-                <div className="font-mono text-[11px] flex items-center gap-2">
-                  <span className="text-[var(--text-primary)] font-bold tabular-nums">
-                    {totalExperiments}
-                  </span>
-                  <span
-                    className="text-[var(--border-strong)]"
-                    aria-hidden="true"
-                  >
-                    ·
-                  </span>
-                  <span
-                    className="text-[var(--status-success-fg)] flex items-center gap-1"
-                    title={`${completedExperiments} completati`}
-                  >
-                    <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                    <span>{completedExperiments} completati</span>
-                  </span>
-                  {runningExperiments > 0 && (
-                    <>
-                      <span
-                        className="text-[var(--border-strong)]"
-                        aria-hidden="true"
-                      >
-                        ·
-                      </span>
-                      <span
-                        className="text-[var(--status-warning-fg)] flex items-center gap-1"
-                        title={`${runningExperiments} in corso`}
-                      >
-                        <Clock className="w-3 h-3" aria-hidden="true" />
-                        <span>{runningExperiments} in corso</span>
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-            <div className="card-actions">
-              <button
-                type="button"
-                className="project-open"
-                onClick={() => onSelectProject(project.id)}
-              >
-                Visualizza dettagli <ArrowRight size={22} aria-hidden="true" />
-              </button>
-              <DeleteButton
-                label={`Elimina progetto ${project.name}`}
-                onDelete={() => onDeleteProject(project.id)}
-                className="card-delete"
-                text="Elimina progetto"
+      {/* Content */}
+      <div className="px-5 lg:px-8 py-8 max-w-7xl mx-auto">
+        {projects.length > 0 && (
+          <div className="flex items-center gap-3 mb-6">
+            <div className="relative flex-1 max-w-sm">
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+              />
+              <input
+                type="search"
+                aria-label="Cerca progetto"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cerca progetto..."
+                className="input pl-9"
               />
             </div>
+            <span className="text-sm text-slate-500">
+              {filtered.length} progetti
+            </span>
           </div>
-        );
-      })}
+        )}
+
+        {filtered.length === 0 && projects.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 text-center animate-fade-in">
+            <div className="flex items-center justify-center w-20 h-20 rounded-2xl bg-ink-800 border border-ink-700 mb-6">
+              <FolderPlus size={36} className="text-slate-500" />
+            </div>
+            <h3 className="text-xl font-semibold text-slate-200">
+              Nessun progetto ancora
+            </h3>
+            <p className="mt-2 max-w-sm text-slate-400">
+              Crea il tuo primo progetto per iniziare a costruire pipeline dati,
+              esperimenti ML e dashboard esplorative.
+            </p>
+            <button
+              type="button"
+              onClick={onOpenNewProject}
+              className="btn-primary group mt-6"
+            >
+              <Plus
+                size={18}
+                className="transition group-hover:rotate-90 duration-300"
+              />
+              Crea il primo progetto
+            </button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="text-center py-20 text-slate-400">
+            Nessun risultato per "{search}".
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filtered.map((project, idx) => (
+              <div
+                key={project.id}
+                className="project-card group card-hover animate-slide-up cursor-pointer relative"
+                style={{
+                  animationDelay: `${idx * 50}ms`,
+                  animationFillMode: 'backwards',
+                }}
+                onClick={() => onSelectProject(project.id)}
+              >
+                <div className="p-5">
+                  <div className="flex items-start justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-teal-500/20 to-teal-700/10 border border-teal-500/20 flex items-center justify-center shrink-0">
+                        <img
+                          src={projectIconUrl}
+                          alt=""
+                          className="w-7 h-7 object-contain"
+                        />
+                      </div>
+                      <h3 className="font-semibold text-slate-100 group-hover:text-teal-300 transition-colors">
+                        {project.name}
+                      </h3>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-400 line-clamp-3 min-h-[3.75rem]">
+                    {project.description}
+                  </p>
+
+                  <div className="flex items-center gap-4 mt-4 pt-4 border-t border-ink-700">
+                    <span className="flex items-center gap-1.5 text-xs text-slate-500 ml-auto">
+                      <Calendar size={12} />
+                      {new Date(project.createdAt).toLocaleDateString('it-IT', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteProject(project.id);
+                  }}
+                  className="absolute top-3 right-3 p-2 rounded-lg text-slate-600 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-error/10 hover:text-error transition-all duration-200 cursor-pointer"
+                  aria-label={`Elimina progetto ${project.name}`}
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

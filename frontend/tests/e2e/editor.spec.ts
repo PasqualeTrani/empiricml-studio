@@ -7,12 +7,13 @@ async function enterLaboratory(page: Page) {
   await page
     .locator('.project-card')
     .filter({ hasText: 'Launch browser verification' })
-    .getByRole('button', { name: 'Visualizza dettagli' })
+    .click();
+  await page
+    .getByRole('tab', { name: 'Machine Learning', exact: true })
     .click();
   await page
     .locator('.laboratory-card')
     .filter({ hasText: 'Launch laboratory' })
-    .getByRole('button', { name: 'Visualizza dettagli' })
     .click();
 }
 

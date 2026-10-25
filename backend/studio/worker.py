@@ -1,10 +1,11 @@
-"""One worker owns the persistent queue; running jobs become interrupted on restart."""
+"""Each worker owns assigned job kinds and recovers only its interrupted jobs."""
 
 import fcntl
 import logging
+import os
 import time
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from studio.analyses import evaluate_test, select_features
 from studio.db import DATA_DIR, Record, now, session, update
 from studio.etl_execution import cleanup_output, process_etl
@@ -17,22 +18,22 @@ from studio.training import preview
 logger = logging.getLogger(__name__)
 
 
+def worker_kinds():
+    if os.environ.get('STUDIO_WORKER_ROLE') == 'preview':
+        return ['etl-preview']
+    return [
+        *(ETL_JOBS - {'etl-preview'}),
+        'experiment',
+        'preview',
+        'feature-importance',
+        'feature-selection',
+        'test-evaluation',
+    ]
+
+
 def recover():
     with session() as db:
-        for record in db.scalars(
-            select(Record).where(
-                Record.kind.in_(
-                    [
-                        *ETL_JOBS,
-                        'experiment',
-                        'preview',
-                        'feature-importance',
-                        'feature-selection',
-                        'test-evaluation',
-                    ]
-                )
-            )
-        ):
+        for record in db.scalars(select(Record).where(Record.kind.in_(worker_kinds()))):
             if record.data['status'] == 'running':
                 if record.kind in ETL_JOBS:
                     cleanup_output(record.data, record.kind)
@@ -45,20 +46,8 @@ def recover():
 
 def process_one():
     with session() as db:
-        jobs = db.scalars(
-            select(Record).where(
-                Record.kind.in_(
-                    [
-                        *ETL_JOBS,
-                        'experiment',
-                        'preview',
-                        'feature-importance',
-                        'feature-selection',
-                        'test-evaluation',
-                    ]
-                )
-            )
-        ).all()
+        db.execute(text('BEGIN IMMEDIATE'))
+        jobs = db.scalars(select(Record).where(Record.kind.in_(worker_kinds()))).all()
         queued = sorted(
             (r for r in jobs if r.data['status'] == 'queued'),
             key=lambda r: r.data['createdAt'],
@@ -123,13 +112,18 @@ def process_one():
 
 def main():
     logging.basicConfig(level=logging.INFO)
-    with (DATA_DIR / 'worker.lock').open('w') as lock:
+    name = (
+        'preview-worker'
+        if os.environ.get('STUDIO_WORKER_ROLE') == 'preview'
+        else 'worker'
+    )
+    with (DATA_DIR / f'{name}.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         recover()
         while True:
             if not process_one():
                 time.sleep(1)
-            (DATA_DIR / 'worker.heartbeat').touch()
+            (DATA_DIR / f'{name}.heartbeat').touch()
 
 
 if __name__ == '__main__':

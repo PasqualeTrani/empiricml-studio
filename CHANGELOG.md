@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.0.0 (2026-10-25)
+
+### BREAKING CHANGE
+
+- ETL definitions now require contract version 2 with datasetId-only Extract nodes. Global dataset uploads are removed; laboratories and external test sets must use project Dataset versions.
+
+### Feat
+
+- add versioned project datasets and local file selection
+
 ## v1.0.0 (2026-10-24)
 
 ### BREAKING CHANGE

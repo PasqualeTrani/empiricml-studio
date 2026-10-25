@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CreateLaboratoryModal } from './CreateLaboratoryModal';
 
@@ -21,6 +21,8 @@ const catalog = {
 const datasets = ['train', 'test'].map((id) => ({
   id,
   name: id,
+  projectId: 'project',
+  latestVersion: true,
   rows: 10,
   columns: [{ name: 'target' }],
   preview: [],
@@ -46,7 +48,9 @@ async function setup() {
   );
   vi.stubGlobal('fetch', fetch);
   const view = render(<CreateLaboratoryModal {...props} />);
-  await screen.findByRole('option', { name: 'train (10 righe)' });
+  await screen.findByRole('option', {
+    name: 'train · versione train (10 righe)',
+  });
   fireEvent.change(screen.getByLabelText('Nome laboratorio'), {
     target: { value: 'Temporal lab' },
   });
@@ -159,54 +163,18 @@ it('rejects incomplete, empty, reversed and overlapping train/validation ranges 
   expect(form.checkValidity()).toBe(true);
 });
 
-it('collapses the optional test picker without losing selection, separator or upload state', async () => {
-  const { fetch } = await setup();
+it('collapses the optional test picker without losing its pinned selection', async () => {
+  await setup();
   const picker = screen.getByLabelText('Dataset di test');
   const details = picker.closest('details')!;
-  expect(details).not.toBeNull();
   expect(details.open).toBe(false);
   fireEvent.click(details.querySelector('summary')!);
   fireEvent.change(picker, { target: { value: 'test' } });
-  const separator = screen.getByLabelText(
-    'Separatore CSV del test',
-  ) as HTMLInputElement;
-  fireEvent.change(separator, { target: { value: ';' } });
   fireEvent.click(details.querySelector('summary')!);
   expect(details.querySelector('summary')!.textContent).toContain(
     'Test set selezionato',
   );
   fireEvent.click(details.querySelector('summary')!);
   expect((picker as HTMLSelectElement).value).toBe('test');
-  expect(separator.value).toBe(';');
-  let complete: (value: unknown) => void = () => {};
-  fetch.mockImplementationOnce(
-    () =>
-      new Promise((resolve) => {
-        complete = resolve as typeof complete;
-      }),
-  );
-  fireEvent.change(
-    within(details).getByLabelText('Carica test CSV o Parquet'),
-    { target: { files: [new File(['x;target\n1;2'], 'test.csv')] } },
-  );
-  fireEvent.click(details.querySelector('summary')!);
-  expect(details.querySelector('summary')!.textContent).toContain(
-    'Caricamento test set',
-  );
-  expect(
-    screen
-      .getByRole('button', { name: 'Crea Laboratorio' })
-      .hasAttribute('disabled'),
-  ).toBe(true);
-  fireEvent.submit(picker.closest('form')!);
-  expect(
-    fetch.mock.calls.filter(([path]) => path.includes('/laboratories')),
-  ).toHaveLength(0);
-  await act(async () => complete(response({ ...datasets[1], id: 'uploaded' })));
-  expect((picker as HTMLSelectElement).value).toBe('uploaded');
-  expect(
-    screen
-      .getByRole('button', { name: 'Crea Laboratorio' })
-      .hasAttribute('disabled'),
-  ).toBe(false);
+  expect(details.querySelector('input[type="file"]')).toBeNull();
 });

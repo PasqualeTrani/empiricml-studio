@@ -9,10 +9,9 @@ export function useTestDatasetAttachment(
   const [datasetId, setDatasetId] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
-  const locked = busy || uploading;
+  const locked = busy;
 
   async function attach() {
     if (!datasetId || locked) return;
@@ -36,5 +35,5 @@ export function useTestDatasetAttachment(
       if (!request.signal.aborted) setBusy(false);
     }
   }
-  return { datasetId, setDatasetId, error, busy, locked, setUploading, attach };
+  return { datasetId, setDatasetId, error, busy, locked, attach };
 }

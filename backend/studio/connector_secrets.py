@@ -36,7 +36,7 @@ def public_connector(record):
 
 def safe_error(error, connectors):
     """Scrub known credentials before persisting any external-driver failure."""
-    from urllib.parse import unquote, urlsplit
+    from urllib.parse import quote, unquote, urlsplit
 
     message = str(error)
     values = []
@@ -63,7 +63,6 @@ def safe_error(error, connectors):
                 pass
     for value in sorted(set(values), key=len, reverse=True):
         if value:
-            message = message.replace(value, '[redacted]').replace(
-                unquote(value), '[redacted]'
-            )
+            for representation in {value, unquote(value), quote(value, safe='')}:
+                message = message.replace(representation, '[redacted]')
     return message

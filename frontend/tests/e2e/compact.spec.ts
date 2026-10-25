@@ -19,6 +19,8 @@ const columns = Array.from({ length: 48 }, (_, i) => ({
 }));
 const dataset: Dataset = {
   id: 'compact-data',
+  projectId: 'compact-project',
+  latestVersion: true,
   name: 'Long dataset name for compact layout.csv',
   rows: 100,
   columns: [...columns, { name: 'target', type: 'Float64' }],

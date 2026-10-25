@@ -1,3 +1,4 @@
+import { ProjectDatasets } from '../etl/ProjectDatasets';
 import { ProjectData } from '../etl/ProjectData';
 import '../etl/etl.css';
 import type { Etl } from '../etl/types';
@@ -42,7 +43,7 @@ export function ProjectDetailView({
   onRefresh,
 }: Props) {
   const [section, setSection] = useState<
-    'laboratories' | 'etls' | 'connectors'
+    'laboratories' | 'etls' | 'connectors' | 'datasets'
   >('laboratories');
   const [etl, setEtl] = useState<Etl | null>(null);
   const [attaching, setAttaching] = useState<Laboratory>();
@@ -157,8 +158,21 @@ export function ProjectDetailView({
           >
             Connettori ({project.connectors?.length || 0})
           </button>
+          <button
+            aria-pressed={section === 'datasets'}
+            onClick={() => setSection('datasets')}
+          >
+            Dataset
+          </button>
         </nav>
-        {section !== 'laboratories' && (
+        {section === 'datasets' && (
+          <ProjectDatasets
+            projectId={project.id}
+            onOpen={setEtl}
+            onRefresh={onRefresh}
+          />
+        )}
+        {(section === 'etls' || section === 'connectors') && (
           <ProjectData
             projectId={project.id}
             section={section}

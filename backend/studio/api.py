@@ -1,19 +1,19 @@
 """Versioned API for a private single-user workspace."""
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import select, text
 from studio.analyses import analysis_history as child_history
 from studio.analyses import submit_analysis
 from studio.baselines import baseline_catalog
 from studio.batches import submit_batch
+from studio.browser_dataset_api import router as browser_dataset_router
 from studio.catalog import (
     model_catalog,
     model_metadata,
     transformer_catalog,
 )
 from studio.comparison import compare
-from studio.datasets import upload_dataset
 from studio.db import Record, insert, session, update
 from studio.deletion import delete_record as delete_workspace_record
 from studio.etl_api import router as etl_router
@@ -58,6 +58,7 @@ app = FastAPI(
 )
 PREFIX = '/api/v1'
 app.include_router(etl_router)
+app.include_router(browser_dataset_router)
 
 
 @app.exception_handler(ValueError)
@@ -120,24 +121,12 @@ def create_project(body: ProjectInput):
 @app.get(PREFIX + '/datasets')
 def datasets():
     with session() as db:
-        latest = {r.data.get('latestDatasetId') for r in records(db, 'etl')}
+        latest = {
+            r.data.get('currentVersionId') for r in records(db, 'project-dataset')
+        }
         return [
-            {
-                **r.data,
-                **(
-                    {'latestEtlResult': r.id in latest}
-                    if r.data.get('provenance')
-                    else {}
-                ),
-            }
-            for r in records(db, 'dataset')
+            {**r.data, 'latestVersion': r.id in latest} for r in records(db, 'dataset')
         ]
-
-
-@app.post(PREFIX + '/datasets', status_code=201)
-async def upload(file: UploadFile = File(...), separator: str | None = Form(None)):
-    with session() as db:
-        return await upload_dataset(db, file, separator)
 
 
 @app.get(PREFIX + '/datasets/{identifier}')
@@ -232,6 +221,7 @@ def comparison(identifier: str, body: ComparisonInput):
 @app.delete(PREFIX + '/records/{identifier}', status_code=204)
 def delete_record(identifier: str):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         delete_workspace_record(db, identifier)
 
 

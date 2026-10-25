@@ -10,7 +10,7 @@ import {
   resolveOutputNode,
 } from './etlGraphHelpers';
 import { outputFilename, useEtlEditor } from './useEtlEditor';
-import type { Connector, Etl, EtlNode, EtlOperation, SourceFile } from './types';
+import type { ProjectDataset, Etl, EtlNode, EtlOperation } from './types';
 import './etl.css';
 
 export function EtlEditor({
@@ -22,11 +22,13 @@ export function EtlEditor({
   projectName: string;
   onClose: () => void;
 }) {
-  const editor = useEtlEditor(initial);
+  const [datasets, setDatasets] = useState<ProjectDataset[]>([]);
+  const versions = JSON.stringify(
+    datasets.map((d) => [d.id, d.currentVersionId]),
+  );
+  const editor = useEtlEditor(initial, versions);
   const { etl, setEtl, setError } = editor;
   const [catalog, setCatalog] = useState<EtlOperation[]>([]);
-  const [connectors, setConnectors] = useState<Connector[]>([]);
-  const [files, setFiles] = useState<SourceFile[]>([]);
   const [selected, setSelected] = useState(
     () => initial.definition.output || initial.definition.nodes[0]?.id || '',
   );
@@ -37,18 +39,29 @@ export function EtlEditor({
     const options = { signal: controller.signal };
     void Promise.all([
       api<EtlOperation[]>('/etl-catalog', options),
-      api<Connector[]>(`/projects/${initial.projectId}/connectors`, options),
-      api<SourceFile[]>(`/projects/${initial.projectId}/source-files`, options),
+      api<ProjectDataset[]>(`/projects/${initial.projectId}/datasets`, options),
     ])
-      .then(([c, sources, uploads]) => {
+      .then(([c, sources]) => {
         setCatalog(c);
-        setConnectors(sources);
-        setFiles(uploads);
+        setDatasets(sources);
       })
       .catch((failure) => {
         if (!controller.signal.aborted) setError(String(failure));
       });
-    return () => controller.abort();
+    const timer = setInterval(() => {
+      void api<ProjectDataset[]>(
+        `/projects/${initial.projectId}/datasets`,
+        options,
+      )
+        .then(setDatasets)
+        .catch((failure) => {
+          if (!controller.signal.aborted) setError(String(failure));
+        });
+    }, 1500);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
   }, [initial.projectId, setError]);
 
   const node = etl.definition.nodes.find((item) => item.id === selected);
@@ -162,7 +175,12 @@ export function EtlEditor({
         </label>
       </div>
       <p>
-        File generato: <strong>{outputFilename(etl.name)}</strong>
+        File generato:{' '}
+        <strong>
+          {outputFilename(
+            datasets.find((d) => d.source.etlId === etl.id)?.name || etl.name,
+          )}
+        </strong>
       </p>
       {editor.error && <p role="alert">{editor.error}</p>}
       <div className="etl-workspace" inert={editor.busy}>
@@ -181,8 +199,7 @@ export function EtlEditor({
             </span>
           </header>
           <EtlDiagram
-            connectors={connectors}
-            files={files}
+            datasets={datasets}
             definition={etl.definition}
             catalog={catalog}
             selected={selected}
@@ -212,8 +229,7 @@ export function EtlEditor({
           key={editingNode.id}
           node={editingNode}
           catalog={catalog}
-          connectors={connectors}
-          files={files}
+          datasets={datasets}
           onClose={() => setEditingNode(null)}
           onConfirm={confirmNode}
         />

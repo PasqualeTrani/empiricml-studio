@@ -2,20 +2,18 @@ import { useState } from 'react';
 import { CanvasDialog } from '../components/CanvasDialog';
 import { ExtractFields } from './ExtractFields';
 import { OperationFields } from './OperationFields';
-import type { Connector, EtlNode, EtlOperation, SourceFile } from './types';
+import type { ProjectDataset, EtlNode, EtlOperation } from './types';
 
 export function NodePanel({
   node,
   catalog,
-  connectors,
-  files,
+  datasets,
   onClose,
   onConfirm,
 }: {
   node: EtlNode;
   catalog: EtlOperation[];
-  connectors: Connector[];
-  files: SourceFile[];
+  datasets: ProjectDataset[];
   onClose: () => void;
   onConfirm: (node: EtlNode) => void;
 }) {
@@ -42,8 +40,7 @@ export function NodePanel({
         {local.operation === 'extract' ? (
           <ExtractFields
             values={local.parameters}
-            connectors={connectors}
-            files={files}
+            datasets={datasets}
             onChange={(parameters) => setLocal({ ...local, parameters })}
           />
         ) : (

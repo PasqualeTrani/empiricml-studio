@@ -31,12 +31,7 @@ import {
   type PerimeterHandle,
 } from './etlGraphHelpers';
 import { nodeDetails } from './nodeSummary';
-import type {
-  Connector,
-  EtlDefinition,
-  EtlOperation,
-  SourceFile,
-} from './types';
+import type { ProjectDataset, EtlDefinition, EtlOperation } from './types';
 
 type GraphNodeData = {
   label: string;
@@ -93,8 +88,7 @@ const nodeTypes = { etl: DiagramNode };
 export function EtlDiagram({
   definition,
   catalog,
-  connectors,
-  files,
+  datasets,
   selected,
   previewNodeId,
   onSelect,
@@ -104,8 +98,7 @@ export function EtlDiagram({
 }: {
   definition: EtlDefinition;
   catalog: EtlOperation[];
-  connectors: Connector[];
-  files: SourceFile[];
+  datasets: ProjectDataset[];
   selected: string;
   previewNodeId?: string;
   onSelect: (id: string) => void;
@@ -121,7 +114,10 @@ export function EtlDiagram({
     Record<string, { width: number; height: number }>
   >({});
   const [edgeHandles, setEdgeHandles] = useState<
-    Record<string, { sourceHandle?: string | null; targetHandle?: string | null }>
+    Record<
+      string,
+      { sourceHandle?: string | null; targetHandle?: string | null }
+    >
   >({});
   const [flow, setFlow] = useState<ReactFlowInstance<GraphNode> | null>(null);
   const [selectedEdge, setSelectedEdge] = useState('');
@@ -137,8 +133,14 @@ export function EtlDiagram({
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return { x: 16, y: 16 };
     return {
-      x: Math.max(8, Math.min(event.clientX - rect.left, Math.max(8, rect.width - 180))),
-      y: Math.max(8, Math.min(event.clientY - rect.top, Math.max(8, rect.height - 56))),
+      x: Math.max(
+        8,
+        Math.min(event.clientX - rect.left, Math.max(8, rect.width - 180)),
+      ),
+      y: Math.max(
+        8,
+        Math.min(event.clientY - rect.top, Math.max(8, rect.height - 56)),
+      ),
     };
   }
 
@@ -264,7 +266,7 @@ export function EtlDiagram({
     ? catalog.find((item) => item.operation === hoveredNode.operation)
     : undefined;
   const hoveredDetails = hoveredNode
-    ? nodeDetails(hoveredNode, hoveredOperation, connectors, files)
+    ? nodeDetails(hoveredNode, hoveredOperation, datasets)
     : [];
 
   function handleDrop(event: DragEvent<HTMLDivElement>) {

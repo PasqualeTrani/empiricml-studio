@@ -1,10 +1,4 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { CreateLaboratoryModal } from './CreateLaboratoryModal';
 import { CreateProjectModal } from './CreateProjectModal';
@@ -34,33 +28,33 @@ it('new configurations have no steps, features or overridden native defaults', (
   });
 });
 
-it('retains a dataset uploaded before the initial catalog finishes loading', async () => {
-  let completeCatalog: (value: unknown) => void = () => undefined;
-  const pendingCatalog = new Promise((resolve) => {
-    completeCatalog = resolve;
-  });
+it('selects only ready nonempty versions from this project and has no upload input', async () => {
   const dataset = {
-    id: 'uploaded',
-    name: 'user.csv',
+    id: 'ready',
+    name: 'source',
+    projectId: 'project',
+    latestVersion: true,
     rows: 2,
     columns: [{ name: 'x', type: 'Int64' }],
     preview: [],
   };
-  const response = (data: unknown) => ({
-    ok: true,
-    status: 200,
-    json: async () => data,
-  });
   vi.stubGlobal(
     'fetch',
-    vi.fn().mockImplementation((path: string, options: RequestInit) => {
-      if (path.endsWith('/catalogs')) return pendingCatalog;
-      return Promise.resolve(
-        response(options.method === 'POST' ? dataset : []),
-      );
-    }),
+    vi.fn(async (path: string) => ({
+      ok: true,
+      status: 200,
+      json: async () =>
+        path.endsWith('/catalogs')
+          ? { metrics: [], validationMethods: [] }
+          : [
+              dataset,
+              { ...dataset, id: 'foreign', projectId: 'other' },
+              { ...dataset, id: 'empty', rows: 0 },
+              { ...dataset, id: 'old', latestVersion: false },
+            ],
+    })),
   );
-  render(
+  const { container } = render(
     <CreateLaboratoryModal
       isOpen
       projectId="project"
@@ -69,23 +63,14 @@ it('retains a dataset uploaded before the initial catalog finishes loading', asy
       onCreateLab={vi.fn()}
     />,
   );
-  fireEvent.change(screen.getByLabelText('Carica CSV o Parquet'), {
-    target: { files: [new File(['x\n1\n2'], 'user.csv')] },
-  });
-  await waitFor(() =>
-    expect((screen.getByLabelText('Dataset') as HTMLSelectElement).value).toBe(
-      'uploaded',
-    ),
-  );
-  await act(async () => {
-    completeCatalog(response({ transformers: [], models: {}, metrics: [] }));
-  });
-  expect((screen.getByLabelText('Dataset') as HTMLSelectElement).value).toBe(
-    'uploaded',
-  );
-  expect(
-    screen.getByRole('option', { name: 'user.csv (2 righe)' }),
-  ).toBeTruthy();
+  await screen.findAllByRole('option', { name: /source · versione ready/ });
+  const select = screen.getByLabelText('Dataset', {
+    exact: true,
+  }) as HTMLSelectElement;
+  expect([...select.options].map((o) => o.value)).toEqual(['', 'ready']);
+  expect(container.querySelector('input[type="file"]')).toBeNull();
+  fireEvent.change(select, { target: { value: 'ready' } });
+  expect(select.value).toBe('ready');
   vi.unstubAllGlobals();
 });
 
@@ -103,92 +88,6 @@ it('does not reset project inputs when workspace polling changes the close callb
     (screen.getByLabelText(/Nome del Progetto/) as HTMLInputElement).value,
   ).toBe('In progress');
 });
-
-it.each(['csv', 'parquet'])(
-  'announces pending %s upload and restores controls after failure and retry',
-  async (extension) => {
-    let complete: (value: unknown) => void = () => undefined;
-    const response = (body: unknown, ok = true) => ({
-      ok,
-      status: ok ? 200 : 422,
-      json: async () => body,
-    });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockImplementation((path: string, options: RequestInit) => {
-        if (options.method === 'POST')
-          return new Promise((resolve) => {
-            complete = resolve;
-          });
-        return Promise.resolve(
-          response(
-            path.endsWith('/catalogs')
-              ? { metrics: [], validationMethods: [] }
-              : [],
-          ),
-        );
-      }),
-    );
-    render(
-      <CreateLaboratoryModal
-        isOpen
-        projectId="project"
-        projectName="Research"
-        onClose={vi.fn()}
-        onCreateLab={vi.fn()}
-      />,
-    );
-    const input = screen.getByLabelText(
-      'Carica CSV o Parquet',
-    ) as HTMLInputElement;
-    const upload = () =>
-      fireEvent.change(input, {
-        target: { files: [new File(['x'], `dataset.${extension}`)] },
-      });
-    upload();
-    expect(screen.getByRole('status').textContent).toContain(
-      'Caricamento dataset',
-    );
-    expect(input.disabled).toBe(true);
-    expect(
-      (
-        screen.getByRole('button', {
-          name: 'Crea Laboratorio',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
-    upload();
-    expect(
-      vi
-        .mocked(fetch)
-        .mock.calls.filter(([, options]) => options?.method === 'POST'),
-    ).toHaveLength(1);
-    await act(async () =>
-      complete(response({ detail: 'Import failed' }, false)),
-    );
-    expect(screen.getByRole('alert').textContent).toContain('Import failed');
-    expect(input.disabled).toBe(false);
-    expect(screen.queryByRole('status')).toBeNull();
-    upload();
-    await act(async () =>
-      complete(
-        response({
-          id: 'retry',
-          name: `dataset.${extension}`,
-          rows: 2,
-          columns: [],
-          preview: [],
-        }),
-      ),
-    );
-    expect(input.disabled).toBe(false);
-    expect((screen.getByLabelText('Dataset') as HTMLSelectElement).value).toBe(
-      'retry',
-    );
-    expect(screen.queryByRole('status')).toBeNull();
-    vi.unstubAllGlobals();
-  },
-);
 
 it.each(['', '   ', '  Research description  '])(
   'submits an optional trimmed project description: %j',

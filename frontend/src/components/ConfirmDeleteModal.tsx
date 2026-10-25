@@ -6,7 +6,7 @@ interface Props {
   isOpen: boolean;
   title: string;
   itemName: string;
-  itemType: 'progetto' | 'laboratorio' | 'ETL' | 'connettore';
+  itemType: 'progetto' | 'laboratorio' | 'ETL' | 'connettore' | 'Dataset';
   warningMessage?: string;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;

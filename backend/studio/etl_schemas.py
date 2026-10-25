@@ -28,8 +28,9 @@ class ConnectorInput(ProjectInput):
 
 
 class FileExtract(Contract):
+    directoryId: str | None = None
     path: str = Field(min_length=1)
-    format: Literal['csv', 'parquet', 'excel'] = 'csv'
+    format: Literal['csv', 'parquet', 'excel']
     separator: str = Field(default=',', min_length=1, max_length=1)
     sheet: str | None = None
     header: bool = True
@@ -52,6 +53,12 @@ class EtlNode(Contract):
     parameters: dict[str, Any] = Field(default_factory=dict)
     position: Position = Field(default_factory=Position)
 
+    @model_validator(mode='after')
+    def extract_contract(self):
+        if self.operation == 'extract' and set(self.parameters) - {'datasetId'}:
+            raise ValueError('Extract accepts only datasetId')
+        return self
+
 
 class EtlEdge(Contract):
     id: str
@@ -61,7 +68,7 @@ class EtlEdge(Contract):
 
 
 class EtlDefinition(Contract):
-    version: Literal[1] = 1
+    version: Literal[2] = 2
     nodes: list[EtlNode] = Field(default_factory=list, max_length=200)
     edges: list[EtlEdge] = Field(default_factory=list, max_length=500)
     output: str | None = None

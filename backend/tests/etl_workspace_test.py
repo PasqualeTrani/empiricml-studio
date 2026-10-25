@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import sqlite3
 
 import polars as pl
@@ -13,6 +14,7 @@ from studio.connector_secrets import decrypt
 from studio.dataset_paths import dataset_path
 from studio.db import Record, session
 from studio.etl_execution import execute
+from studio.source_directories import source_root
 from studio.worker import process_one, recover
 
 client = TestClient(app)
@@ -36,12 +38,23 @@ def source(
     name='source.csv',
     content=b'id,x,y\n1,10,20\n2,20,40\n3,30,60\n4,40,80\n5,50,100\n6,60,120\n',
 ):
-    response = client.post(
-        f'/api/v1/projects/{project["id"]}/source-files',
-        files={'file': (name, content)},
+    path = source_root() / project['id'] / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return {'path': str(path.relative_to(source_root())), 'name': name}
+
+
+def materialize_source(project, connector, params):
+    dataset = created(
+        f'/projects/{project["id"]}/datasets',
+        {
+            'name': 'Source dataset',
+            'source': {'connectorId': connector['id'], **params},
+        },
     )
-    assert response.status_code == 201, response.text
-    return response.json()
+    completed = finish(dataset['operation'])
+    assert completed['status'] == 'completed', completed
+    return client.get(f'/api/v1/project-datasets/{dataset["id"]}').json()
 
 
 def setup():
@@ -49,12 +62,16 @@ def setup():
     upload = source(project)
     connector = created(
         f'/projects/{project["id"]}/connectors',
-        {'name': 'Local source', 'kind': 'local'},
+        {'name': 'Local source', 'kind': 'local', 'configuration': {'directory': '.'}},
     )
+    dataset = materialize_source(
+        project, connector, {'path': upload['path'], 'format': 'csv'}
+    )
+    upload['id'] = dataset['id']
     node = {
         'id': 'source',
         'operation': 'extract',
-        'parameters': {'connectorId': connector['id'], 'path': upload['path']},
+        'parameters': {'datasetId': dataset['id']},
     }
     etl = created(
         f'/projects/{project["id"]}/etls',
@@ -76,7 +93,19 @@ def submit(etl, endpoint='runs', node=None):
 
 
 def finish(job):
-    assert process_one()
+    kind = os.environ.get('STUDIO_WORKER_ROLE')
+    with session() as db:
+        record = db.get(Record, job['id'])
+        os.environ['STUDIO_WORKER_ROLE'] = (
+            'preview' if record.kind == 'etl-preview' else 'main'
+        )
+    try:
+        assert process_one()
+    finally:
+        if kind is None:
+            os.environ.pop('STUDIO_WORKER_ROLE', None)
+        else:
+            os.environ['STUDIO_WORKER_ROLE'] = kind
     return client.get(f'/api/v1/jobs/{job["id"]}').json()
 
 
@@ -103,7 +132,7 @@ def test_run_preview_rerun_and_laboratory_pinning():
     etl['name'] = 'New name'
     second = finish(submit(etl))
     assert second['result']['id'] != dataset['id']
-    assert second['result']['name'] == 'new-name-data.parquet'
+    assert second['result']['name'] == 'resume-sales-data.parquet'
     assert (
         client.get(f'/api/v1/laboratories/{lab["id"]}').json()['datasetId']
         == dataset['id']
@@ -126,10 +155,17 @@ def test_snapshot_active_run_and_failure_keep_previous_result():
     )
     assert response.status_code == 409
     body = {key: etl[key] for key in ['name', 'description', 'definition']}
-    body['definition']['nodes'][0]['parameters']['path'] = 'missing.csv'
+    body['definition']['nodes'].append(
+        {'id': 'bad', 'operation': 'select', 'parameters': {'columns': ['missing']}}
+    )
+    body['definition']['edges'] = [
+        {'id': 'edge', 'source': 'source', 'target': 'bad', 'port': 'input'}
+    ]
+    body['definition']['output'] = 'bad'
     assert client.put(f'/api/v1/etls/{etl["id"]}', json=body).status_code == 200
     assert finish(queued)['status'] == 'completed'
     latest = client.get(f'/api/v1/etls/{etl["id"]}').json()['latestDatasetId']
+    etl['definition'] = body['definition']
     failed = finish(submit(etl))
     assert failed['status'] == 'failed'
     assert client.get(f'/api/v1/etls/{etl["id"]}').json()['latestDatasetId'] == latest
@@ -143,19 +179,29 @@ def test_encrypted_secret_updates_and_job_redaction():
         {
             'name': 'Private database',
             'kind': 'postgresql',
-            'secrets': {'uri': 'postgresql://user:very-private@db/data'},
+            'configuration': {
+                'host': 'db',
+                'port': '5432',
+                'user': 'user',
+                'database': 'data',
+            },
+            'secrets': {'password': 'very-private'},
         },
     )
     assert 'very-private' not in json.dumps(connector)
     with session() as db:
         record = db.get(Record, connector['id'])
         assert 'very-private' not in json.dumps(record.data)
-        assert decrypt(record.data)['uri'].endswith('@db/data')
+        assert decrypt(record.data)['password'] == 'very-private'
     update = client.put(
         f'/api/v1/connectors/{connector["id"]}',
-        json={'name': 'Renamed database', 'kind': 'postgresql'},
+        json={
+            'name': 'Renamed database',
+            'kind': 'postgresql',
+            'configuration': connector['configuration'],
+        },
     )
-    assert update.json()['configuredSecrets'] == ['uri']
+    assert update.json()['configuredSecrets'] == ['password']
     job = client.post(f'/api/v1/connectors/{connector["id"]}/tests').json()
     assert 'connectors' not in job
     assert 'encryptedSecrets' not in client.get(f'/api/v1/jobs/{job["id"]}').text
@@ -218,7 +264,11 @@ def test_sqlite_connector_reused_with_different_queries(tmp_path):
         {
             'id': name,
             'operation': 'extract',
-            'parameters': {'connectorId': connector['id'], 'query': query},
+            'parameters': {
+                'datasetId': materialize_source(project, connector, {'query': query})[
+                    'id'
+                ]
+            },
         }
         for name, query in [
             ('left', 'SELECT * FROM data WHERE id < 3'),
@@ -280,13 +330,14 @@ def test_empty_output_downloadable_but_not_trainable():
 
 
 def test_parquet_source_roundtrip():
-    project, _, _, etl = setup()
+    project, _, connector, etl = setup()
     buffer = io.BytesIO()
     pl.DataFrame({'x': [1, 2]}).write_parquet(buffer)
     upload = source(project, 'data.parquet', buffer.getvalue())
-    etl['definition']['nodes'][0]['parameters'].update(
-        path=upload['path'], format='parquet'
+    dataset = materialize_source(
+        project, connector, {'path': upload['path'], 'format': 'parquet'}
     )
+    etl['definition']['nodes'][0]['parameters'] = {'datasetId': dataset['id']}
     assert finish(submit(etl))['result']['rows'] == 2
 
 
@@ -372,18 +423,13 @@ def test_actual_subprocess_and_timeout(monkeypatch):
     assert finish(submit(etl))['status'] == 'completed'
 
 
-def test_failed_source_upload_removes_partial_file(monkeypatch):
-    from studio.db import DATA_DIR
-
-    project = created('/projects', {'name': 'Bounded uploads'})
-    monkeypatch.setattr('studio.datasets.MAX_UPLOAD_BYTES', 4)
+def test_public_source_upload_removed():
+    project = created('/projects', {'name': 'External sources'})
     response = client.post(
         f'/api/v1/projects/{project["id"]}/source-files',
-        files={'file': ('large.csv', b'x\n123456\n')},
+        files={'file': ('large.csv', b'x\n1\n')},
     )
-    assert response.status_code == 413
-    assert not list((DATA_DIR / 'sources' / project['id']).iterdir())
-    assert client.get(f'/api/v1/projects/{project["id"]}/source-files').json() == []
+    assert response.status_code == 404
 
 
 def test_missing_secret_key_fails_job_without_stopping_worker():
@@ -393,7 +439,13 @@ def test_missing_secret_key_fails_job_without_stopping_worker():
         {
             'name': 'Unavailable database',
             'kind': 'postgresql',
-            'secrets': {'uri': 'postgresql://u:p@host/db'},
+            'configuration': {
+                'host': 'host',
+                'port': '5432',
+                'user': 'user',
+                'database': 'db',
+            },
+            'secrets': {'password': 'password'},
         },
     )
     job = client.post(f'/api/v1/connectors/{connector["id"]}/tests').json()
@@ -414,13 +466,13 @@ def test_missing_secret_key_fails_job_without_stopping_worker():
 
 def test_incomplete_parameters_rejected_before_queueing():
     _, _, _, etl = setup()
-    etl['definition']['nodes'][0]['parameters'].pop('path')
+    etl['definition']['nodes'][0]['parameters'].pop('datasetId')
     response = client.post(
         f'/api/v1/etls/{etl["id"]}/runs',
         json={'etl': {key: etl[key] for key in ['name', 'description', 'definition']}},
     )
     assert response.status_code == 422
-    assert 'Node source' in response.text and 'path' in response.text
+    assert 'datasetId' in response.text
     assert client.get(f'/api/v1/etls/{etl["id"]}/runs').json() == []
 
 

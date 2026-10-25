@@ -1,30 +1,16 @@
 """Validate node parameters without contacting external sources during submission."""
 
-from studio.connector_sql import validate_query
 from studio.etl_catalog import parameters
 from studio.etl_expressions import expression
-from studio.etl_schemas import FileExtract, SqlExtract
 
 
-def validate_node(node, connector=None):
+def validate_node(node):
     try:
         operation = node['operation']
         values = parameters(operation, node['parameters'])
-        if operation == 'extract':
-            validate_extract(connector, values)
-        else:
-            validate_transform(operation, values)
+        validate_transform(operation, values)
     except (ValueError, KeyError, TypeError) as error:
         raise ValueError(f'Node {node["id"]}: {error}') from None
-
-
-def validate_extract(connector, values):
-    params = {key: value for key, value in values.items() if key != 'connectorId'}
-    if connector['kind'] in {'local', 's3'}:
-        FileExtract(**params)
-    else:
-        request = SqlExtract(**params)
-        validate_query(request.query, connector['kind'], connector['configuration'])
 
 
 def require_fields(values, fields):

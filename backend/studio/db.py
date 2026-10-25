@@ -45,8 +45,8 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def insert(db, kind, data, parent_id=None):
-    identifier = uuid4().hex
+def insert(db, kind, data, parent_id=None, identifier=None):
+    identifier = identifier or uuid4().hex
     payload = {**data, 'id': identifier, 'createdAt': now(), 'updatedAt': now()}
     record = Record(id=identifier, kind=kind, parent_id=parent_id, data=payload)
     db.add(record)

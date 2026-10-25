@@ -17,7 +17,7 @@ def dataset_path(dataset):
 
 
 def validate_dataset_project(dataset, project_id):
-    if dataset.get('projectId') not in {None, project_id}:
+    if dataset.get('projectId') != project_id:
         raise ValueError('Generated dataset belongs to another project')
     if dataset.get('rows') == 0:
         raise ValueError('An empty dataset cannot be used by a laboratory')

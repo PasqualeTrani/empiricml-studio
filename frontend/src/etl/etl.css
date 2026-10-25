@@ -61,6 +61,14 @@
   border: 1px solid var(--border-strong);
   border-radius: 8px;
 }
+.etl-context-menu button {
+  width: 100%;
+  text-align: left;
+  color: var(--status-danger-fg);
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-fg);
+  font-weight: 600;
+}
 .etl-editor button:disabled,
 .etl-project-section button:disabled {
   opacity: 0.5;
@@ -249,14 +257,6 @@
   background: var(--bg-surface);
   box-shadow: var(--card-shadow);
 }
-.etl-context-menu button {
-  width: 100%;
-  text-align: left;
-  color: var(--status-danger-fg);
-  background: var(--status-danger-bg);
-  border-color: var(--status-danger-fg);
-  font-weight: 600;
-}
 .etl-node-badges {
   display: flex;
   flex-wrap: wrap;
@@ -438,6 +438,7 @@
 }
 .project-sections {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin-block: 16px;
 }
@@ -457,4 +458,36 @@
   .etl-editor {
     padding-inline: 12px;
   }
+}
+
+.source-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 16rem;
+  overflow: auto;
+}
+.dataset-origin {
+  display: inline-block;
+  border-radius: 1rem;
+  padding: 0.2rem 0.6rem;
+  font-weight: 600;
+}
+.dataset-origin-connector {
+  color: #075e59;
+  background: #a5f3e5;
+}
+.dataset-origin-etl {
+  color: #581c87;
+  background: #e9d5ff;
+}
+.dataset-preview-scroll {
+  overflow: auto;
+  max-height: 24rem;
+}
+.dataset-preview-scroll td,
+.dataset-preview-scroll th {
+  padding: 0.4rem;
+  border: 1px solid var(--border-subtle);
+  white-space: nowrap;
 }

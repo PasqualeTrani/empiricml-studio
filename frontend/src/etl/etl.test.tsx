@@ -24,7 +24,7 @@ import {
 } from './etlGraphHelpers';
 import { nodeDetails } from './nodeSummary';
 import { outputFilename, useEtlEditor } from './useEtlEditor';
-import type { Etl, EtlDefinition, EtlOperation } from './types';
+import type { Etl, EtlDefinition, EtlOperation, ProjectDataset } from './types';
 import type { Dataset } from '../types/empiric';
 
 const initial: Etl = {
@@ -34,7 +34,7 @@ const initial: Etl = {
   description: '',
   filename: 'sales-etl-data.parquet',
   latestDatasetId: null,
-  definition: { version: 1, nodes: [], edges: [], output: null },
+  definition: { version: 2, nodes: [], edges: [], output: null },
 };
 const response = (data: unknown) => ({
   ok: true,
@@ -46,12 +46,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it('offers only project-owned latest nonempty ETL results while preserving uploaded datasets', () => {
+it('offers only project-owned latest nonempty ETL results and excludes global uploads', () => {
   const uploaded = { id: 'upload', name: 'uploaded' } as Dataset;
   const generated = {
     id: 'new',
     projectId: 'project',
-    latestEtlResult: true,
+    latestVersion: true,
     rows: 4,
     provenance: { etlId: 'etl', runId: 'new' },
   } as Dataset;
@@ -60,13 +60,13 @@ it('offers only project-owned latest nonempty ETL results while preserving uploa
       [
         uploaded,
         generated,
-        { ...generated, id: 'old', latestEtlResult: false },
+        { ...generated, id: 'old', latestVersion: false },
         { ...generated, id: 'foreign', projectId: 'other' },
         { ...generated, id: 'empty', rows: 0 },
       ],
       'project',
     ).map((item) => item.id),
-  ).toEqual(['upload', 'new']);
+  ).toEqual(['new']);
 });
 
 it('normalizes the preview filename consistently', () => {
@@ -141,27 +141,26 @@ it('configures ETL nodes in a modal dialog without disconnect or remove commands
     <NodePanel
       node={node}
       catalog={joinCatalog}
-      connectors={[]}
-      files={[]}
+      datasets={[]}
       onClose={onClose}
       onConfirm={onConfirm}
     />,
   );
   const dialog = screen.getByRole('dialog', { name: 'Join' });
   expect(dialog.textContent).not.toContain('uuid-join-9999');
-  expect(
-    screen.queryByRole('button', { name: 'Scollega' }),
-  ).toBeNull();
-  expect(
-    screen.queryByRole('button', { name: 'Rimuovi nodo' }),
-  ).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Scollega' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Rimuovi nodo' })).toBeNull();
   expect(screen.queryByLabelText('Suffisso omonime')).toBeNull();
   expect(screen.queryByLabelText('Cardinalità attesa')).toBeNull();
   expect(screen.queryByLabelText('Direzione as-of')).toBeNull();
-  expect(screen.queryByLabelText('Tolleranza as-of (numero o durata)')).toBeNull();
+  expect(
+    screen.queryByLabelText('Tolleranza as-of (numero o durata)'),
+  ).toBeNull();
   expect(screen.queryByLabelText('Gruppi as-of')).toBeNull();
   expect(
-    screen.queryByLabelText('Ordina per (obbligatorio per operazioni ordinate)'),
+    screen.queryByLabelText(
+      'Ordina per (obbligatorio per operazioni ordinate)',
+    ),
   ).toBeNull();
   fireEvent.change(screen.getByLabelText('Etichetta nodo'), {
     target: { value: 'Updated join' },
@@ -177,14 +176,14 @@ it('configures ETL nodes in a modal dialog without disconnect or remove commands
 
 it('renders only node names inside cards, hides React Flow attribution, shows hover details, and deletes via context menu or Delete key', () => {
   const definition: EtlDefinition = {
-    version: 1,
+    version: 2,
     output: 'n2',
     nodes: [
       {
         id: 'n1',
         operation: 'extract',
         label: 'Orders Feed',
-        parameters: { connectorId: 'c1', path: 'orders.csv', format: 'csv' },
+        parameters: { datasetId: 'c1' },
         position: { x: 0, y: 0 },
       },
       {
@@ -216,7 +215,7 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
       ],
     },
   ];
-  const connectors = [
+  const datasets = [
     {
       id: 'c1',
       projectId: 'p1',
@@ -226,14 +225,9 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
       configuration: {},
       configuredSecrets: [],
     },
-  ];
-  const files = [{ id: 'f1', path: 'orders.csv', name: 'orders.csv', size: 64 }];
-  expect(
-    nodeDetails(definition.nodes[0], catalog[0], connectors, files),
-  ).toEqual([
-    { label: 'Connettore', value: 'Warehouse CSV · local' },
-    { label: 'File da leggere', value: 'orders.csv' },
-    { label: 'Formato', value: 'CSV' },
+  ] as unknown as ProjectDataset[];
+  expect(nodeDetails(definition.nodes[0], catalog[0], datasets)).toEqual([
+    { label: 'Dataset', value: 'Warehouse CSV' },
   ]);
   const onChange = vi.fn();
   const onSelect = vi.fn();
@@ -242,8 +236,7 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
     <EtlDiagram
       definition={definition}
       catalog={catalog}
-      connectors={connectors}
-      files={files}
+      datasets={datasets}
       selected="n2"
       previewNodeId="n2"
       onSelect={onSelect}
@@ -337,7 +330,7 @@ it('automatically resolves output to the terminal sink node and assigns join por
   ];
   expect(nodes[1].label).toBe('Extract 2');
   let def: EtlDefinition = {
-    version: 1,
+    version: 2,
     nodes: nodes.slice(0, 3),
     edges: [],
     output: null,
@@ -349,11 +342,7 @@ it('automatically resolves output to the terminal sink node and assigns join por
   expect(def.output).toBe('n3');
   const swapped = swapJoinInputs(def, 'n3');
   expect(swapped.edges.map((edge) => edge.port)).toEqual(['right', 'left']);
-  const withFilter = connectNodes(
-    { ...def, nodes },
-    'n3',
-    'n4',
-  );
+  const withFilter = connectNodes({ ...def, nodes }, 'n3', 'n4');
   expect(withFilter.output).toBe('n4');
 });
 
@@ -472,9 +461,7 @@ it('filters and collapses the lateral EtlCatalog and supports drag-and-drop and 
   const onAdd = vi.fn();
   render(<EtlCatalog catalog={catalog} onAdd={onAdd} />);
   fireEvent.click(screen.getByRole('button', { name: 'Join e unione' }));
-  expect(
-    screen.queryByRole('button', { name: 'Aggiungi Extract' }),
-  ).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Aggiungi Extract' })).toBeNull();
   const joinBtn = screen.getByRole('button', { name: 'Aggiungi Join' });
   const setData = vi.fn();
   fireEvent.dragStart(joinBtn.closest('[draggable="true"]')!, {
@@ -509,45 +496,53 @@ it('keeps a captured run definition and saves the current draft', async () => {
   expect(result.current.dirty).toBe(false);
 });
 
-it('does not apply an older preview after editing the graph', async () => {
-  let finish: (value: unknown) => void = () => {};
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (path: string, options?: RequestInit) => {
-      if (options?.method === 'POST')
-        return response({ id: 'preview', status: 'queued' });
-      if (path.includes('/jobs/'))
-        return new Promise((resolve) => {
-          finish = resolve;
-        });
-      return response([]);
-    }),
-  );
-  const { result } = renderHook(() => useEtlEditor(initial));
-  await act(() => result.current.submit('preview', 'source'));
-  await waitFor(
-    () =>
-      expect(
-        vi
-          .mocked(fetch)
-          .mock.calls.some(([path]) => String(path).includes('/jobs/')),
-      ).toBe(true),
-    { timeout: 2000 },
-  );
-  act(() =>
-    result.current.setEtl({ ...initial, name: 'Changed while pending' }),
-  );
-  await act(async () =>
-    finish(
-      response({
-        id: 'preview',
-        status: 'completed',
-        result: { rows: [{ x: 1 }], columns: [], disconnected: [] },
+it.each(['graph', 'version'])(
+  'does not apply an older preview after changing the %s',
+  async (change) => {
+    let finish: (value: unknown) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, options?: RequestInit) => {
+        if (options?.method === 'POST')
+          return response({ id: 'preview', status: 'queued' });
+        if (path.includes('/jobs/'))
+          return new Promise((resolve) => {
+            finish = resolve;
+          });
+        return response([]);
       }),
-    ),
-  );
-  expect(result.current.preview).toBeNull();
-});
+    );
+    const { result, rerender } = renderHook(
+      ({ versions }) => useEtlEditor(initial, versions),
+      { initialProps: { versions: 'v1' } },
+    );
+    await act(() => result.current.submit('preview', 'source'));
+    await waitFor(
+      () =>
+        expect(
+          vi
+            .mocked(fetch)
+            .mock.calls.some(([path]) => String(path).includes('/jobs/')),
+        ).toBe(true),
+      { timeout: 2000 },
+    );
+    if (change === 'graph')
+      act(() =>
+        result.current.setEtl({ ...initial, name: 'Changed while pending' }),
+      );
+    else rerender({ versions: 'v2' });
+    await act(async () =>
+      finish(
+        response({
+          id: 'preview',
+          status: 'completed',
+          result: { rows: [{ x: 1 }], columns: [], disconnected: [] },
+        }),
+      ),
+    );
+    expect(result.current.preview).toBeNull();
+  },
+);
 
 it('guards page navigation when there are unsaved changes', () => {
   vi.stubGlobal(

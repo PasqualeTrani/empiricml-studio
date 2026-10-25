@@ -8,9 +8,9 @@ services:
       DATA_DIR: /data
       ETL_TIMEOUT_SECONDS: ${ETL_TIMEOUT_SECONDS:-300}
       ETL_EXTERNAL_TIMEOUT_SECONDS: ${ETL_EXTERNAL_TIMEOUT_SECONDS:-60}
-      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-268435456}
     volumes:
       - workspace:/data
+      - ${STUDIO_SOURCE_DIR:-./sources}:/sources:ro
     healthcheck:
       test:
         [
@@ -33,6 +33,7 @@ services:
       ETL_EXTERNAL_TIMEOUT_SECONDS: ${ETL_EXTERNAL_TIMEOUT_SECONDS:-60}
     volumes:
       - workspace:/data
+      - ${STUDIO_SOURCE_DIR:-./sources}:/sources:ro
     depends_on:
       api:
         condition: service_healthy
@@ -43,6 +44,31 @@ services:
           python,
           -c,
           "import time; from pathlib import Path; assert time.time()-Path('/data/worker.heartbeat').stat().st_mtime < 3600",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  preview-worker:
+    image: empiricml-studio-backend
+    pull_policy: never
+    network_mode: service:api
+    command: [python, -m, studio.worker]
+    environment:
+      DATA_DIR: /data
+      STUDIO_WORKER_ROLE: preview
+      ETL_TIMEOUT_SECONDS: ${ETL_TIMEOUT_SECONDS:-300}
+    volumes:
+      - workspace:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import time; from pathlib import Path; assert time.time()-Path('/data/preview-worker.heartbeat').stat().st_mtime < 3600",
         ]
       interval: 10s
       timeout: 5s

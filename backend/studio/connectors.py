@@ -4,14 +4,14 @@ import sqlite3
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
-from tempfile import TemporaryDirectory, TemporaryFile
+from tempfile import TemporaryDirectory
+from urllib.parse import quote
 
 import polars as pl
 from studio.connector_secrets import decrypt
 from studio.connector_sql import validate_query
-from studio.db import DATA_DIR
 from studio.etl_schemas import FileExtract, SqlExtract
-from studio.source_files import source_path
+from studio.source_directories import confined_path
 
 
 def scan_file(path, params, storage_options=None):
@@ -40,15 +40,17 @@ class LocalConnector:
     record: dict
 
     def load_data(self, params: FileExtract) -> pl.LazyFrame:
-        return scan_file(source_path(self.record['projectId'], params.path), params)
+        return scan_file(
+            confined_path(
+                params.path, confined_path(self.record['configuration']['directory'])
+            ),
+            params,
+        )
 
     def test(self):
-        directory = DATA_DIR / 'sources' / self.record['projectId']
-        directory.mkdir(parents=True, exist_ok=True)
-        with TemporaryFile(dir=directory) as handle:
-            handle.write(b'connection test')
-            handle.flush()
-        return {'message': 'Project source area available'}
+        if not confined_path(self.record['configuration']['directory']).is_dir():
+            raise ValueError('Source directory is unavailable')
+        return {'message': 'Source directory available'}
 
 
 @dataclass
@@ -60,7 +62,7 @@ class SqlConnector:
         query = validate_query(params.query, kind, config)
         secrets = decrypt(self.record)
         if kind == 'sqlite':
-            path = source_path(self.record['projectId'], config['path'])
+            path = confined_path(config['path'])
             with closing(sqlite3.connect(f'{path.as_uri()}?mode=ro', uri=True)) as conn:
                 conn.execute('PRAGMA query_only=ON')
                 return pl.read_database(query, conn).lazy()
@@ -68,12 +70,15 @@ class SqlConnector:
 
         if kind in {'bigquery', 'snowflake', 'databricks'}:
             return read_cloud_sql(kind, config, secrets, query).lazy()
-        uri = secrets['uri']
-        if kind == 'redshift':
-            uri = uri.replace('redshift://', 'postgresql://', 1)
-        schemes = {'postgresql', 'postgres', 'mysql', 'mssql', 'oracle'}
-        if uri.split('://', 1)[0] not in schemes:
-            raise ValueError('Unsupported database URI scheme')
+        dialect = config.get('dialect') if kind == 'sql' else kind
+        scheme = {
+            'postgres': 'postgresql',
+            'sqlserver': 'mssql',
+            'tsql': 'mssql',
+            'redshift': 'postgresql',
+        }.get(dialect, dialect)
+        database = config['service' if dialect == 'oracle' else 'database']
+        uri = f'{scheme}://{quote(config["user"], safe="")}:{quote(secrets["password"], safe="")}@{config["host"]}:{config["port"]}/{quote(database, safe="")}'
         return pl.read_database_uri(
             query,
             uri,
@@ -82,7 +87,8 @@ class SqlConnector:
         ).lazy()
 
     def test(self):
-        query = 'SELECT 1 FROM DUAL' if self.record['kind'] == 'oracle' else 'SELECT 1'
+        dialect = self.record['configuration'].get('dialect', self.record['kind'])
+        query = 'SELECT 1 FROM DUAL' if dialect == 'oracle' else 'SELECT 1'
         self.load_data(SqlExtract(query=query)).collect()
         return {'message': 'Connection verified'}
 
@@ -117,7 +123,6 @@ class S3Connector:
             region_name=self.record['configuration'].get('region'),
             aws_access_key_id=secrets.get('accessKeyId'),
             aws_secret_access_key=secrets.get('secretAccessKey'),
-            aws_session_token=secrets.get('sessionToken'),
         )
 
     def load_data(self, params: FileExtract) -> pl.LazyFrame:
@@ -132,7 +137,6 @@ class S3Connector:
             'aws_region': config.get('region'),
             'aws_access_key_id': secrets.get('accessKeyId'),
             'aws_secret_access_key': secrets.get('secretAccessKey'),
-            'aws_session_token': secrets.get('sessionToken'),
         }
         return scan_file(
             f's3://{config["bucket"]}/{key}',

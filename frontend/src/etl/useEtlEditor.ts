@@ -21,7 +21,7 @@ export function outputFilename(name: string) {
       .slice(0, 100) || 'etl'
   }-data.parquet`;
 }
-export function useEtlEditor(initial: Etl) {
+export function useEtlEditor(initial: Etl, versions = '') {
   const [etl, setEtlState] = useState<Etl>(() => ({
     ...initial,
     definition: withResolvedOutput(initial.definition),
@@ -50,6 +50,11 @@ export function useEtlEditor(initial: Etl) {
   } | null>(null);
   const [runs, setRuns] = useState<EtlJob[]>([]);
   const request = useRef(0);
+  useEffect(() => {
+    request.current++;
+    setPreview(null);
+    setPreviewJob(null);
+  }, [versions]);
   const dirty = signature !== saved;
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {

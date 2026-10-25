@@ -1,9 +1,8 @@
 import type {
-  Connector,
+  ProjectDataset,
   EtlNode,
   EtlOperation,
   Expression,
-  SourceFile,
 } from './types';
 
 function expressionSummary(value: Expression): string {
@@ -37,7 +36,10 @@ function formatDetailValue(type: string, value: unknown): string {
   if (type === 'mapping' && Array.isArray(value)) {
     return (
       value
-        .map((item: { from?: string; to?: string }) => `${item.from || '…'} → ${item.to || '…'}`)
+        .map(
+          (item: { from?: string; to?: string }) =>
+            `${item.from || '…'} → ${item.to || '…'}`,
+        )
         .join(', ') || '—'
     );
   }
@@ -68,40 +70,17 @@ function formatDetailValue(type: string, value: unknown): string {
 export function nodeDetails(
   node: EtlNode,
   operation: EtlOperation | undefined,
-  connectors: Connector[],
-  files: SourceFile[],
+  datasets: ProjectDataset[],
 ): Array<{ label: string; value: string }> {
   const p = node.parameters;
   if (node.operation === 'extract') {
-    const connector = connectors.find((item) => item.id === p.connectorId);
-    const fileName =
-      files.find((file) => file.path === p.path)?.name || String(p.path || '');
-    const details: Array<{ label: string; value: string }> = [
+    return [
       {
-        label: 'Connettore',
-        value: connector
-          ? `${connector.name} · ${connector.kind}`
-          : 'Non configurato',
+        label: 'Dataset',
+        value:
+          datasets.find((d) => d.id === p.datasetId)?.name || 'Non configurato',
       },
     ];
-    if (connector && ['local', 's3'].includes(connector.kind)) {
-      details.push({
-        label: 'File da leggere',
-        value: fileName || 'Non selezionato',
-      });
-      details.push({
-        label: 'Formato',
-        value: String(p.format || 'csv').toUpperCase(),
-      });
-    } else if (connector || p.query) {
-      details.push({
-        label: 'Query SQL',
-        value: String(p.query || 'Non definita'),
-      });
-    } else if (fileName) {
-      details.push({ label: 'File da leggere', value: fileName });
-    }
-    return details;
   }
   if (operation?.fields.length) {
     return operation.fields.map((field) => ({
@@ -118,19 +97,12 @@ export function nodeDetails(
   }));
 }
 
-export function nodeSummary(
-  node: EtlNode,
-  connectors: Connector[],
-  files: SourceFile[],
-) {
+export function nodeSummary(node: EtlNode, datasets: ProjectDataset[]) {
   const p = node.parameters;
   if (node.operation === 'extract') {
-    const connector = connectors.find((item) => item.id === p.connectorId);
-    const path = files.find((file) => file.path === p.path)?.name || p.path;
-    return [connector?.name, path || p.query]
-      .filter(Boolean)
-      .join(' · ')
-      .slice(0, 120);
+    return (
+      datasets.find((d) => d.id === p.datasetId)?.name || 'Non configurato'
+    );
   }
   if (node.operation === 'filter' && p.predicate)
     return expressionSummary(p.predicate as Expression).slice(0, 120);

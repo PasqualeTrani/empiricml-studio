@@ -13,7 +13,7 @@ export function TestDatasetModal({
   onClose: () => void;
   onAttached: (laboratory: Laboratory) => void;
 }) {
-  const { datasetId, setDatasetId, error, busy, locked, setUploading, attach } =
+  const { datasetId, setDatasetId, error, busy, locked, attach } =
     useTestDatasetAttachment(laboratory.id, onAttached);
   const focus = useRef<HTMLButtonElement>(null);
   const close = () => {
@@ -48,7 +48,6 @@ export function TestDatasetModal({
               trainingId={laboratory.datasetId}
               value={datasetId}
               onChange={setDatasetId}
-              onUploading={setUploading}
             />
           </fieldset>
           <p>

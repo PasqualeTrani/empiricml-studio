@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react';
 import { api, post } from '../api';
 import { useModalFocus } from '../hooks/useModalFocus';
-import { SourceUpload } from './SourceUpload';
-import type { Connector, ConnectorCatalog, SourceFile } from './types';
+import { LocalFolderPicker } from './LocalFolderPicker';
+import { SourceBrowser } from './SourceBrowser';
+import type { Connector, ConnectorCatalog } from './types';
 
 const labels: Record<string, string> = {
-  uri: 'URI di connessione (cifrato)',
+  host: 'Host',
+  port: 'Porta',
+  service: 'Nome servizio',
+  directory: 'Cartella sorgente',
   dialect: 'Dialetto SQL',
   path: 'Database SQLite del progetto',
   project: 'Progetto cloud',
@@ -27,28 +31,23 @@ const labels: Record<string, string> = {
   prefix: 'Prefisso consentito',
   accessKeyId: 'Access key ID',
   secretAccessKey: 'Secret access key',
-  sessionToken: 'Token di sessione',
 };
 export function ConnectorForm({
   projectId,
   catalog,
   initial,
-  files,
-  onFiles,
   onSaved,
   onClose,
 }: {
   projectId: string;
   catalog: ConnectorCatalog[];
   initial?: Connector;
-  files: SourceFile[];
-  onFiles: (file: SourceFile) => void;
   onSaved: () => void;
   onClose: () => void;
 }) {
   const [kind, setKind] = useState(initial?.kind || 'local');
   const [configuration, setConfiguration] = useState(
-    initial?.configuration || {},
+    initial?.configuration || defaultConfiguration('local'),
   );
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -59,6 +58,12 @@ export function ConnectorForm({
   };
   useModalFocus(true, close, focus);
   const entry = catalog.find((item) => item.kind === kind);
+  const fields = entry?.fields.filter(
+    (name) =>
+      kind !== 'sql' ||
+      !['database', 'service'].includes(name) ||
+      name === (configuration.dialect === 'oracle' ? 'service' : 'database'),
+  );
   return (
     <div
       className="editor-overlay"
@@ -74,6 +79,11 @@ export function ConnectorForm({
           setBusy(true);
           setError('');
           const data = new FormData(event.currentTarget);
+          if (kind === 'local' && configuration.location !== 'browser') {
+            setError('Seleziona una cartella sul tuo PC.');
+            setBusy(false);
+            return;
+          }
           const body = {
             name: data.get('name'),
             description: data.get('description'),
@@ -128,7 +138,7 @@ export function ConnectorForm({
                 disabled={!!initial}
                 onChange={(event) => {
                   setKind(event.target.value);
-                  setConfiguration({});
+                  setConfiguration(defaultConfiguration(event.target.value));
                   setSecrets({});
                 }}
               >
@@ -139,63 +149,64 @@ export function ConnectorForm({
                 ))}
               </select>
             </label>
-            {entry?.fields.map((name) => (
-              <label key={name}>
-                {labels[name] || name}
-                {name === 'path' ? (
-                  <select
+            {fields?.map((name) =>
+              kind === 'local' && name === 'directory' ? (
+                <LocalFolderPicker
+                  key={name}
+                  configuration={configuration}
+                  onChange={setConfiguration}
+                />
+              ) : ['path', 'directory'].includes(name) ? (
+                <div key={name} className="etl-field">
+                  <span>{labels[name]}</span>
+                  <SourceBrowser
                     value={configuration[name] || ''}
-                    onChange={(event) =>
-                      setConfiguration({
-                        ...configuration,
-                        [name]: event.target.value,
-                      })
-                    }
-                  >
-                    <option value="">Scegli un file SQLite</option>
-                    {files
-                      .filter((file) => /\.(sqlite|db)$/.test(file.path))
-                      .map((file) => (
-                        <option key={file.id} value={file.path}>
-                          {file.name}
-                        </option>
-                      ))}
-                  </select>
-                ) : name === 'dialect' ? (
-                  <select
-                    value={configuration[name] || ''}
-                    onChange={(event) =>
-                      setConfiguration({
-                        ...configuration,
-                        [name]: event.target.value,
-                      })
-                    }
-                  >
-                    <option value="">Scegli dialetto</option>
-                    {[
-                      ['postgres', 'PostgreSQL'],
-                      ['mysql', 'MySQL'],
-                      ['tsql', 'SQL Server'],
-                      ['oracle', 'Oracle'],
-                    ].map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    value={configuration[name] || ''}
-                    onChange={(event) =>
-                      setConfiguration({
-                        ...configuration,
-                        [name]: event.target.value,
-                      })
+                    files={name === 'path'}
+                    onChange={(value) =>
+                      setConfiguration({ ...configuration, [name]: value })
                     }
                   />
-                )}
-              </label>
-            ))}
+                </div>
+              ) : (
+                <label key={name}>
+                  {labels[name] || name}
+                  {name === 'dialect' ? (
+                    <select
+                      value={configuration[name] || ''}
+                      onChange={(event) =>
+                        setConfiguration({
+                          ...configuration,
+                          [name]: event.target.value,
+                          port: ports[event.target.value] || '',
+                        })
+                      }
+                    >
+                      <option value="">Scegli dialetto</option>
+                      {[
+                        ['postgres', 'PostgreSQL'],
+                        ['mysql', 'MySQL'],
+                        ['tsql', 'SQL Server'],
+                        ['oracle', 'Oracle'],
+                      ].map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      value={configuration[name] || ''}
+                      onChange={(event) =>
+                        setConfiguration({
+                          ...configuration,
+                          [name]: event.target.value,
+                        })
+                      }
+                    />
+                  )}
+                </label>
+              ),
+            )}
             {entry?.secrets.map((name) => (
               <label key={name}>
                 {labels[name] || name}
@@ -215,12 +226,9 @@ export function ConnectorForm({
                 />
               </label>
             ))}
-            {['local', 'sqlite'].includes(kind) && (
-              <SourceUpload projectId={projectId} onUploaded={onFiles} />
-            )}
           </fieldset>
           <p>
-            Le query e i file da leggere si scelgono nei nodi Extract. Usa
+            Le query e i file da leggere si scelgono nei Dataset. Usa
             credenziali database con permessi di sola lettura.
           </p>
           {error && <p role="alert">{error}</p>}
@@ -233,4 +241,17 @@ export function ConnectorForm({
       </form>
     </div>
   );
+}
+
+const ports: Record<string, string> = {
+  postgresql: '5432',
+  postgres: '5432',
+  mysql: '3306',
+  sqlserver: '1433',
+  tsql: '1433',
+  oracle: '1521',
+  redshift: '5439',
+};
+function defaultConfiguration(kind: string): Record<string, string> {
+  return ports[kind] ? { port: ports[kind] } : {};
 }

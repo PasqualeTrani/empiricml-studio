@@ -1,3 +1,4 @@
+import { projectDataset } from './datasetFixture';
 import { expect, test } from '@playwright/test';
 import { expectFieldFocus } from './fieldFocus';
 
@@ -23,18 +24,7 @@ test('creates date-only temporal windows and reloads the unchanged API configura
       (_, i) =>
         `${new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10)},${i},${2 * i + 1}`,
     ).join('\n');
-  const dataset = await page.request
-    .post('/api/v1/datasets', {
-      multipart: {
-        file: {
-          name: 'temporal.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from(csv),
-        },
-      },
-    })
-    .then((r) => r.json());
-  records.push(dataset.id);
+  const dataset = await projectDataset(page, project.id, 'temporal.csv', csv);
   await page.goto('/');
   await page
     .locator('.project-card')

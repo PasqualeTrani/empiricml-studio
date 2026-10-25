@@ -4,10 +4,12 @@ from datetime import date, datetime
 import numpy as np
 import polars as pl
 import pytest
+from dataset_fixture_test import materialize
 from fastapi.testclient import TestClient
 from sklearn import metrics as sk
 from sqlalchemy import delete
 from studio.api import app
+from studio.dataset_paths import dataset_path
 from studio.db import Record, session
 from studio.metrics import MetricAdapter, score
 from studio.schemas import PipelineInput
@@ -27,9 +29,7 @@ def setup_lab(problem='regression', algorithm='XGBoost', comparison_mode='thresh
     data = 'x;z;y\n' + '\n'.join(
         f'{i};{i % 7};{i % 2 if problem == "binary" else 2 * i + 1}' for i in range(80)
     )
-    response = client.post('/api/v1/datasets', files={'file': ('../../data.csv', data)})
-    assert response.status_code == 201, response.text
-    dataset = response.json()
+    dataset = materialize(client, project, 'data.csv', data, ';')
     protocol = {
         'name': 'Validation',
         'comparisonMode': comparison_mode,
@@ -188,24 +188,14 @@ def test_queue_recovery_deletion_and_persistence():
     assert client.delete(f'/api/v1/records/{project["id"]}').status_code == 204
 
 
-def test_parquet_upload_and_separator_correction():
+def test_parquet_materialization_and_separator():
+    project = client.post('/api/v1/projects', json={'name': 'Formats'}).json()
     buffer = io.BytesIO()
     pl.DataFrame({'a': [1, 2], 'target': [0, 1]}).write_parquet(buffer)
-    response = client.post(
-        '/api/v1/datasets', files={'file': ('sample.parquet', buffer.getvalue())}
-    )
-    assert response.status_code == 201
-    assert response.json()['rows'] == 2
-    assert (
-        client.post('/api/v1/datasets', files={'file': ('file.exe', b'x')}).status_code
-        == 422
-    )
-    response = client.post(
-        '/api/v1/datasets',
-        data={'separator': '|'},
-        files={'file': ('sample.csv', 'a|b\n1|2\n')},
-    )
-    assert [c['name'] for c in response.json()['columns']] == ['a', 'b']
+    dataset = materialize(client, project, 'sample.parquet', buffer.getvalue())
+    assert dataset['rows'] == 2
+    dataset = materialize(client, project, 'sample.csv', 'a|b\n1|2\n', '|')
+    assert [c['name'] for c in dataset['columns']] == ['a', 'b']
 
 
 def test_metrics_match_sklearn_and_native_permutation_adapter():
@@ -234,12 +224,11 @@ def test_native_comparison(mode):
     assert set(response.json()['metrics']) == set(lab['metrics'])
 
 
-def test_upload_limit(monkeypatch):
-    monkeypatch.setattr('studio.datasets.MAX_UPLOAD_BYTES', 3)
+def test_public_upload_removed():
     response = client.post(
         '/api/v1/datasets', files={'file': ('sample.csv', b'a\n1\n')}
     )
-    assert response.status_code == 413
+    assert response.status_code == 405
     assert client.get('/api/v1/datasets').json() == []
 
 
@@ -259,9 +248,8 @@ def test_required_transformer_parameters_are_rejected_before_enqueueing():
 @pytest.mark.parametrize('algorithm', ['XGBoost', 'LightGBM', 'CatBoost'])
 def test_preserves_categorical_model_inputs(algorithm):
     _, dataset, lab, config = setup_lab('binary', algorithm)
-    from studio.db import DATA_DIR
 
-    path = DATA_DIR / 'datasets' / f'{dataset["id"]}.parquet'
+    path = dataset_path(dataset)
     frame = pl.read_parquet(path).with_columns(
         pl.col('z').cast(pl.String).alias('category')
     )
@@ -273,9 +261,8 @@ def test_preserves_categorical_model_inputs(algorithm):
 
 def test_fold_dependent_generated_schema_fails_with_context(monkeypatch):
     _, dataset, lab, config = setup_lab()
-    from studio.db import DATA_DIR
 
-    path = DATA_DIR / 'datasets' / f'{dataset["id"]}.parquet'
+    path = dataset_path(dataset)
     frame = pl.read_parquet(path).with_columns(
         pl.Series('category', ['rare'] + ['common'] * 79)
     )
@@ -405,15 +392,12 @@ def test_accepted_binary_date_labels_complete_and_persist(labels, expected):
     project = client.post('/api/v1/projects', json={'name': 'Date labels'}).json()
     buffer = io.BytesIO()
     pl.DataFrame({'x': range(40), 'y': labels * 20}).write_parquet(buffer)
-    uploaded = client.post(
-        '/api/v1/datasets', files={'file': ('labels.parquet', buffer.getvalue())}
-    )
-    assert uploaded.status_code == 201, uploaded.text
+    dataset = materialize(client, project, 'labels.parquet', buffer.getvalue())
     response = client.post(
         f'/api/v1/projects/{project["id"]}/laboratories',
         json={
             'name': 'Date classes',
-            'datasetId': uploaded.json()['id'],
+            'datasetId': dataset['id'],
             'targetVariable': 'y',
             'problem': 'binary',
             'validationMethod': 'StratifiedKFold',

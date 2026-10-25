@@ -339,7 +339,7 @@ def test_graph_cycle_disconnection_and_node_errors(monkeypatch):
             {
                 'id': 'source',
                 'operation': 'extract',
-                'parameters': {'connectorId': 'c'},
+                'parameters': {'datasetId': 'c'},
             },
             {
                 'id': 'bad',
@@ -350,7 +350,8 @@ def test_graph_cycle_disconnection_and_node_errors(monkeypatch):
         'edges': [{'source': 'source', 'target': 'bad', 'port': 'input'}],
         'output': 'bad',
     }
-    monkeypatch.setattr('studio.etl_graph.extract', lambda *_: frame())
+    monkeypatch.setattr('studio.etl_graph.pl.scan_parquet', lambda *_: frame())
+    monkeypatch.setattr('studio.etl_graph.dataset_path', lambda *_: 'fixture.parquet')
     with pytest.raises(ValueError, match='Node bad'):
         compile_graph(definition, {'c': {}})
     definition['edges'].append({'source': 'bad', 'target': 'source', 'port': 'input'})

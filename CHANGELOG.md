@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.4.0 (2026-10-26)
+
+### Feat
+
+- add contextual Knowledge document and diagram controls
+
 ## v2.3.0 (2026-10-26)
 
 ### Feat

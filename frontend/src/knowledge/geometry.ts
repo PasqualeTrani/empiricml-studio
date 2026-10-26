@@ -25,6 +25,9 @@ export const PORTS: Port[] = ['top', 'right', 'bottom', 'left'];
 export function attachable(shape: Shape) {
   return ['circle', 'rectangle', 'diamond'].includes(shape.kind);
 }
+export function textCapable(shape: Shape) {
+  return !['bracket', 'brace'].includes(shape.kind);
+}
 export function portPosition(shape: Shape, port: Port): Point {
   return {
     x:
@@ -113,6 +116,9 @@ export function addElement(
         height: 140,
         text: '',
         color,
+        bold: false,
+        italic: false,
+        strikethrough: false,
         orientation: 0,
       },
     ],

@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEditor } from 'lexical';
 import {
@@ -15,10 +21,15 @@ import {
   endpointPosition,
   removeElements,
   snapEndpoint,
+  textCapable,
   textTarget,
 } from './geometry';
 import { COLORS, type Definition, type Document } from './types';
-import DocumentEditor, { DOCUMENT_NODES } from './DocumentEditor';
+import { DiagramCatalog } from './DiagramCatalog';
+import DocumentEditor, {
+  DOCUMENT_BLOCKS,
+  DOCUMENT_NODES,
+} from './DocumentEditor';
 import { MARKDOWN_TRANSFORMERS, safeUrl } from './markdownTransformers';
 import { importMarkdown, markdownFilename } from './markdownFiles';
 
@@ -247,6 +258,61 @@ describe('diagram geometry', () => {
     expect(textTarget(editor)).toBe(true);
     expect(textTarget(document.createElement('button'))).toBe(false);
   });
+  it('renders symbol toolbar modes and contextual element character style menu', () => {
+    const diagram = addElement(
+      empty,
+      'rectangle',
+      { x: 100, y: 100 },
+      COLORS[0],
+    );
+    const shape = diagram.shapes[0];
+    expect(textCapable(shape)).toBe(true);
+    expect(shape.bold).toBe(false);
+    expect(shape.italic).toBe(false);
+    expect(shape.strikethrough).toBe(false);
+    const updateShape = vi.fn();
+    const setLocked = vi.fn();
+    const setTool = vi.fn();
+    render(
+      <DiagramCatalog
+        color={COLORS[0]}
+        setColor={vi.fn()}
+        locked={false}
+        setLocked={setLocked}
+        tool="select"
+        setTool={setTool}
+        add={vi.fn()}
+        selected={shape}
+        definition={diagram}
+        updateShape={updateShape}
+        updateConnection={vi.fn()}
+      />,
+    );
+    expect(
+      screen
+        .getByRole('button', { name: 'Blocca modifiche' })
+        .getAttribute('aria-pressed'),
+    ).toBe('false');
+    expect(
+      screen.getByRole('button', { name: 'Mano' }).getAttribute('aria-pressed'),
+    ).toBe('false');
+    expect(
+      screen
+        .getByRole('button', { name: 'Seleziona' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(screen.getByRole('region', { name: 'Menu elemento' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Grassetto' }));
+    expect(updateShape).toHaveBeenCalledWith(shape.id, { bold: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Corsivo' }));
+    expect(updateShape).toHaveBeenCalledWith(shape.id, { italic: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Barrato' }));
+    expect(updateShape).toHaveBeenCalledWith(shape.id, { strikethrough: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Blocca modifiche' }));
+    expect(setLocked).toHaveBeenCalledWith(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Mano' }));
+    expect(setTool).toHaveBeenCalledWith('hand');
+  });
 });
 
 describe('Markdown', () => {
@@ -338,5 +404,22 @@ describe('Markdown', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(safeUrl('javascript:alert(1)')).toBe(false);
     expect(safeUrl('https://example.com')).toBe(true);
+  });
+  it('opens the Notion-style + block menu, filters blocks, and inserts new block elements', async () => {
+    const onChange = vi.fn();
+    render(<DocumentEditor initial="" readOnly={false} onChange={onChange} />);
+    expect(DOCUMENT_BLOCKS).toHaveLength(8);
+    const plusButton = screen.getByRole('button', { name: 'Aggiungi blocco' });
+    fireEvent.click(plusButton);
+    expect(screen.getByRole('dialog', { name: 'Menu blocchi' })).toBeTruthy();
+    const filter = screen.getByRole('textbox', { name: 'Filtra blocchi' });
+    fireEvent.change(filter, { target: { value: 'Titolo 2' } });
+    expect(screen.getByRole('button', { name: /Titolo 2/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Citazione/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Titolo 2/ }));
+    expect(screen.queryByRole('dialog', { name: 'Menu blocchi' })).toBeNull();
+    fireEvent.click(plusButton);
+    fireEvent.click(screen.getByRole('button', { name: /Chiudi menu/ }));
+    expect(screen.queryByRole('dialog', { name: 'Menu blocchi' })).toBeNull();
   });
 });

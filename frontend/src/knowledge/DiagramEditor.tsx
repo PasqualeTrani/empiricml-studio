@@ -8,6 +8,7 @@ import {
   Position,
   useReactFlow,
   applyNodeChanges,
+  type EdgeChange,
   type Node,
   type NodeChange,
 } from '@xyflow/react';
@@ -15,7 +16,7 @@ import '@xyflow/react/dist/style.css';
 import { ShapeNode } from './ShapeNode';
 import { ConnectionEdge, type ConnectionFlowEdge } from './ConnectionEdge';
 import { DiagramContext } from './DiagramContext';
-import { DiagramCatalog } from './DiagramCatalog';
+import { DiagramCatalog, type DiagramTool } from './DiagramCatalog';
 import {
   addElement,
   CATALOG,
@@ -42,6 +43,7 @@ function AnchorNode() {
 }
 const nodeTypes = { shape: ShapeNode, anchor: AnchorNode };
 const edgeTypes = { connection: ConnectionEdge };
+
 function flowNodes(
   definition: Definition,
   selected: Set<string>,
@@ -82,6 +84,51 @@ function flowNodes(
     ),
   ];
 }
+
+function updateSelection(
+  current: Set<string>,
+  changes: (NodeChange | EdgeChange)[],
+) {
+  let next = new Set(current);
+  for (const change of changes) {
+    if (change.type !== 'select') continue;
+    if (change.selected) next = new Set([change.id]);
+    else next.delete(change.id);
+  }
+  return next;
+}
+
+function applyGeometryChanges(definition: Definition, changes: NodeChange[]) {
+  let next = definition;
+  for (const change of changes) {
+    if (change.type === 'position' && change.position)
+      next = {
+        ...next,
+        shapes: next.shapes.map((item) =>
+          item.id === change.id ? { ...item, ...change.position } : item,
+        ),
+      };
+    if (
+      change.type === 'dimensions' &&
+      change.dimensions &&
+      change.resizing !== undefined
+    )
+      next = {
+        ...next,
+        shapes: next.shapes.map((item) => {
+          if (item.id !== change.id) return item;
+          const { width, height } = change.dimensions!;
+          return {
+            ...item,
+            width,
+            height: item.kind === 'circle' ? width : height,
+          };
+        }),
+      };
+  }
+  return next;
+}
+
 export default function DiagramEditor(props: {
   initial: Definition;
   onChange: (definition: Definition) => void;
@@ -92,6 +139,7 @@ export default function DiagramEditor(props: {
     </ReactFlowProvider>
   );
 }
+
 function Canvas({
   initial,
   onChange,
@@ -102,6 +150,8 @@ function Canvas({
   const history = useDiagramHistory(initial, onChange);
   const [selected, setSelected] = useState(new Set<string>());
   const [color, setColor] = useState<Color>(COLORS[0]);
+  const [locked, setLocked] = useState(false);
+  const [tool, setTool] = useState<DiagramTool>('select');
   const [nodes, setNodes] = useState<Node[]>(() =>
     flowNodes(initial, selected),
   );
@@ -110,10 +160,12 @@ function Canvas({
     initial.shapes.length > 0 || initial.connections.length > 0,
   );
   const flow = useReactFlow();
+  const interactive = !locked && tool === 'select';
   useEffect(() => {
     setNodes((previous) => flowNodes(history.value, selected, previous));
   }, [history.value, selected]);
   const shape = (id: string, update: Partial<Shape>) => {
+    if (locked) return;
     const current = history.current();
     history.change({
       ...current,
@@ -123,6 +175,7 @@ function Canvas({
     });
   };
   const connection = (id: string, update: Partial<Connection>) => {
+    if (locked) return;
     const current = history.current();
     history.change({
       ...current,
@@ -132,45 +185,11 @@ function Canvas({
     });
   };
   function changeNodes(changes: NodeChange[]) {
-    const selections = changes.filter((change) => change.type === 'select');
-    if (selections.length)
-      setSelected((current) => {
-        const next = new Set(current);
-        for (const change of selections) {
-          if (change.selected) next.add(change.id);
-          else next.delete(change.id);
-        }
-        return next;
-      });
+    if (changes.some((change) => change.type === 'select'))
+      setSelected((current) => updateSelection(current, changes));
     setNodes((current) => applyNodeChanges(changes, current));
-    let next = history.current();
-    for (const change of changes) {
-      if (change.type === 'position' && change.position)
-        next = {
-          ...next,
-          shapes: next.shapes.map((item) =>
-            item.id === change.id ? { ...item, ...change.position } : item,
-          ),
-        };
-      if (
-        change.type === 'dimensions' &&
-        change.dimensions &&
-        change.resizing !== undefined
-      )
-        next = {
-          ...next,
-          shapes: next.shapes.map((item) => {
-            if (item.id !== change.id) return item;
-            const { width, height } = change.dimensions!;
-            return {
-              ...item,
-              width,
-              height: item.kind === 'circle' ? width : height,
-            };
-          }),
-        };
-    }
-    history.change(next);
+    if (!interactive) return;
+    history.change(applyGeometryChanges(history.current(), changes));
   }
   const edges: ConnectionFlowEdge[] = history.value.connections.map((edge) => ({
     id: edge.id,
@@ -185,6 +204,7 @@ function Canvas({
     kind: (typeof CATALOG)[number]['kind'],
     screen?: { x: number; y: number },
   ) {
+    if (locked) return;
     const bounds = canvas.current!.getBoundingClientRect();
     const point = flow.screenToFlowPosition(
       screen || {
@@ -192,13 +212,22 @@ function Canvas({
         y: bounds.y + bounds.height / 2,
       },
     );
-    history.change(addElement(history.current(), kind, point, color));
+    const next = addElement(history.current(), kind, point, color);
+    const added = ['arrow', 'curved-arrow', 'line', 'curved-line'].includes(
+      kind,
+    )
+      ? next.connections.at(-1)?.id
+      : next.shapes.at(-1)?.id;
+    history.change(next);
+    setTool('select');
+    if (added) setSelected(new Set([added]));
     canvas.current?.focus();
   }
   return (
     <DiagramContext.Provider
       value={{
         definition: history.value,
+        interactive,
         shape,
         connection,
         begin: history.begin,
@@ -207,12 +236,12 @@ function Canvas({
     >
       <div
         ref={canvas}
-        className="diagram-canvas"
+        className={`diagram-canvas ${tool === 'hand' ? 'diagram-hand-mode' : ''} ${locked ? 'diagram-locked' : ''}`}
         tabIndex={0}
         role="region"
         aria-label="Canvas schema"
         onKeyDown={(event) => {
-          if (textTarget(event.target)) return;
+          if (locked || textTarget(event.target)) return;
           if (event.key === 'Delete' || event.key === 'Backspace') {
             event.preventDefault();
             history.change(removeElements(history.current(), selected));
@@ -235,10 +264,12 @@ function Canvas({
           }
         }}
         onDragOver={(event) => {
+          if (locked) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = 'copy';
         }}
         onDrop={(event) => {
+          if (locked) return;
           event.preventDefault();
           const kind = event.dataTransfer.getData(
             'application/knowledge-element',
@@ -252,18 +283,22 @@ function Canvas({
           edges={edges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
+          nodesDraggable={interactive}
+          nodesConnectable={false}
+          elementsSelectable={interactive}
+          panOnDrag={true}
           onNodesChange={changeNodes}
-          onEdgesChange={(changes) =>
-            setSelected((current) => {
-              const next = new Set(current);
-              for (const change of changes)
-                if (change.type === 'select') {
-                  if (change.selected) next.add(change.id);
-                  else next.delete(change.id);
-                }
-              return next;
-            })
+          onEdgesChange={(changes: EdgeChange[]) =>
+            setSelected((current) => updateSelection(current, changes))
           }
+          onNodeClick={(_, node) => {
+            if (interactive && node.type === 'shape')
+              setSelected(new Set([node.id]));
+          }}
+          onEdgeClick={(_, edge) => {
+            if (interactive) setSelected(new Set([edge.id]));
+          }}
+          onPaneClick={() => setSelected(new Set())}
           onNodeDragStart={history.begin}
           onNodeDragStop={history.end}
           deleteKeyCode={null}
@@ -282,21 +317,24 @@ function Canvas({
         >
           <Background />
           <Controls
+            position="bottom-left"
             showInteractive={false}
             fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
           />
         </ReactFlow>
         <div className="diagram-history">
           <button
+            type="button"
             className="btn-secondary"
-            disabled={!history.canUndo}
+            disabled={locked || !history.canUndo}
             onClick={history.undo}
           >
             Annulla
           </button>
           <button
+            type="button"
             className="btn-secondary"
-            disabled={!history.canRedo}
+            disabled={locked || !history.canRedo}
             onClick={history.redo}
           >
             Ripeti
@@ -305,6 +343,7 @@ function Canvas({
         <DiagramCatalog
           color={color}
           setColor={(next) => {
+            if (locked) return;
             setColor(next);
             const current = history.current();
             history.change({
@@ -317,6 +356,10 @@ function Canvas({
               ),
             });
           }}
+          locked={locked}
+          setLocked={setLocked}
+          tool={tool}
+          setTool={setTool}
           add={add}
           selected={[
             ...history.value.shapes,

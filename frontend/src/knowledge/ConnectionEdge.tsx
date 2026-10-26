@@ -25,7 +25,7 @@ export function ConnectionEdge({
     event: PointerEvent<SVGElement>,
     part: 'start' | 'end' | 'control' | 'all',
   ) {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !diagram.interactive) return;
     event.stopPropagation();
     const element = event.currentTarget;
     element.setPointerCapture(event.pointerId);
@@ -104,7 +104,7 @@ export function ConnectionEdge({
           style={{ pointerEvents: 'none' }}
         />
       )}
-      {selected && (
+      {selected && diagram.interactive && (
         <>
           {curved && (
             <path

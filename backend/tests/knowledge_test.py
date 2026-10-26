@@ -110,6 +110,9 @@ def connection(**values):
         {'version': 2},
         {'version': True},
         {'shapes': [shape(orientation=False)]},
+        {'shapes': [shape(bold='yes')]},
+        {'shapes': [shape(italic=1)]},
+        {'shapes': [shape(strikethrough='false')]},
     ],
 )
 def test_invalid_geometry(definition):
@@ -124,8 +127,16 @@ def test_valid_geometry_roundtrip_and_resource_deletion():
     item = create(
         project(),
         'diagrams',
-        definition={'version': 1, 'shapes': [shape()], 'connections': [connection()]},
+        definition={
+            'version': 1,
+            'shapes': [shape(bold=True, italic=True, strikethrough=True)],
+            'connections': [connection()],
+        },
     )
+    saved_shape = item['definition']['shapes'][0]
+    assert saved_shape['bold'] is True
+    assert saved_shape['italic'] is True
+    assert saved_shape['strikethrough'] is True
     assert item['definition']['connections'][0]['start']['shapeId'] == 'shape'
     assert client.delete(f'/api/v1/records/{item["id"]}').status_code == 204
     assert client.get(f'/api/v1/diagrams/{item["id"]}').status_code == 404

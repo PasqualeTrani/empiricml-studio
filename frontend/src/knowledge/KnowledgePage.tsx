@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { api, post } from '../api';
+import { formatTimestamp } from '../components/formatTimestamp';
 import { useAutosave } from './useAutosave';
 import { navigateStudio } from './navigation';
 import { collectionOf, payload, type Resource } from './types';
@@ -156,6 +157,9 @@ function ResourcePage({
                 }
                 className="knowledge-title"
               />
+              <p className="document-meta">
+                Aggiornato al {formatTimestamp(value.updatedAt)}
+              </p>
               <DocumentEditor
                 initial={'markdown' in initial ? initial.markdown : ''}
                 readOnly={readOnly}

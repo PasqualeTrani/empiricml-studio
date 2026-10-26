@@ -103,9 +103,9 @@ export function FeatureImportancePanel({
   return (
     <section
       className="results-panel analysis-panel"
-      aria-label="Importanza delle feature"
+      aria-label="Importanza Features"
     >
-      <h2>Importanza delle feature</h2>
+      <h2>Importanza Features</h2>
       <p>
         Peggioramento percentuale relativo della metrica dopo la permutazione
         indipendente di ogni feature finale. I valori possono essere negativi e

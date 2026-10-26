@@ -33,12 +33,8 @@ for (const viewport of [
     await capture(page, info, 'projects');
     await page.locator('.project-card').click();
     await capture(page, info, 'project-data');
-    await page
-      .getByRole('tab', { name: 'Knowledge', exact: true })
-      .click();
-    await expect(
-      page.getByRole('heading', { name: 'Docs' }),
-    ).toBeVisible();
+    await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Docs' })).toBeVisible();
     await capture(page, info, 'project-knowledge');
     await page
       .getByRole('tab', { name: 'Machine Learning', exact: true })
@@ -70,7 +66,7 @@ for (const viewport of [
       .click();
     await expect(
       page.getByRole('table', {
-        name: 'Importanza delle feature: media e valori per fold',
+        name: 'Importanza Features: media e valori per fold',
       }),
     ).toBeVisible();
     await capture(page, info, 'experiment');
@@ -79,7 +75,7 @@ for (const viewport of [
     ).toHaveCount(0);
     await expect(
       page.getByRole('button', {
-        name: 'Importanza delle feature',
+        name: 'Importanza Features',
         exact: true,
       }),
     ).toHaveCount(0);

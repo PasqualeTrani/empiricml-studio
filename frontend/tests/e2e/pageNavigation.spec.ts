@@ -5,17 +5,11 @@ import { addFeature, addModel } from './canvasActions';
 async function enter(page: import('@playwright/test').Page) {
   await referenceFixture(page);
   await page.goto('/');
-  await page
-    .locator('.project-card')
-    .filter({ hasText: 'Fotball' })
-    .click();
+  await page.locator('.project-card').filter({ hasText: 'Fotball' }).click();
   await page
     .getByRole('tab', { name: 'Machine Learning', exact: true })
     .click();
-  await page
-    .locator('.laboratory-card')
-    .filter({ hasText: 'Fotball' })
-    .click();
+  await page.locator('.laboratory-card').filter({ hasText: 'Fotball' }).click();
 }
 
 test('returns from both pages with laboratory search, sort, selection, compact mode and focus intact', async ({
@@ -40,7 +34,7 @@ test('returns from both pages with laboratory search, sort, selection, compact m
   });
   await sort.click();
   const direction = await sort.locator('..').getAttribute('aria-sort');
-  const copy = page.getByRole('button', { name: 'Crea da selezionato' });
+  const copy = page.getByRole('button', { name: 'Usa come Bozza' });
   await copy.click();
   await expect(
     page.getByRole('textbox', { name: 'Nome esperimento' }),
@@ -64,9 +58,9 @@ test('returns from both pages with laboratory search, sort, selection, compact m
   });
   await row.click();
   await page
-    .getByRole('button', { name: 'Importanza delle feature', exact: true })
+    .getByRole('button', { name: 'Importanza Features', exact: true })
     .click();
-  const dialog = page.getByRole('dialog', { name: 'Importanza delle feature' });
+  const dialog = page.getByRole('dialog', { name: 'Importanza Features' });
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

@@ -74,19 +74,17 @@ it('enables actions only for a selected completed experiment and opens a fixed-s
     />,
   );
   expect(
-    screen.getByRole('button', { name: 'Importanza delle feature' }),
+    screen.getByRole('button', { name: 'Importanza Features' }),
   ).toHaveProperty('disabled', true);
   expect(
-    screen.queryByRole('region', { name: 'Importanza delle feature' }),
+    screen.queryByRole('region', { name: 'Importanza Features' }),
   ).toBeNull();
   fireEvent.click(
     screen.getByRole('checkbox', { name: 'Seleziona esperimento Source' }),
   );
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Importanza delle feature' }),
-  );
+  fireEvent.click(screen.getByRole('button', { name: 'Importanza Features' }));
   expect(
-    screen.getByRole('dialog', { name: 'Importanza delle feature' }),
+    screen.getByRole('dialog', { name: 'Importanza Features' }),
   ).toBeTruthy();
   expect(screen.getByLabelText('Permutazioni per feature')).toHaveProperty(
     'value',
@@ -160,7 +158,7 @@ it('loads the latest persisted analysis, keeps historical runs accessible and ne
     <ExperimentFeatureAnalysis experiment={source} laboratory={laboratory} />,
   );
   await screen.findByRole('table', {
-    name: 'Importanza delle feature: media e valori per fold',
+    name: 'Importanza Features: media e valori per fold',
   });
   expect(screen.getByText(/Storica con riaddestramento/)).toBeTruthy();
   expect(screen.getAllByText(/Modelli salvati/).length).toBeGreaterThan(0);
@@ -266,7 +264,7 @@ it('focuses the requested analysis when opening experiment details after submiss
 
 it.each([
   [
-    'Importanza delle feature',
+    'Importanza Features',
     'Avvia analisi',
     'Cronologia importanza',
     'feature-importances',
@@ -331,7 +329,7 @@ it.each(['queued', 'running', 'completed', 'failed', 'interrupted'])(
     );
     const retry = status === 'failed' || status === 'interrupted';
     expect(
-      !!screen.queryByRole('button', { name: 'Importanza delle feature' }),
+      !!screen.queryByRole('button', { name: 'Importanza Features' }),
     ).toBe(retry);
     expect(!!screen.queryByRole('alert')).toBe(retry);
     expect(screen.queryByText('Cronologia selezioni')).toBeNull();
@@ -355,7 +353,7 @@ it('does not enable importance while history is loading or unavailable', async (
     <ExperimentFeatureAnalysis experiment={source} laboratory={laboratory} />,
   );
   expect(
-    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+    screen.queryByRole('button', { name: 'Importanza Features' }),
   ).toBeNull();
   await act(async () =>
     finish({
@@ -365,7 +363,7 @@ it('does not enable importance while history is loading or unavailable', async (
   );
   await screen.findByRole('alert');
   expect(
-    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+    screen.queryByRole('button', { name: 'Importanza Features' }),
   ).toBeNull();
 });
 
@@ -390,13 +388,13 @@ it('keeps a submitted retry authoritative over stale history and delayed job det
     <ExperimentFeatureAnalysis experiment={source} laboratory={laboratory} />,
   );
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Importanza delle feature' }),
+    await screen.findByRole('button', { name: 'Importanza Features' }),
   );
   fireEvent.click(screen.getByRole('button', { name: 'Avvia analisi' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.queryByRole('alert')).toBeNull();
   expect(
-    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+    screen.queryByRole('button', { name: 'Importanza Features' }),
   ).toBeNull();
   await act(async () =>
     finish(
@@ -409,7 +407,7 @@ it('keeps a submitted retry authoritative over stale history and delayed job det
     ),
   );
   expect(
-    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+    screen.queryByRole('button', { name: 'Importanza Features' }),
   ).toBeNull();
 });
 
@@ -437,7 +435,7 @@ it('starts selection without leaving the laboratory and shows generated experime
   const view = render(<LaboratoryDetailView {...props} />);
   fireEvent.click(screen.getByRole('checkbox'));
   fireEvent.click(
-    screen.getByRole('button', { name: 'Selezione automatica delle feature' }),
+    screen.getByRole('button', { name: 'Selezione Automatica Features' }),
   );
   fireEvent.click(screen.getByRole('button', { name: 'Avvia selezione' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -455,7 +453,7 @@ it('starts selection without leaving the laboratory and shows generated experime
       laboratory={{ ...laboratory, experiments: [source, child] }}
     />,
   );
-  expect(screen.getByRole('button', { name: 'Reduced' })).toBeTruthy();
+  expect(screen.getByText('Reduced')).toBeTruthy();
   view.rerender(
     <LaboratoryDetailView
       {...props}
@@ -501,10 +499,10 @@ it('waits for verified history even when the initially focused job has failed', 
   );
   await screen.findByRole('alert');
   expect(
-    screen.queryByRole('button', { name: 'Importanza delle feature' }),
+    screen.queryByRole('button', { name: 'Importanza Features' }),
   ).toBeNull();
   await act(async () => finish(response([{ ...job, status: 'failed' }])));
   expect(
-    await screen.findByRole('button', { name: 'Importanza delle feature' }),
+    await screen.findByRole('button', { name: 'Importanza Features' }),
   ).toBeTruthy();
 });

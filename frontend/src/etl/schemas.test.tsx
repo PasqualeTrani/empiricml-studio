@@ -1,0 +1,255 @@
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { useEtlSchemas } from './useEtlSchemas';
+import { ColumnPicker } from './ColumnPicker';
+import { NodePanel } from './NodePanel';
+import { allNodesReachOutput, hasRequiredInputs } from './etlGraphHelpers';
+import { useEtlEditor } from './useEtlEditor';
+import type { Etl, EtlDefinition, EtlNode, EtlSchemas } from './types';
+
+const source: EtlNode = {
+  id: 'source',
+  operation: 'extract',
+  label: 'Source',
+  parameters: { datasetId: 'data' },
+  position: { x: 0, y: 0 },
+};
+const definition: EtlDefinition = {
+  version: 2,
+  nodes: [
+    source,
+    {
+      ...source,
+      id: 'select',
+      operation: 'select',
+      parameters: { columns: ['x'] },
+    },
+  ],
+  edges: [{ id: 'edge', source: 'source', target: 'select', port: 'input' }],
+  output: 'select',
+};
+const columns = [
+  { name: ' x ', type: 'Int64' },
+  { name: 'other', type: 'String' },
+];
+const response = (data: unknown) => ({
+  ok: true,
+  status: 200,
+  json: async () => data,
+});
+const schemas: EtlSchemas = {
+  inputVersions: { data: 'v1' },
+  nodes: {
+    source: { inputs: [], output: columns, issue: null },
+    select: {
+      inputs: [{ source: 'source', port: 'input', columns }],
+      output: columns,
+      issue: null,
+    },
+  },
+};
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+it('debounces semantic changes, preserves unaffected branches and rejects obsolete responses', async () => {
+  vi.useFakeTimers();
+  const pending: ((data: unknown) => void)[] = [];
+  const fetch = vi.fn(() => new Promise((resolve) => pending.push(resolve)));
+  vi.stubGlobal('fetch', fetch);
+  const hook = renderHook(
+    ({ graph, versions }) => useEtlSchemas('etl', graph, versions),
+    { initialProps: { graph: definition, versions: '[["data","v1"]]' } },
+  );
+  await act(async () => vi.advanceTimersByTime(300));
+  await act(async () => pending[0](response(schemas)));
+  expect(hook.result.current.nodes.select.output).toEqual(columns);
+  hook.rerender({
+    graph: {
+      ...definition,
+      nodes: definition.nodes.map((node) => ({
+        ...node,
+        label: 'Renamed',
+        position: { x: 99, y: 99 },
+      })),
+    },
+    versions: '[["data","v1"]]',
+  });
+  await act(async () => vi.advanceTimersByTime(300));
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const changed = {
+    ...definition,
+    nodes: [
+      source,
+      { ...definition.nodes[1], parameters: { columns: ['other'] } },
+    ],
+  };
+  hook.rerender({ graph: changed, versions: '[["data","v1"]]' });
+  expect(hook.result.current.nodes.select).toBeUndefined();
+  expect(hook.result.current.nodes.source.output).toEqual(columns);
+  await act(async () => vi.advanceTimersByTime(300));
+  hook.rerender({ graph: changed, versions: '[["data","v2"]]' });
+  expect(hook.result.current.nodes.source).toBeUndefined();
+  await act(async () => vi.advanceTimersByTime(300));
+  await act(async () =>
+    pending[2](
+      response({
+        ...schemas,
+        nodes: {
+          ...schemas.nodes,
+          select: { ...schemas.nodes.select, output: [columns[1]] },
+        },
+      }),
+    ),
+  );
+  await act(async () => pending[1](response(schemas)));
+  expect(hook.result.current.nodes.select.output).toEqual([columns[1]]);
+});
+
+it('preserves exact names and makes unavailable selections replaceable', () => {
+  const change = vi.fn();
+  const view = render(
+    <ColumnPicker columns={columns} value="removed" onChange={change} />,
+  );
+  expect(
+    screen.getByRole('option', { name: 'removed · Non disponibile' }),
+  ).toBeTruthy();
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: ' x ' } });
+  expect(screen.queryByRole('option', { name: 'other' })).toBeNull();
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: ' x ' } });
+  expect(change).toHaveBeenCalledWith(' x ');
+  view.rerender(
+    <ColumnPicker columns={columns} value=" x " onChange={change} />,
+  );
+  expect(screen.getByRole('combobox').getAttribute('aria-invalid')).toBe(
+    'false',
+  );
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } });
+  expect(change).toHaveBeenLastCalledWith('');
+});
+
+it('requires appropriate connections and lets Extract configure immediately', () => {
+  const join = { ...source, operation: 'join' };
+  expect(hasRequiredInputs(source, [])).toBe(true);
+  expect(
+    hasRequiredInputs(join, [
+      { id: 'one', source: 'other', target: source.id, port: 'left' },
+    ]),
+  ).toBe(false);
+  const close = vi.fn();
+  const view = render(
+    <NodePanel
+      node={join}
+      connected={false}
+      catalog={[]}
+      datasets={[]}
+      onClose={close}
+      onConfirm={vi.fn()}
+    />,
+  );
+  expect(screen.getAllByRole('button')).toHaveLength(1);
+  expect(screen.getByRole('alert').textContent).toContain('sinistro');
+  fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
+  expect(close).toHaveBeenCalledOnce();
+  const confirm = vi.fn();
+  view.rerender(
+    <NodePanel
+      node={join}
+      connected
+      catalog={[]}
+      datasets={[]}
+      onClose={close}
+      onConfirm={confirm}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Conferma' }));
+  expect(confirm).toHaveBeenCalledWith(
+    expect.objectContaining({ configured: true }),
+  );
+});
+
+it.each(['success', 'failure'])(
+  'shows preview loading during submission and ignores an obsolete %s',
+  async (outcome) => {
+    let finish!: (response: unknown) => void;
+    let fail!: (error: unknown) => void;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_, options) =>
+        options?.method === 'POST'
+          ? new Promise((resolve, reject) => {
+              finish = resolve;
+              fail = reject;
+            })
+          : Promise.resolve(response([])),
+      ),
+    );
+    const initial = {
+      id: 'etl',
+      name: 'ETL',
+      description: '',
+      definition,
+    } as Etl;
+    const hook = renderHook(({ version }) => useEtlEditor(initial, version), {
+      initialProps: { version: 'v1' },
+    });
+    let request!: Promise<void>;
+    act(() => {
+      request = hook.result.current.submit('preview', 'source');
+    });
+    expect(hook.result.current.previewLoading).toBe(true);
+    hook.rerender({ version: 'v2' });
+    expect(hook.result.current.previewLoading).toBe(false);
+    await act(async () => {
+      if (outcome === 'success')
+        finish(response({ id: 'old', status: 'queued' }));
+      else fail(new Error('Old submission error'));
+      await request;
+    });
+    expect(hook.result.current.previewJob).toBeNull();
+    expect(hook.result.current.error).toBe('');
+  },
+);
+
+it('blocks execution when valid nodes are disconnected from the output', () => {
+  expect(allNodesReachOutput(definition)).toBe(true);
+  expect(
+    allNodesReachOutput({
+      ...definition,
+      nodes: [...definition.nodes, { ...source, id: 'disconnected' }],
+    }),
+  ).toBe(false);
+  expect(allNodesReachOutput({ ...definition, output: null })).toBe(false);
+});
+
+it('ends preview loading on submission failure and keeps the error at the results section', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_, options) =>
+      options?.method === 'POST'
+        ? Promise.resolve({
+            ok: false,
+            json: async () => ({ detail: 'Preview unavailable' }),
+          })
+        : Promise.resolve(response([])),
+    ),
+  );
+  const initial = {
+    id: 'etl',
+    name: 'ETL',
+    description: '',
+    definition,
+  } as Etl;
+  const hook = renderHook(() => useEtlEditor(initial));
+  await act(() => hook.result.current.submit('preview', 'source'));
+  expect(hook.result.current.previewLoading).toBe(false);
+  expect(hook.result.current.previewError).toContain('Preview unavailable');
+  expect(hook.result.current.preview).toBeNull();
+});

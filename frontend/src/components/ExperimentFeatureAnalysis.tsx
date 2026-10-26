@@ -76,7 +76,7 @@ export function ExperimentFeatureAnalysis({
               type="button"
               onClick={() => setConfirming(true)}
             >
-              Importanza delle feature
+              Importanza Features
             </button>
           )}
           <button
@@ -122,7 +122,7 @@ export function ExperimentFeatureAnalysis({
               <p role="alert">
                 L’ultima analisi è{' '}
                 {job.status === 'failed' ? 'fallita' : 'interrotta'}. Puoi
-                riprovare con “Importanza delle feature”. {job.error}
+                riprovare con “Importanza Features”. {job.error}
               </p>
             )}
             {empty && <p>Nessuna elaborazione per questo esperimento.</p>}

@@ -16,7 +16,6 @@ from studio.db import DATA_DIR, Record, insert, now, session, update
 from studio.etl_graph import compile_graph
 from studio.etl_schemas import FileExtract
 from studio.serialization import json_safe
-from studio.validation import ROW_ID
 
 
 def execute(job, kind):
@@ -28,6 +27,10 @@ def execute(job, kind):
                 f'Connection test failed ({type(error).__name__}); verify settings and credentials'
             ) from None
     config = job['configuration']
+    if kind == 'etl-schemas':
+        from studio.etl_analysis import analyze_graph
+
+        return analyze_graph(config['definition'], job['datasets'], job['issues'])
     target = job.get('nodeId') if kind == 'etl-preview' else None
     if kind == 'dataset-refresh':
         source = config['source']
@@ -57,6 +60,8 @@ def execute(job, kind):
         frame.sink_parquet(temporary)
         persisted = pl.scan_parquet(temporary)
         schema = persisted.collect_schema()
+        from studio.validation import ROW_ID
+
         if not schema or ROW_ID in schema:
             raise ValueError(
                 'Output schema is empty or contains a reserved row identifier'
@@ -115,6 +120,8 @@ def controlled_execute(job, kind):
         process.start()
         while process.is_alive() and time.monotonic() < deadline:
             process.join(timeout=0.5)
+            if kind == 'etl-schemas':
+                continue
             (
                 DATA_DIR
                 / (

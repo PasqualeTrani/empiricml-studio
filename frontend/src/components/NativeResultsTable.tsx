@@ -1,5 +1,5 @@
 import { useResultSort } from '../hooks/useResultSort';
-import { Experiment, NativeTable } from '../types/empiric';
+import { Experiment, NativeTable, NativeValue } from '../types/empiric';
 import { experimentResults } from './experimentResults';
 import { bestScores, sortedRows } from './nativeResults';
 import { ResultTableHead, TableSort } from './ResultTableHead';
@@ -26,11 +26,11 @@ export function NativeResultsTable({
   selectedExperimentId?: string;
   onSelect?: (experiment: Experiment) => void;
 }) {
-  const displayed = table.columns.some(({ name }) =>
-    name.startsWith('cv_mean_score'),
-  )
-    ? experimentResults(table, metrics, experiments, compact)
-    : table;
+  const displayed =
+    !!onInspect ||
+    table.columns.some(({ name }) => name.startsWith('cv_mean_score'))
+      ? experimentResults(table, metrics, experiments, compact)
+      : table;
   const { sort, setSort, minimizeFlags } = useResultSort(
     displayed.columns,
     metrics,
@@ -40,9 +40,7 @@ export function NativeResultsTable({
   const rows = sortedRows(displayed, sort.field, sort.ascending)
     .map((row) => ({
       row,
-      experiment: experiments.find(
-        (e) => e.nativeExperimentId === row.experiment_id,
-      ),
+      experiment: findExperiment(experiments, row),
     }))
     .filter(({ row, experiment }) =>
       [row.name, row.description, experiment?.modelAlgorithm]
@@ -76,27 +74,57 @@ export function NativeResultsTable({
         <tbody>
           {rows.map(({ row, experiment }) => (
             <ResultTableRow
-              key={`${row.experiment_id}:${row.fold_number}`}
-              provenance={experiment?.selection}
+              key={
+                experiment && onInspect
+                  ? experiment.id
+                  : `${row.experiment_id}:${row.fold_number}`
+              }
+              status={onInspect ? experiment?.status : undefined}
+              provenance={
+                experiment?.status === 'completed'
+                  ? experiment.selection
+                  : undefined
+              }
               columns={displayed.columns}
               row={row}
               bestByColumn={bestByColumn}
               selectable={!!onSelect}
               selected={!!experiment && experiment.id === selectedExperimentId}
-              onSelect={
-                onSelect && experiment?.status === 'completed'
-                  ? () => onSelect(experiment)
-                  : undefined
-              }
-              onOpen={
-                onInspect && experiment
-                  ? () => onInspect(experiment)
-                  : undefined
-              }
+              {...experimentRowActions(experiment, onInspect, onSelect)}
             />
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function experimentRowActions(
+  experiment: Experiment | undefined,
+  onInspect?: (experiment: Experiment) => void,
+  onSelect?: (experiment: Experiment) => void,
+) {
+  if (!experiment) return {};
+  return {
+    onSelect:
+      onSelect && experiment.status === 'completed'
+        ? () => onSelect(experiment)
+        : undefined,
+    onOpen:
+      onInspect && !['queued', 'running'].includes(experiment.status)
+        ? () => onInspect(experiment)
+        : undefined,
+  };
+}
+
+function findExperiment(
+  experiments: Experiment[],
+  row: Record<string, NativeValue>,
+) {
+  return experiments.find((experiment) =>
+    row._experimentUuid
+      ? experiment.id === row._experimentUuid
+      : experiment.nativeExperimentId != null &&
+        experiment.nativeExperimentId === row.experiment_id,
   );
 }

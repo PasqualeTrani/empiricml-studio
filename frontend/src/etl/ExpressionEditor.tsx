@@ -1,3 +1,5 @@
+import { ColumnPicker } from './ColumnPicker';
+import type { Column } from '../types/empiric';
 import { LiteralField } from './LiteralField';
 import type { Expression } from './types';
 
@@ -25,9 +27,11 @@ const operations: Record<string, [string, number]> = {
   coalesce: ['Primo valore non nullo', 2],
 };
 export function ExpressionEditor({
+  columns,
   value,
   onChange,
 }: {
+  columns: Column[];
   value: Expression;
   onChange: (value: Expression) => void;
 }) {
@@ -60,10 +64,11 @@ export function ExpressionEditor({
         ))}
       </select>
       {'column' in value && (
-        <input
-          aria-label="Colonna espressione"
+        <ColumnPicker
+          columns={columns}
+          label="Colonna espressione"
           value={value.column}
-          onChange={(event) => onChange({ column: event.target.value })}
+          onChange={(column) => onChange({ column })}
         />
       )}
       {'literal' in value && (
@@ -75,6 +80,7 @@ export function ExpressionEditor({
       {'args' in value &&
         value.args.map((arg, index) => (
           <ExpressionEditor
+            columns={columns}
             key={index}
             value={arg}
             onChange={(next) =>

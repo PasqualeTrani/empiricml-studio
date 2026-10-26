@@ -80,7 +80,7 @@ it('checks HPO bounds before launch', () => {
 
 it('shows negative and undefined importance with an accessible sortable table', () => {
   render(<ImportanceResults features={job.result.features} />);
-  const table = screen.getByRole('table', { name: /Importanza delle feature/ });
+  const table = screen.getByRole('table', { name: /Importanza Features/ });
   expect(within(table).getAllByText('-5.000%')).toHaveLength(2);
   expect(within(table).getAllByText('Non definito')).toHaveLength(4);
   expect(within(table).getByText('1 / 2')).toBeTruthy();

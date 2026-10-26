@@ -494,7 +494,30 @@ the ETL on its first execution. Subsequent runs add versions to that same Datase
 Outputs can feed other ETLs in the project.
 
 The visual transformation catalog, graph editing and incomplete drafts remain
-available. Execution requires an acyclic graph whose nodes all reach the output.
+available. Adding a node places it on the canvas with `configured: false` and a
+configuration indicator. Connect ordinary nodes once, joins through left and right
+inputs, and unions to at least two inputs; double-click to configure. Extract is a
+source and needs no input. Confirmation marks the node configured; legacy nodes
+without this flag remain configured. Parameters, connections and schemas still
+control readiness, and incomplete nodes block their descendants.
+
+`POST /api/v1/etls/{id}/schemas` accepts the current version-2 definition and returns
+source version IDs and per-node input schemas, output schemas and issues. It uses
+execution's Polars transformations and `collect_schema()` in a supervised process
+with `ETL_TIMEOUT_SECONDS`, without collecting rows, saving drafts or creating jobs.
+Invalid branches do not discard valid schemas. Column selectors use the incoming
+schema, distinguish join sides, preserve exact names and ordered selections, and
+keep unavailable choices removable. Changes to parameters, connections or source
+versions trigger analysis after 300 ms; labels and positions do not. Obsolete
+responses are ignored. Schema success does not guarantee that runtime values can
+be converted or processed successfully.
+
+Preview scrolls immediately to the results section and shows loading feedback
+through submission, queueing and execution. Cards and history show user-facing
+Dataset names rather than physical Parquet filenames. Node tooltips follow the
+canvas viewport and support keyboard focus.
+
+Execution requires an acyclic graph whose nodes all reach the output.
 **Anteprima** computes the first five rows after all transformations, without
 sampling inputs. Graph edits or changes to source versions invalidate previews;
 obsolete responses are ignored. A dedicated preview worker has its own queue
@@ -529,6 +552,18 @@ internal references together. No automatic startup reset or data migration is us
 | `/source-directories`                    | Browse the confined SQLite/source mount                  |
 | `/projects/{id}/datasets/local`          | Create from one browser-selected file (multipart)        |
 | `/project-datasets/{id}/refreshes/local` | Refresh with freshly read browser file bytes (multipart) |
+
+Laboratory results include accepted, running, completed and failed experiments in
+one table. Accepted name and description appear directly from the submission
+response, including batches. Waiting rows have blank ID/result cells, a static
+hourglass or animated spinner, and cannot be opened or selected. Completed rows
+retain their UUID React key and receive the native EmpiricML numeric ID and results;
+failed/interrupted rows open error details. No display counter, synthetic native
+results, checkpoint changes or numbering migrations are used. Compact mode keeps
+ID, name and description and reduces metric details. Search, sorting and selection
+survive polling. The actions **Usa come Bozza**, **Importanza Features** and
+**Selezione Automatica Features** require a completed selection, use vector icons,
+and provide hover/focus feedback with reduced-motion support.
 
 ## Install quality tools
 

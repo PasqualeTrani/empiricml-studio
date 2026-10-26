@@ -22,6 +22,8 @@ import {
   type DragEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
+import { AlertCircle } from 'lucide-react';
+import { NodeTooltip } from './NodeTooltip';
 import { ETL_DRAG_MIME } from './EtlCatalog';
 import {
   PERIMETER_HANDLES,
@@ -31,10 +33,16 @@ import {
   type PerimeterHandle,
 } from './etlGraphHelpers';
 import { nodeDetails } from './nodeSummary';
-import type { ProjectDataset, EtlDefinition, EtlOperation } from './types';
+import type {
+  ProjectDataset,
+  EtlDefinition,
+  EtlOperation,
+  EtlNodeSchema,
+} from './types';
 
 type GraphNodeData = {
   label: string;
+  issue?: string;
   category: string;
   onHover: (id: string) => void;
   onLeave: (id: string) => void;
@@ -58,7 +66,16 @@ const HANDLE_POSITIONS: Record<PerimeterHandle, Position> = {
 function DiagramNode({ id, data }: NodeProps<GraphNode>) {
   return (
     <div
-      className={`etl-diagram-node etl-category-${data.category}`}
+      className={`etl-diagram-node etl-category-${data.category} ${data.issue ? 'etl-node-incomplete' : ''}`}
+      tabIndex={0}
+      onFocus={() => data.onHover(id)}
+      onBlur={() => data.onLeave(id)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.stopPropagation();
+          data.onEdit(id);
+        }
+      }}
       onMouseEnter={() => data.onHover(id)}
       onMouseLeave={() => data.onLeave(id)}
       onDoubleClick={(event) => {
@@ -77,6 +94,7 @@ function DiagramNode({ id, data }: NodeProps<GraphNode>) {
         />
       ))}
       <strong className="etl-diagram-node-title">
+        {data.issue && <AlertCircle size={16} aria-label={data.issue} />}
         <span>{data.label}</span>
       </strong>
     </div>
@@ -87,6 +105,7 @@ const nodeTypes = { etl: DiagramNode };
 
 export function EtlDiagram({
   definition,
+  schemas = {},
   catalog,
   datasets,
   selected,
@@ -97,6 +116,7 @@ export function EtlDiagram({
   onEditNode,
 }: {
   definition: EtlDefinition;
+  schemas?: Record<string, EtlNodeSchema>;
   catalog: EtlOperation[];
   datasets: ProjectDataset[];
   selected: string;
@@ -213,6 +233,12 @@ export function EtlDiagram({
       data: {
         label: node.label || entry?.label || node.operation,
         category: entry?.category || 'source',
+        issue:
+          node.configured === false
+            ? 'Da configurare'
+            : schemas[node.id]?.issue
+              ? 'Configurazione non valida'
+              : undefined,
         onHover: (id) => setHoveredNodeId(id),
         onLeave: (id) =>
           setHoveredNodeId((current) => (current === id ? null : current)),
@@ -415,48 +441,55 @@ export function EtlDiagram({
         <FitOnAdd count={nodes.length} />
         <Background />
         <Controls />
-      </ReactFlow>
-      {hoveredNode && (
-        <div
-          className="etl-node-tooltip"
-          role="tooltip"
-          aria-label={`Dettagli ${hoveredNode.label || hoveredOperation?.label || hoveredNode.operation}`}
-        >
-          <div className="etl-node-tooltip-header">
-            <strong>
-              {hoveredNode.label ||
-                hoveredOperation?.label ||
-                hoveredNode.operation}
-            </strong>
-            <span className="etl-node-tooltip-op">
-              {hoveredOperation?.label || hoveredNode.operation}
-            </span>
-          </div>
-          {(definition.output === hoveredNode.id ||
-            (!!previewNodeId && previewNodeId === hoveredNode.id)) && (
-            <div className="etl-node-badges">
-              {definition.output === hoveredNode.id && (
-                <span className="etl-node-badge etl-badge-output">
-                  Output finale
-                </span>
-              )}
-              {!!previewNodeId && previewNodeId === hoveredNode.id && (
-                <span className="etl-node-badge etl-badge-preview">
-                  In anteprima
-                </span>
-              )}
+        {hoveredNode && (
+          <NodeTooltip
+            position={hoveredNode.position}
+            nodeWidth={geometry[hoveredNode.id]?.width || 180}
+            label={`Dettagli ${hoveredNode.label || hoveredOperation?.label || hoveredNode.operation}`}
+          >
+            <div className="etl-node-tooltip-header">
+              <strong>
+                {hoveredNode.label ||
+                  hoveredOperation?.label ||
+                  hoveredNode.operation}
+              </strong>
+              <span className="etl-node-tooltip-op">
+                {hoveredOperation?.label || hoveredNode.operation}
+              </span>
             </div>
-          )}
-          <dl className="etl-node-tooltip-list">
-            {hoveredDetails.map((item) => (
-              <div key={item.label} className="etl-node-tooltip-row">
-                <dt>{item.label}</dt>
-                <dd>{item.value}</dd>
+            {(definition.output === hoveredNode.id ||
+              (!!previewNodeId && previewNodeId === hoveredNode.id)) && (
+              <div className="etl-node-badges">
+                {definition.output === hoveredNode.id && (
+                  <span className="etl-node-badge etl-badge-output">
+                    Output finale
+                  </span>
+                )}
+                {!!previewNodeId && previewNodeId === hoveredNode.id && (
+                  <span className="etl-node-badge etl-badge-preview">
+                    In anteprima
+                  </span>
+                )}
               </div>
-            ))}
-          </dl>
-        </div>
-      )}
+            )}
+            {schemas[hoveredNode.id]?.issue && (
+              <p>
+                {hoveredNode.configured === false
+                  ? 'Da configurare'
+                  : 'Configurazione non valida'}
+              </p>
+            )}
+            <dl className="etl-node-tooltip-list">
+              {hoveredDetails.map((item) => (
+                <div key={item.label} className="etl-node-tooltip-row">
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </NodeTooltip>
+        )}
+      </ReactFlow>
       {contextMenu && (
         <div
           className="etl-context-menu"
@@ -488,7 +521,13 @@ function FitOnAdd({ count }: { count: number }) {
   const initialized = useNodesInitialized();
   const width = useStore((state) => state.width);
   useEffect(() => {
-    if (initialized && count) void fitView({ padding: 0.2, duration: 150 });
+    if (initialized && count)
+      void fitView({
+        padding: 0.2,
+        duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 0
+          : 150,
+      });
   }, [initialized, count, width, fitView]);
   return null;
 }

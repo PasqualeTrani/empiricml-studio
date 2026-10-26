@@ -154,16 +154,16 @@ for (const problem of ['regression', 'binary'] as const) {
         .first();
       await checkbox.check();
       await page
-        .getByRole('button', { name: 'Importanza delle feature', exact: true })
+        .getByRole('button', { name: 'Importanza Features', exact: true })
         .click();
       const dialog = page.getByRole('dialog', {
-        name: 'Importanza delle feature',
+        name: 'Importanza Features',
       });
       await dialog.getByLabel('Permutazioni per feature').fill('1');
       await dialog.getByRole('button', { name: 'Avvia analisi' }).click();
       const panel = page.getByRole('region', { name: 'Dettagli esperimento' });
       const table = panel.getByRole('table', {
-        name: /Importanza delle feature/,
+        name: /Importanza Features/,
       });
       await expect(table.getByRole('row')).toHaveCount(21, { timeout: 60000 });
       await expect(

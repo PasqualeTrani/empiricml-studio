@@ -12,7 +12,9 @@ import {
 import { LaboratoryPillars, overviewPillars } from './LaboratoryPillars';
 import { NativeResultsTable } from './NativeResultsTable';
 import { ComparisonPanel } from './ComparisonPanel';
-import { statusLabel } from './ExperimentStatus';
+import draftIcon from '../assets/use-as-draft.svg';
+import importanceIcon from '../assets/feature-importance.svg';
+import selectionIcon from '../assets/feature-selection.svg';
 import { TestDatasetModal } from './TestDatasetModal';
 
 interface Props {
@@ -59,9 +61,6 @@ export function LaboratoryDetailView({
   useEffect(() => {
     if (!selected) setSelection(undefined);
   }, [selected]);
-  const pending = laboratory.experiments.filter(
-    (e) => e.status !== 'completed',
-  );
   return (
     <>
       {attaching && (
@@ -139,15 +138,18 @@ export function LaboratoryDetailView({
                 aria-label="Aggiungi test set"
                 onClick={() => setAttaching(true)}
               >
-                <Plus size={16} aria-hidden="true" /> Test set
+                <Plus size={16} aria-hidden="true" /> Test Set
               </button>
             )}
             <button
               ref={newExpButton}
               onClick={() => onOpenNewExperiment()}
-              className="btn-primary min-h-[40px]"
+              className="btn-primary min-h-[40px] new-experiment-action"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" aria-hidden="true" />
+              <Plus
+                className="new-experiment-plus w-4 h-4 stroke-[2.5]"
+                aria-hidden="true"
+              />
               <span>Nuovo Esperimento</span>
             </button>
           </div>
@@ -162,7 +164,7 @@ export function LaboratoryDetailView({
           <div className="results-toolbar">
             <h2>
               <TestTube2 size={18} aria-hidden="true" /> Esiti degli Esperimenti
-              ({laboratory.results.rows.length})
+              ({laboratory.experiments.length})
             </h2>
             <label className="result-search">
               <span className="sr-only">Cerca esperimenti</span>
@@ -188,7 +190,7 @@ export function LaboratoryDetailView({
                   );
               }}
             >
-              Crea da selezionato
+              <img src={draftIcon} alt="" /> Usa come Bozza
             </button>
             <button
               type="button"
@@ -201,7 +203,7 @@ export function LaboratoryDetailView({
                   });
               }}
             >
-              Importanza delle feature
+              <img src={importanceIcon} alt="" /> Importanza Features
             </button>
             <button
               type="button"
@@ -214,7 +216,7 @@ export function LaboratoryDetailView({
                   });
               }}
             >
-              Selezione automatica delle feature
+              <img src={selectionIcon} alt="" /> Selezione Automatica Features
             </button>
             <label className="compact-control">
               <span>Vista Compatta</span>
@@ -252,25 +254,6 @@ export function LaboratoryDetailView({
             }
           />
         </section>
-        {!!pending.length && (
-          <section
-            className="results-panel queue-panel"
-            aria-label="Coda delle esecuzioni"
-          >
-            <h2>Coda delle esecuzioni</h2>
-            {pending.map((experiment) => (
-              <div className="queue-item" key={experiment.id}>
-                <button onClick={() => onInspectExperiment(experiment)}>
-                  {experiment.name}
-                </button>
-                <span className={`status-badge status-${experiment.status}`}>
-                  {statusLabel(experiment.status)}
-                </span>
-                {experiment.error && <p role="alert">{experiment.error}</p>}
-              </div>
-            ))}
-          </section>
-        )}
         <ComparisonPanel laboratory={laboratory} />
       </div>
     </>

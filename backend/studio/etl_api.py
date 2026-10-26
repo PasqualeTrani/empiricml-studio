@@ -2,15 +2,17 @@
 
 from pathlib import Path
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy import text
 from studio.connector_catalog import connector_catalog
 from studio.connector_secrets import public_connector
 from studio.dataset_paths import dataset_path
 from studio.db import session
+from studio.etl_analysis import schema_snapshot
 from studio.etl_catalog import etl_catalog
-from studio.etl_schemas import ConnectorInput, EtlInput, EtlSubmission
+from studio.etl_execution import controlled_execute
+from studio.etl_schemas import ConnectorInput, EtlDefinition, EtlInput, EtlSubmission
 from studio.etls import public_job, save_connector, save_etl, submit_etl, submit_test
 from studio.project_datasets import (
     DatasetInput,
@@ -153,6 +155,17 @@ def edit_etl(identifier: str, body: EtlInput):
     with session() as db:
         record = require(db, identifier, 'etl')
         return save_etl(db, record.parent_id, body, record)
+
+
+@router.post('/etls/{identifier}/schemas')
+def etl_schemas(identifier: str, body: EtlDefinition):
+    with session() as db:
+        record = require(db, identifier, 'etl')
+        snapshot = schema_snapshot(db, record.parent_id, body.model_dump())
+    try:
+        return controlled_execute(snapshot, 'etl-schemas')
+    except TimeoutError as error:
+        raise HTTPException(504, str(error)) from None
 
 
 @router.post('/etls/{identifier}/previews', status_code=202)

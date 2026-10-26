@@ -6,6 +6,11 @@ async function addExtract(page: Page, label: string, datasetId: string) {
   await page
     .getByRole('button', { name: 'Aggiungi Extract', exact: true })
     .click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page
+    .locator('.etl-diagram-node')
+    .filter({ hasText: /^Extract$/ })
+    .dblclick();
   const dialog = page.getByRole('dialog', { name: 'Extract' });
   await dialog.getByLabel('Etichetta nodo').fill(label);
   await dialog
@@ -241,7 +246,20 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page
       .getByRole('button', { name: 'Aggiungi Join', exact: true })
       .click();
+    const joinCard = page
+      .locator('.etl-diagram-node')
+      .filter({ hasText: /^Join$/ });
+    await joinCard.dblclick();
     const joinDialog = page.getByRole('dialog', { name: 'Join' });
+    await expect(joinDialog).toContainText('Collega un ingresso sinistro');
+    await expect(
+      joinDialog.getByRole('button', { name: 'Conferma' }),
+    ).toHaveCount(0);
+    await joinDialog.getByRole('button', { name: 'Chiudi' }).click();
+    await connect(page, 'Orders', 'Join');
+    await connect(page, 'Additional values', 'Join');
+    await joinCard.dblclick();
+    await expect(joinDialog.getByLabel('Etichetta nodo')).toBeVisible();
     await expect(joinDialog).not.toContainText('ID:');
     await expect(joinDialog.getByText('Suffisso omonime')).toHaveCount(0);
     await expect(joinDialog.getByText('Cardinalità attesa')).toHaveCount(0);
@@ -250,24 +268,41 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
         .locator('.etl-field')
         .filter({ has: page.getByText(key, { exact: true }) });
       await field.getByRole('button', { name: 'Aggiungi colonna' }).click();
-      await field.getByLabel('Colonna 1', { exact: true }).fill('id');
+      await field.getByLabel('Colonna 1', { exact: true }).selectOption('id');
     }
     await joinDialog
       .getByRole('button', { name: 'Conferma', exact: true })
       .click();
     await expect(joinDialog).toHaveCount(0);
     await expectGraphFits(page);
-    await connect(page, 'Orders', 'Join');
-    await connect(page, 'Additional values', 'Join');
     await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(24);
-    const joinCard = page
-      .locator('.etl-diagram-node')
-      .filter({ hasText: 'Join' });
     await joinCard.hover();
     await expect(
       page.getByRole('tooltip', { name: 'Dettagli Join' }),
     ).toContainText('Output finale');
+    const tooltip = page.getByRole('tooltip', { name: 'Dettagli Join' });
+    const bounds = await page.locator('.etl-diagram').boundingBox();
+    const popup = await tooltip.boundingBox();
+    expect(popup!.x).toBeGreaterThanOrEqual(bounds!.x);
+    expect(popup!.x + popup!.width).toBeLessThanOrEqual(
+      bounds!.x + bounds!.width,
+    );
+    await joinCard.focus();
+    await expect(tooltip).toBeVisible();
+    let releasePreview!: () => void;
+    const heldPreview = new Promise<void>((resolve) => {
+      releasePreview = resolve;
+    });
+    await page.route('**/etls/*/previews', async (route) => {
+      await heldPreview;
+      await route.continue();
+    });
     await page.getByRole('button', { name: 'Anteprima', exact: true }).click();
+    await expect(page.getByText('Caricamento dati in corso…')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Anteprima dati/ }),
+    ).toBeInViewport();
+    releasePreview();
     await expect(
       page.getByRole('table', { name: 'Anteprima ETL' }).locator('tbody tr'),
     ).toHaveCount(5, { timeout: 40000 });
@@ -297,7 +332,9 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .getByRole('button', { name: 'Visual ETL verification', exact: true })
       .click();
     await page.getByRole('tab', { name: /^Dataset/ }).click();
-    await expect(page.getByText('Da ETL', { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByText('Da ETL', { exact: true }).first(),
+    ).toBeVisible();
     await expect(page.locator('.etl-resource-grid article')).toHaveCount(2);
 
     await page

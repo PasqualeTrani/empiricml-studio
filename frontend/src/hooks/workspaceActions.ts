@@ -1,5 +1,5 @@
 import { api, post } from '../api';
-import { Project, Laboratory } from '../types/empiric';
+import { Project, Laboratory, Experiment } from '../types/empiric';
 import { useWorkspaceState } from './useWorkspaceState';
 type Workspace = ReturnType<typeof useWorkspaceState>;
 
@@ -28,8 +28,9 @@ export function workspaceActions(workspace: Workspace) {
       await workspace.refresh();
       navigate('lab-detail', undefined, lab.id);
     },
-    handleAddExperiment: async () => {
-      await workspace.refresh();
+    handleAddExperiment: (experiments: Experiment[]) => {
+      workspace.acceptExperiments(experiments);
+      void workspace.refresh();
     },
     promptDeleteProject: (id: string) => {
       const project = workspace.projects.find((p) => p.id === id);

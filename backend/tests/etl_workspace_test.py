@@ -528,3 +528,83 @@ def test_generated_dataset_supports_target_validation_and_training_after_rerun()
         client.get(f'/api/v1/laboratories/{lab["id"]}').json()['datasetId']
         == first['id']
     )
+
+
+def test_schema_endpoint_is_read_only_project_scoped_and_partial(monkeypatch):
+    from studio.etl_execution import execute
+
+    monkeypatch.setattr('studio.etl_api.controlled_execute', execute)
+    project, upload, _, etl = setup()
+    saved = client.get(f'/api/v1/etls/{etl["id"]}').json()
+    definition = etl['definition']
+    definition['nodes'].append(
+        {'id': 'draft', 'operation': 'select', 'configured': False}
+    )
+    definition['edges'].append({'id': 'link', 'source': 'source', 'target': 'draft'})
+    result = client.post(f'/api/v1/etls/{etl["id"]}/schemas', json=definition)
+    assert result.status_code == 200, result.text
+    assert result.json()['nodes']['draft']['inputs'][0]['columns']
+    assert result.json()['nodes']['draft']['issue']
+    assert client.get(f'/api/v1/etls/{etl["id"]}').json() == saved
+    assert client.get(f'/api/v1/etls/{etl["id"]}/runs').json() == []
+    with session() as db:
+        version = db.get(Record, upload['id'])
+        version.data = {**version.data, 'currentVersionId': None}
+    result = client.post(f'/api/v1/etls/{etl["id"]}/schemas', json=definition).json()
+    assert result['nodes']['source']['issue'] == 'Dataset has no ready version'
+    assert result['inputVersions'] == {}
+    other = created('/projects', {'name': 'Other schemas'})
+    foreign = created(f'/projects/{other["id"]}/etls', {'name': 'Foreign ETL'})
+    assert (
+        client.post(
+            f'/api/v1/etls/{foreign["id"]}/schemas', json=definition
+        ).status_code
+        == 422
+    )
+    assert client.get(f'/api/v1/projects/{project["id"]}/etls').status_code == 200
+
+
+def test_schema_actual_subprocess_and_timeout(monkeypatch):
+    _, _, _, etl = setup()
+    path = f'/api/v1/etls/{etl["id"]}/schemas'
+    response = client.post(path, json=etl['definition'])
+    assert response.status_code == 200, response.text
+    assert response.json()['nodes']['source']['output']
+    monkeypatch.setenv('ETL_TIMEOUT_SECONDS', '0')
+    response = client.post(path, json=etl['definition'])
+    assert response.status_code == 504
+    assert 'timeout' in response.text
+
+
+def test_unconfigured_nodes_roundtrip_but_cannot_execute():
+    _, _, _, etl = setup()
+    etl['definition']['nodes'][0]['configured'] = False
+    body = {key: etl[key] for key in ['name', 'description', 'definition']}
+    saved = client.put(f'/api/v1/etls/{etl["id"]}', json=body)
+    assert saved.json()['definition']['nodes'][0]['configured'] is False
+    for endpoint in ['previews', 'runs']:
+        response = client.post(
+            f'/api/v1/etls/{etl["id"]}/{endpoint}',
+            json={'etl': body, 'nodeId': 'source'},
+        )
+        assert response.status_code == 422
+
+
+def test_missing_schema_source_does_not_discard_valid_branch(monkeypatch):
+    monkeypatch.setattr('studio.etl_api.controlled_execute', execute)
+    _, _, _, etl = setup()
+    definition = etl['definition']
+    definition['nodes'].append(
+        {
+            'id': 'missing',
+            'operation': 'extract',
+            'parameters': {'datasetId': 'deleted'},
+        }
+    )
+    response = client.post(f'/api/v1/etls/{etl["id"]}/schemas', json=definition)
+    assert response.status_code == 200, response.text
+    assert response.json()['nodes']['source']['output']
+    assert (
+        response.json()['nodes']['missing']['issue']
+        == 'Dataset or current version unavailable'
+    )

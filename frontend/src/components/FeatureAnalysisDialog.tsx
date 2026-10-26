@@ -32,8 +32,8 @@ export function FeatureAnalysisDialog({
   );
   const selection = kind === 'feature-selections';
   const title = selection
-    ? 'Selezione automatica delle feature'
-    : 'Importanza delle feature';
+    ? 'Selezione Automatica Features'
+    : 'Importanza Features';
   return (
     <div
       role="dialog"

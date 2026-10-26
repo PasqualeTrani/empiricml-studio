@@ -1,26 +1,27 @@
+import { LoaderCircle } from 'lucide-react';
 import { formatTimestamp } from '../components/formatTimestamp';
 import { formatEtlError, nodeDisplayName } from './etlGraphHelpers';
 import type { EtlJob, EtlNode, EtlPreview } from './types';
 
 export function EtlResults({
   preview,
+  loading = false,
+  error = '',
   stale,
   runs,
+  outputName,
   nodes = [],
   previewNodeId,
 }: {
+  loading?: boolean;
+  error?: string;
   preview: EtlPreview | undefined;
   stale: boolean;
   runs: EtlJob[];
+  outputName?: string;
   nodes?: EtlNode[];
   previewNodeId?: string;
 }) {
-  const latest = runs
-    .slice()
-    .reverse()
-    .find(
-      (run) => run.status === 'completed' && run.result && 'id' in run.result,
-    );
   const previewNode = nodes.find((item) => item.id === previewNodeId);
   const disconnectedLabels = (preview?.disconnected || []).map((id) =>
     nodeDisplayName(
@@ -31,16 +32,10 @@ export function EtlResults({
 
   return (
     <section className="etl-results">
-      {latest?.result && 'id' in latest.result && (
-        <p>
-          Ultimo dataset riuscito: <strong>{latest.result.name}</strong> ·{' '}
-          {latest.result.rows} righe
-        </p>
-      )}
       <div className="etl-results-header">
         <div>
           <h2>
-            Anteprima dati · prime cinque righe
+            Anteprima dati
             {previewNode ? ` (${nodeDisplayName(previewNode)})` : ''}
           </h2>
         </div>
@@ -50,12 +45,21 @@ export function EtlResults({
           </span>
         )}
       </div>
+      {loading && (
+        <p role="status">
+          <LoaderCircle className="status-spinner" aria-hidden="true" />{' '}
+          Caricamento dati in corso…
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
       {stale && (
         <p role="status">
           Anteprima obsoleta: eseguila di nuovo per vedere le modifiche.
         </p>
       )}
-      {!preview && <p>Seleziona un nodo sul canvas e premi Anteprima.</p>}
+      {!preview && !loading && (
+        <p>Seleziona un nodo sul canvas e premi Anteprima.</p>
+      )}
       {!!disconnectedLabels.length && (
         <p>Nodi scollegati: {disconnectedLabels.join(', ')}</p>
       )}
@@ -94,11 +98,11 @@ export function EtlResults({
             .map((run) => (
               <li key={run.id}>
                 {formatTimestamp(run.createdAt)} · {run.status}
+                {run.status === 'completed' && outputName && (
+                  <span> · {outputName}</span>
+                )}
                 {run.error && (
                   <p role="alert">{formatEtlError(run.error, nodes)}</p>
-                )}
-                {run.result && 'id' in run.result && (
-                  <span> · {run.result.name}</span>
                 )}
               </li>
             ))}

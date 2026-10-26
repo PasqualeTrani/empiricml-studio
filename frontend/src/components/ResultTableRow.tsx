@@ -1,8 +1,10 @@
+import { ExperimentIndicator } from './ExperimentStatus';
 import { Column, Experiment, NativeValue } from '../types/empiric';
 import { formatValue, numeric } from './nativeResults';
 
 export function ResultTableRow({
   columns,
+  status,
   row,
   onOpen,
   selectable = false,
@@ -12,6 +14,7 @@ export function ResultTableRow({
   bestByColumn,
 }: {
   columns: Column[];
+  status?: Experiment['status'];
   row: Record<string, NativeValue>;
   onOpen?: () => void;
   selectable?: boolean;
@@ -40,6 +43,7 @@ export function ResultTableRow({
     >
       {selectable && (
         <td>
+          {status && <ExperimentIndicator status={status} />}
           {onSelect && (
             <input
               type="checkbox"
@@ -62,7 +66,7 @@ export function ResultTableRow({
             key={column.name}
             className={`${numeric(column) ? 'numeric' : ''} ${isScore ? 'score-value' : ''} ${isBest ? 'best-value' : ''}`}
           >
-            {formatValue(row[column.name], column)}
+            {resultValue(row[column.name], column, status)}
             {column.name === 'name' && provenance && (
               <small className="block">
                 Origine: {provenance.sourceName} · Passaggio {provenance.step}
@@ -73,4 +77,18 @@ export function ResultTableRow({
       })}
     </tr>
   );
+}
+
+function resultValue(
+  value: NativeValue,
+  column: Column,
+  status?: Experiment['status'],
+) {
+  if (
+    status &&
+    value == null &&
+    (status !== 'completed' || column.name === 'experiment_id')
+  )
+    return '';
+  return formatValue(value, column);
 }

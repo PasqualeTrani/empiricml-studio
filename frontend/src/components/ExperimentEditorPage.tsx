@@ -4,6 +4,7 @@ import { ExperimentWorkspace } from './ExperimentWorkspace';
 import {
   EditorConfiguration,
   ExperimentComposition,
+  Experiment,
   Laboratory,
 } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
@@ -13,7 +14,7 @@ interface Props {
   initialConfiguration?: EditorConfiguration;
   laboratory: Laboratory;
   onClose: () => void;
-  onAddExperiment: () => void | Promise<void>;
+  onAddExperiment: (experiments: Experiment[]) => void | Promise<void>;
   onBusyChange?: (busy: boolean) => void;
 }
 export function ExperimentEditorPage({
@@ -45,8 +46,8 @@ export function ExperimentEditorPage({
     editor.setBusy(true);
     editor.setError('');
     try {
-      await editor.startExperiment();
-      await onAddExperiment();
+      const experiments = await editor.startExperiment();
+      await onAddExperiment(experiments);
       onBusyChange?.(false);
       onClose();
     } catch (e) {

@@ -53,10 +53,10 @@ for (const width of [390, 1440]) {
       await expect(checkbox).toBeChecked();
       await checkbox.uncheck();
       await expect(
-        page.getByRole('button', { name: 'Crea da selezionato' }),
+        page.getByRole('button', { name: 'Usa come Bozza' }),
       ).toBeDisabled();
       await checkbox.check();
-      await page.getByRole('button', { name: 'Crea da selezionato' }).click();
+      await page.getByRole('button', { name: 'Usa come Bozza' }).click();
       await expect(
         page.getByRole('textbox', { name: 'Nome esperimento', exact: true }),
       ).toHaveValue('Source tree · Copia');

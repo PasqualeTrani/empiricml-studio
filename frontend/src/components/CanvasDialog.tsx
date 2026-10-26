@@ -13,7 +13,7 @@ export function CanvasDialog({
   title: string;
   children: ReactNode;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   onRemove?: () => void;
 }) {
   const focus = useRef<HTMLButtonElement>(null);
@@ -30,13 +30,13 @@ export function CanvasDialog({
         onInvalidCapture={revealInvalidField}
         onSubmit={(event) => {
           event.preventDefault();
-          onConfirm();
+          onConfirm?.();
         }}
       >
         <header>
           <h2>{title}</h2>
           <button ref={focus} type="button" onClick={onClose}>
-            Annulla
+            {onConfirm ? 'Annulla' : 'Chiudi'}
           </button>
         </header>
         <div className="canvas-dialog-body">{children}</div>
@@ -46,7 +46,7 @@ export function CanvasDialog({
               Rimuovi passaggio
             </button>
           )}
-          <button className="primary-action">Conferma</button>
+          {onConfirm && <button className="primary-action">Conferma</button>}
         </footer>
       </form>
     </div>,

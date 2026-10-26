@@ -204,3 +204,33 @@ export function formatEtlError(message: string, nodes: EtlNode[]): string {
   }
   return formatted;
 }
+
+export function hasRequiredInputs(node: EtlNode, edges: EtlEdge[]) {
+  const incoming = edges.filter((edge) => edge.target === node.id);
+  if (node.operation === 'extract') return true;
+  if (node.operation === 'join')
+    return (
+      incoming.length === 2 &&
+      ['left', 'right'].every((port) =>
+        incoming.some((edge) => edge.port === port),
+      )
+    );
+  if (node.operation === 'union') return incoming.length >= 2;
+  return incoming.length === 1;
+}
+
+export function allNodesReachOutput(definition: EtlDefinition) {
+  const reachable = new Set<string>();
+  function visit(id: string) {
+    if (reachable.has(id)) return;
+    reachable.add(id);
+    definition.edges
+      .filter((edge) => edge.target === id)
+      .forEach((edge) => visit(edge.source));
+  }
+  if (definition.output) visit(definition.output);
+  return (
+    definition.nodes.length > 0 &&
+    definition.nodes.every((node) => reachable.has(node.id))
+  );
+}

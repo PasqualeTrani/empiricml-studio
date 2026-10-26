@@ -1,3 +1,11 @@
+.new-experiment-plus {
+  transition: transform 180ms ease;
+}
+.new-experiment-action:hover .new-experiment-plus,
+.new-experiment-action:focus-visible .new-experiment-plus {
+  transform: rotate(90deg);
+}
+
 /* Shared visual language for the five workspace pages and their dialogs. */
 :root {
   --bg-canvas: #000b29;
@@ -400,6 +408,9 @@ html.dark {
 }
 .experiment-actions > button {
   min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 .results-toolbar button {
   border: 1px solid var(--border-strong);
@@ -1108,5 +1119,36 @@ html.dark {
 @media (width >= 1024px) {
   .feature-analysis .analysis-table-scroll {
     margin-top: -28px;
+  }
+}
+
+.btn-secondary.test-set-action {
+  color: #f1d2bf;
+  background: #16213d;
+}
+.experiment-actions > button img {
+  width: 32px;
+  height: 32px;
+}
+.experiment-actions > button:not(:disabled):hover,
+.experiment-actions > button:not(:disabled):focus {
+  border-color: #dc9586;
+  box-shadow: 0 0 14px #b53e5966;
+}
+.status-spinner {
+  display: inline-block;
+  animation: status-spin 1s linear infinite;
+}
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-experiment-plus {
+    transition: none;
+  }
+  .status-spinner {
+    animation: none;
   }
 }

@@ -135,3 +135,44 @@ it('returns to projects and clears the selected laboratory', async () => {
   expect(hook.result.current.currentView).toBe('projects');
   expect(hook.result.current.selectedLab).toBeNull();
 });
+
+it('publishes accepted batch experiments immediately and retains them through lagging polls', async () => {
+  const project = {
+    id: 'project',
+    laboratories: [{ id: 'lab', experiments: [] }],
+  };
+  const fetch = vi.fn().mockResolvedValue(response([project]));
+  vi.stubGlobal('fetch', fetch);
+  const hook = renderHook(() => useWorkspaceState());
+  await act(async () => {});
+  const experiments = ['first', 'second'].map((id) => ({
+    id,
+    labId: 'lab',
+    name: id,
+    description: 'Accepted description',
+    status: 'queued',
+    nativeExperimentId: null,
+  })) as import('../types/empiric').Experiment[];
+  act(() => hook.result.current.acceptExperiments(experiments));
+  expect(hook.result.current.projects[0].laboratories[0].experiments).toEqual(
+    experiments,
+  );
+  await act(() => hook.result.current.refresh());
+  expect(hook.result.current.projects[0].laboratories[0].experiments).toEqual(
+    experiments,
+  );
+  const completed = experiments.map((experiment, index) => ({
+    ...experiment,
+    status: 'completed',
+    nativeExperimentId: index + 10,
+  }));
+  fetch.mockResolvedValue(
+    response([
+      { ...project, laboratories: [{ id: 'lab', experiments: completed }] },
+    ]),
+  );
+  await act(() => hook.result.current.refresh());
+  expect(hook.result.current.projects[0].laboratories[0].experiments).toEqual(
+    completed,
+  );
+});

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Project } from '../types/empiric';
+import { Experiment, Project } from '../types/empiric';
 import { api } from '../api';
 import { ToastMessage } from '../components/Toast';
 const LOCAL_STORAGE_KEY = 'empiricml_studio_v3';
@@ -7,6 +7,7 @@ export function useWorkspaceState() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const accepted = useRef<Experiment[]>([]);
   const nextRequest = useRef(0);
   const lastApplied = useRef(0);
   const refresh = useCallback(async () => {
@@ -15,7 +16,15 @@ export function useWorkspaceState() {
       const projects = await api<Project[]>('/projects');
       if (request <= lastApplied.current) return;
       lastApplied.current = request;
-      setProjects(projects);
+      accepted.current = accepted.current.filter(
+        (experiment) =>
+          !projects.some((project) =>
+            project.laboratories.some((lab) =>
+              lab.experiments.some((item) => item.id === experiment.id),
+            ),
+          ),
+      );
+      setProjects(mergeAccepted(projects, accepted.current));
       setLoadError('');
     } catch (error) {
       if (request <= lastApplied.current) return;
@@ -34,6 +43,11 @@ export function useWorkspaceState() {
     };
   }, [refresh]);
 
+  const acceptExperiments = (experiments: Experiment[]) => {
+    lastApplied.current = ++nextRequest.current;
+    accepted.current = [...accepted.current, ...experiments];
+    setProjects((previous) => mergeAccepted(previous, experiments));
+  };
   const [currentView, setCurrentView] = useState<
     'projects' | 'project-detail' | 'lab-detail'
   >('projects');
@@ -79,6 +93,7 @@ export function useWorkspaceState() {
 
   return {
     projects,
+    acceptExperiments,
     refresh,
     loading,
     loadError,
@@ -98,4 +113,24 @@ export function useWorkspaceState() {
     selectedProject,
     selectedLab,
   };
+}
+
+function mergeAccepted(
+  projects: Project[],
+  experiments: Experiment[],
+): Project[] {
+  return projects.map((project) => ({
+    ...project,
+    laboratories: project.laboratories.map((lab) => ({
+      ...lab,
+      experiments: [
+        ...lab.experiments,
+        ...experiments.filter(
+          (experiment) =>
+            experiment.labId === lab.id &&
+            !lab.experiments.some((item) => item.id === experiment.id),
+        ),
+      ],
+    })),
+  }));
 }

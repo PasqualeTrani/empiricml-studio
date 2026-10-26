@@ -25,18 +25,20 @@ export function experimentResults(
     ({ name }) =>
       !fields.includes(name) && !name.startsWith('train_mean_score'),
   );
-  const columns = compact
-    ? [{ name: 'name', type: 'String' }, ...metricColumns]
-    : [
-        ...otherColumns.filter(({ name }) =>
-          ['experiment_id', 'name', 'description'].includes(name),
-        ),
-        ...metricColumns,
-        ...otherColumns.filter(
-          ({ name }) =>
-            !['experiment_id', 'name', 'description'].includes(name),
-        ),
-      ];
+  const identity: Column[] = [
+    { name: 'experiment_id', type: 'Int64' },
+    { name: 'name', type: 'String' },
+    { name: 'description', type: 'String' },
+  ];
+  const columns = [
+    ...identity,
+    ...metricColumns,
+    ...(!compact
+      ? otherColumns.filter(
+          ({ name }) => !identity.some((column) => column.name === name),
+        )
+      : []),
+  ];
   const evaluations = new Map(
     experiments.map((experiment) => [
       experiment.nativeExperimentId,
@@ -53,7 +55,27 @@ export function experimentResults(
         [fields[3], score?.cvOverfittingPercent ?? null],
       ];
     });
-    return { ...row, ...Object.fromEntries(values) };
+    const experiment = experiments.find(
+      (item) =>
+        item.nativeExperimentId != null &&
+        item.nativeExperimentId === row.experiment_id,
+    );
+    return {
+      ...row,
+      ...Object.fromEntries(values),
+      _experimentUuid: experiment?.id ?? null,
+    };
   });
-  return { columns, rows };
+  const represented = new Set(rows.map((row) => row._experimentUuid));
+  const pending = experiments
+    .filter((experiment) => !represented.has(experiment.id))
+    .map((experiment) => ({
+      _experimentUuid: experiment.id,
+      experiment_id: ['queued', 'running'].includes(experiment.status)
+        ? null
+        : (experiment.nativeExperimentId ?? null),
+      name: experiment.name,
+      description: experiment.description,
+    }));
+  return { columns, rows: [...rows, ...pending] };
 }

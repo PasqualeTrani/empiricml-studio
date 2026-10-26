@@ -65,7 +65,7 @@ const props = {
 const select = (name: string) =>
   screen.getByRole('checkbox', { name: `Seleziona esperimento ${name}` });
 const copyButton = () =>
-  screen.queryByRole('button', { name: 'Crea da selezionato' });
+  screen.queryByRole('button', { name: 'Usa come Bozza' });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -204,7 +204,7 @@ it('prefills once, preserves edits across resource loading and polling, cancels 
   expect(
     screen.getByRole('textbox', { name: 'Nome esperimento' }),
   ).toHaveProperty('value', 'Alpha · Copia');
-  expect(screen.getByLabelText('Descrizione')).toHaveProperty(
+  expect(screen.getByRole('textbox', { name: 'Descrizione' })).toHaveProperty(
     'value',
     configuration.description,
   );

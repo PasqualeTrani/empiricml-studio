@@ -139,6 +139,8 @@ def snapshot_inputs(db, project_id, definition, target):
     snapshots = {}
     for node_id in order:
         node = nodes[node_id]
+        if node.get('configured', True) is False:
+            raise ValueError(f'Node {node_id}: needs configuration')
         node_inputs(node, incoming[node_id])
         if node['operation'] == 'extract':
             if set(node['parameters']) != {'datasetId'}:

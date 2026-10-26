@@ -87,12 +87,12 @@ for (const width of [1280, 390]) {
       await search.fill('Transformed');
       await page
         .getByRole('button', {
-          name: 'Selezione automatica delle feature',
+          name: 'Selezione Automatica Features',
           exact: true,
         })
         .click();
       const selection = page.getByRole('dialog', {
-        name: 'Selezione automatica delle feature',
+        name: 'Selezione Automatica Features',
       });
       await selection.getByLabel('Permutazioni per feature').fill('1');
       await selection.getByRole('button', { name: 'Avvia selezione' }).click();

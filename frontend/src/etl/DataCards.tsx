@@ -263,7 +263,6 @@ export function EtlCard({
           <h3 className="font-semibold text-slate-100 truncate group-hover:text-primary transition">
             {etl.name}
           </h3>
-          <p className="text-xs text-slate-500 truncate">{etl.filename}</p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <StatusBadge status={etl.latestDatasetId ? 'active' : 'draft'} />

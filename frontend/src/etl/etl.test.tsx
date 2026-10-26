@@ -25,7 +25,7 @@ import {
   swapJoinInputs,
 } from './etlGraphHelpers';
 import { nodeDetails } from './nodeSummary';
-import { outputFilename, useEtlEditor } from './useEtlEditor';
+import { useEtlEditor } from './useEtlEditor';
 import type { Etl, EtlDefinition, EtlOperation, ProjectDataset } from './types';
 import type { Dataset } from '../types/empiric';
 
@@ -69,13 +69,6 @@ it('offers only project-owned latest nonempty ETL results and excludes global up
       'project',
     ).map((item) => item.id),
   ).toEqual(['new']);
-});
-
-it('normalizes the preview filename consistently', () => {
-  expect(outputFilename('Résumé Sales / 2026')).toBe(
-    'resume-sales-2026-data.parquet',
-  );
-  expect(outputFilename('???')).toBe('etl-data.parquet');
 });
 
 it('configures ETL nodes in a modal dialog without disconnect or remove commands and keeps edits local until confirmed', () => {
@@ -530,7 +523,21 @@ it.each(['graph', 'version'])(
     );
     if (change === 'graph')
       act(() =>
-        result.current.setEtl({ ...initial, name: 'Changed while pending' }),
+        result.current.setEtl({
+          ...initial,
+          definition: {
+            ...initial.definition,
+            nodes: [
+              {
+                id: 'new',
+                operation: 'extract',
+                label: '',
+                parameters: {},
+                position: { x: 0, y: 0 },
+              },
+            ],
+          },
+        }),
       );
     else rerender({ versions: 'v2' });
     await act(async () =>
@@ -610,7 +617,11 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
     name: 'S3 Bucket',
     description: 'Data lake',
     kind: 's3',
-    configuration: { region: 'eu-west-1', bucket: 'empiric-bucket', prefix: 'raw/' },
+    configuration: {
+      region: 'eu-west-1',
+      bucket: 'empiric-bucket',
+      prefix: 'raw/',
+    },
     configuredSecrets: ['accessKeyId', 'secretAccessKey'],
   };
   const view = render(

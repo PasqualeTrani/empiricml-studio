@@ -116,7 +116,7 @@ test('empty workspace through a project dataset, generated feature, real trainin
     })
     .check();
   await page
-    .getByRole('button', { name: 'Importanza delle feature', exact: true })
+    .getByRole('button', { name: 'Importanza Features', exact: true })
     .click();
   await expectFieldFocus(page, page.getByLabel('Permutazioni per feature'));
   await page.getByRole('button', { name: 'Annulla', exact: true }).click();

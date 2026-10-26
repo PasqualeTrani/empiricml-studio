@@ -85,12 +85,16 @@ for (const viewport of [
     await page.keyboard.press('Escape');
     await expect(opener).toBeFocused();
     await opener.press('Space');
+    await expect(
+      page.getByRole('button', { name: 'Annulla', exact: true }),
+    ).toBeFocused();
     await page.getByLabel('Dataset di test').selectOption(external.id);
     await expect(page.getByLabel('Dataset di test')).not.toHaveValue('');
     const attachButton = page.getByRole('button', {
       name: 'Associa test set',
       exact: true,
     });
+    await expect(attachButton).toBeEnabled();
     await attachButton.focus();
     await page.keyboard.press('Tab');
     await expect(
@@ -121,14 +125,18 @@ for (const viewport of [
     await compact.focus();
     await compact.press('Space');
     await expect(compact).toHaveAttribute('aria-checked', 'true');
-    await expect(current.getByRole('cell')).toHaveCount(10);
-    await expect(current.getByRole('cell').nth(4)).not.toBeEmpty();
-    await expect(current.getByRole('cell').nth(5)).not.toBeEmpty();
+    await expect(current.getByRole('cell')).toHaveCount(12);
+    await expect(current.getByRole('cell').nth(1)).not.toBeEmpty();
+    await expect(current.getByRole('cell').nth(2)).toHaveText(
+      'With external test',
+    );
+    await expect(current.getByRole('cell').nth(6)).not.toBeEmpty();
+    await expect(current.getByRole('cell').nth(7)).not.toBeEmpty();
     const historic = page.getByRole('row', {
       name: 'Dettagli esperimento Before attachment',
     });
-    await expect(historic.getByRole('cell').nth(4)).toBeEmpty();
-    await expect(historic.getByRole('cell').nth(5)).toBeEmpty();
+    await expect(historic.getByRole('cell').nth(6)).toBeEmpty();
+    await expect(historic.getByRole('cell').nth(7)).toBeEmpty();
     await page.screenshot({
       path: testInfo.outputPath('compact-test-scores.png'),
       fullPage: true,

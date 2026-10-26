@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.0 (2026-10-26)
+
+### Feat
+
+- add ETL schema guidance and laboratory status feedback
+
 ## v2.1.0 (2026-10-25)
 
 ### Feat

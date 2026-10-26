@@ -203,10 +203,10 @@
 }
 .etl-node-tooltip {
   position: absolute;
-  top: 12px;
-  right: 12px;
   z-index: 15;
   width: min(300px, calc(100% - 24px));
+  max-height: calc(100% - 16px);
+  overflow: hidden;
   padding: 12px 14px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
@@ -490,4 +490,20 @@
   padding: 0.4rem;
   border: 1px solid var(--border-subtle);
   white-space: nowrap;
+}
+
+.etl-diagram-node.etl-node-incomplete {
+  border-color: var(--status-warning-fg, #fbbf24);
+  background: #332714;
+}
+.etl-column-picker {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.etl-column-picker [aria-invalid='true'] {
+  color: #fbbf24;
+}
+.etl-results {
+  scroll-margin-bottom: 90px;
 }

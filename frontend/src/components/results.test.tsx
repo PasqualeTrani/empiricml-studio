@@ -50,7 +50,7 @@ const laboratory = {
 } as unknown as Laboratory;
 
 describe('native results interactions', () => {
-  it('shows native columns, missing values last, queue separately and accessible details', () => {
+  it('shows native columns, missing values last, pending rows inline and accessible details', () => {
     const inspect = vi.fn();
     render(
       <LaboratoryDetailView
@@ -65,7 +65,7 @@ describe('native results interactions', () => {
       name: 'Risultati degli esperimenti',
     });
     expect(within(table).getAllByRole('row')[2].textContent).toContain('Beta');
-    expect(within(table).queryByText('Pending')).toBeNull();
+    expect(within(table).getByText('Pending')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Score CV RMSE/ }));
     expect(within(table).getAllByRole('row')[2].textContent).toContain('Beta');
     fireEvent.keyDown(
@@ -191,22 +191,24 @@ it('merges persisted scores, keeps groups and resets a hidden sort without reset
   });
   const headings = within(resultTable).getAllByRole('columnheader').slice(4);
   expect(headings.map((h) => h.textContent)).toEqual([
+    'ID',
     'Nome esperimento',
+    'Descrizione',
     ...['Score CV', 'Overfitting (%)', 'Score Test', 'CV Overfitting (%)'],
     ...['Score CV', 'Overfitting (%)', 'Score Test', 'CV Overfitting (%)'],
   ]);
   const groups = within(resultTable)
     .getAllByRole('columnheader')
     .filter((h) => h.getAttribute('scope') === 'colgroup');
-  expect(groups.map((h) => h.getAttribute('colspan'))).toEqual(['1', '4', '4']);
+  expect(groups.map((h) => h.getAttribute('colspan'))).toEqual(['3', '4', '4']);
   expect(within(resultTable).getAllByRole('row')[2].textContent).toContain(
     'Beta',
   );
   const cells = within(
     screen.getByRole('row', { name: 'Dettagli esperimento Alpha' }),
   ).getAllByRole('cell');
-  expect(cells[4].textContent).toBe('');
-  expect(cells[5].textContent).toBe('');
+  expect(cells[6].textContent).toBe('');
+  expect(cells[7].textContent).toBe('');
   for (let i = 0; i < 2; i++) {
     fireEvent.click(screen.getByRole('button', { name: 'Score Test RMSE' }));
     expect(within(resultTable).getAllByRole('row')[2].textContent).toContain(
@@ -284,4 +286,93 @@ it('sorts IDs numerically descending and preserves explicit sorting until compac
   const chosen = order();
   fireEvent.click(screen.getByRole('switch', { name: 'Vista Compatta' }));
   expect(order()).toEqual(chosen);
+});
+
+it('keeps UUID row identity through queue, execution, completion and failure without invented results', () => {
+  const inspect = vi.fn();
+  const experiment = {
+    ...laboratory.experiments[0],
+    id: 'queued',
+    name: 'Accepted',
+    description: 'Immediate description',
+    status: 'queued',
+    nativeExperimentId: null,
+  } as Laboratory['experiments'][number];
+  const current = {
+    ...laboratory,
+    experiments: [experiment],
+    results: { columns: [], rows: [] },
+  };
+  const props = {
+    project: { name: 'Project' } as Project,
+    laboratory: current,
+    onBack: vi.fn(),
+    onOpenNewExperiment: vi.fn(),
+    onInspectExperiment: inspect,
+  };
+  const view = render(<LaboratoryDetailView {...props} />);
+  const row = screen.getByText('Accepted').closest('tr')!;
+  expect(within(row).getByRole('img', { name: 'In coda' })).toBeTruthy();
+  expect(within(row).getAllByRole('cell')[1].textContent).toBe('');
+  expect(within(row).getByText('Immediate description')).toBeTruthy();
+  fireEvent.click(row);
+  expect(inspect).not.toHaveBeenCalled();
+  view.rerender(
+    <LaboratoryDetailView
+      {...props}
+      laboratory={{
+        ...current,
+        experiments: [{ ...experiment, status: 'running' }],
+      }}
+    />,
+  );
+  expect(screen.getByText('Accepted').closest('tr')).toBe(row);
+  expect(
+    within(row)
+      .getByRole('img', { name: 'In esecuzione' })
+      .querySelector('.status-spinner'),
+  ).toBeTruthy();
+  const completed = {
+    ...experiment,
+    status: 'completed',
+    nativeExperimentId: 42,
+  } as typeof experiment;
+  view.rerender(
+    <LaboratoryDetailView
+      {...props}
+      laboratory={{
+        ...current,
+        experiments: [completed],
+        results: {
+          columns: [],
+          rows: [
+            {
+              experiment_id: 42,
+              name: 'Accepted',
+              description: 'Immediate description',
+              cv_mean_score_1: 2,
+            },
+          ],
+        },
+      }}
+    />,
+  );
+  expect(screen.getByText('Accepted').closest('tr')).toBe(row);
+  expect(within(row).getAllByRole('cell')[1].textContent).toBe('42');
+  expect(within(row).getByRole('checkbox')).toBeTruthy();
+  view.rerender(
+    <LaboratoryDetailView
+      {...props}
+      laboratory={{
+        ...current,
+        experiments: [{ ...experiment, status: 'interrupted' }],
+      }}
+    />,
+  );
+  expect(within(row).getAllByRole('cell')[1].textContent).toBe('');
+  expect(within(row).queryByRole('checkbox')).toBeNull();
+  fireEvent.click(row);
+  expect(inspect).toHaveBeenCalledWith(
+    expect.objectContaining({ status: 'interrupted' }),
+  );
 });

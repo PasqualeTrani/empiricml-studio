@@ -88,7 +88,7 @@ export function ImportanceResults({
       <ImportanceChart features={sorted} />
       <div className="analysis-table-scroll">
         <table className="importance-table">
-          <caption>Importanza delle feature: media e valori per fold</caption>
+          <caption>Importanza Features: media e valori per fold</caption>
           <thead>
             <ImportanceHeader
               sort={sort}

@@ -20,6 +20,7 @@ export interface EtlNode {
   id: string;
   operation: string;
   label: string;
+  configured?: boolean;
   parameters: Record<string, unknown>;
   position: { x: number; y: number };
 }
@@ -92,4 +93,14 @@ export interface ProjectDataset {
   currentVersion: DatasetVersion | null;
   operation: { id: string; status: string; error: string | null } | null;
   updatedAt: string;
+}
+
+export interface EtlNodeSchema {
+  inputs: { source: string; port: string; columns: Column[] | null }[];
+  output: Column[] | null;
+  issue: string | null;
+}
+export interface EtlSchemas {
+  inputVersions: Record<string, string>;
+  nodes: Record<string, EtlNodeSchema>;
 }

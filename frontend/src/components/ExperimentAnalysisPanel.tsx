@@ -17,7 +17,7 @@ export function ExperimentAnalysisPanel({
 }) {
   const selection = kind === 'feature-selections';
   const title = selection
-    ? 'Selezione automatica delle feature'
+    ? 'Selezione Automatica Features'
     : 'Valutazione finale sul test set';
   const [jobId, setJobId] = useState('');
   const [refresh, setRefresh] = useState(0);

@@ -50,6 +50,7 @@ class EtlNode(Contract):
     id: str = Field(min_length=1, max_length=100)
     operation: str
     label: str = ''
+    configured: bool = True
     parameters: dict[str, Any] = Field(default_factory=dict)
     position: Position = Field(default_factory=Position)
 

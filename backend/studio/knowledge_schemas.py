@@ -8,6 +8,7 @@ Color = Literal[
     '#EBD4CB', '#CA827B', '#D17A90', '#8DA0B9', '#9BB8A5', '#D8BC8A', '#B2A3CC'
 ]
 Number = Annotated[float, Field(strict=True, allow_inf_nan=False)]
+StrictBool = Annotated[bool, Field(strict=True)]
 Identifier = Annotated[str, Field(min_length=1, max_length=128)]
 
 
@@ -40,6 +41,9 @@ class Shape(Contract):
     height: Annotated[Number, Field(gt=0)]
     text: str = ''
     color: Color = '#EBD4CB'
+    bold: StrictBool = False
+    italic: StrictBool = False
+    strikethrough: StrictBool = False
     orientation: Annotated[
         Literal[0, 90, 180, 270], BeforeValidator(require_integer)
     ] = 0

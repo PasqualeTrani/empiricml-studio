@@ -44,9 +44,14 @@ test('documents import, edit, export and persist without rewriting on opening', 
   await page
     .getByRole('textbox', { name: 'Titolo documento' })
     .fill('Revised research');
-  await editor.click();
-  await page.keyboard.press('Control+End');
-  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Aggiungi blocco' }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Menu blocchi' }),
+  ).toBeVisible();
+  await page
+    .getByRole('dialog', { name: 'Menu blocchi' })
+    .getByRole('button', { name: /Titolo 2/ })
+    .click();
   await page.keyboard.type('New conclusion');
   await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
   await page
@@ -109,6 +114,11 @@ test('schema supports catalog, inline text, deletion, history, attachments and i
   await expect(node).toHaveCount(1);
   await text.press('Escape');
   await node.click();
+  await expect(
+    page.getByRole('region', { name: 'Menu elemento' }),
+  ).toBeVisible();
+  await catalog.getByRole('button', { name: 'Grassetto', exact: true }).click();
+  await catalog.getByRole('button', { name: 'Corsivo', exact: true }).click();
   await catalog.getByRole('button', { name: 'Salvia', exact: true }).click();
   await catalog.getByLabel('Larghezza', { exact: true }).fill('220');
   await catalog
@@ -136,6 +146,8 @@ test('schema supports catalog, inline text, deletion, history, attachments and i
     text: 'Source',
     width: 220,
     color: '#9BB8A5',
+    bold: true,
+    italic: true,
   });
   expect(diagram.definition.connections[0].start).toMatchObject({
     shapeId: diagram.definition.shapes[0].id,
@@ -185,12 +197,28 @@ test('schema supports catalog, inline text, deletion, history, attachments and i
     .getByRole('region', { name: 'Canvas schema' })
     .boundingBox();
   const catalogBounds = await catalog.boundingBox();
-  expect(catalogBounds!.x).toBeGreaterThan(
-    canvasBounds!.x + canvasBounds!.width / 2,
+  expect(catalogBounds!.y).toBeLessThan(canvasBounds!.y + 80);
+  await expect(
+    catalog.getByRole('button', { name: 'Rettangolo con testo', exact: true }),
+  ).toHaveText('');
+  await catalog.getByRole('button', { name: 'Mano', exact: true }).click();
+  await expect(
+    catalog.getByRole('button', { name: 'Mano', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await catalog.getByRole('button', { name: 'Seleziona', exact: true }).click();
+  await catalog
+    .getByRole('button', { name: 'Blocca modifiche', exact: true })
+    .click();
+  await expect(
+    catalog.getByRole('button', { name: 'Rettangolo con testo', exact: true }),
+  ).toBeDisabled();
+  await expect(page.getByRole('region', { name: 'Menu elemento' })).toHaveCount(
+    0,
   );
+  await catalog
+    .getByRole('button', { name: 'Blocca modifiche', exact: true })
+    .click();
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Chiudi menu' }).click();
-  await expect(page.getByRole('button', { name: '← Elementi' })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

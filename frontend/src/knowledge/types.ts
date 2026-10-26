@@ -35,6 +35,9 @@ export type Shape = Point & {
   height: number;
   text: string;
   color: Color;
+  bold?: boolean;
+  italic?: boolean;
+  strikethrough?: boolean;
   orientation: 0 | 90 | 180 | 270;
 };
 export type Connection = {

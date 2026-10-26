@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import type { Connection, Definition, Shape } from './types';
 export const DiagramContext = createContext<{
   definition: Definition;
+  interactive: boolean;
   shape: (id: string, update: Partial<Shape>) => void;
   connection: (id: string, update: Partial<Connection>) => void;
   begin: () => void;

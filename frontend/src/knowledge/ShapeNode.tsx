@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NodeResizer, type NodeProps, type Node } from '@xyflow/react';
 import { useDiagram } from './DiagramContext';
-import { attachable, PORTS } from './geometry';
+import { attachable, PORTS, textCapable } from './geometry';
 import type { Shape } from './types';
 export type ShapeFlowNode = Node<{ shape: Shape }, 'shape'>;
 
@@ -38,13 +38,16 @@ export function ShapeNode({ id, data, selected }: NodeProps<ShapeFlowNode>) {
   const diagram = useDiagram();
   const [editing, setEditing] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const text = !['bracket', 'brace'].includes(shape.kind);
+  const text = textCapable(shape);
   const edit = () => {
-    if (text) {
+    if (text && diagram.interactive) {
       diagram.begin();
       setEditing(true);
     }
   };
+  useEffect(() => {
+    if (!diagram.interactive && editing) setEditing(false);
+  }, [diagram.interactive, editing]);
   useEffect(() => {
     const node = root.current?.closest('.react-flow__node');
     const keydown = (event: Event) => {
@@ -60,6 +63,12 @@ export function ShapeNode({ id, data, selected }: NodeProps<ShapeFlowNode>) {
     node?.addEventListener('keydown', keydown);
     return () => node?.removeEventListener('keydown', keydown);
   });
+  const textStyle = {
+    color: shape.kind === 'text' ? shape.color : undefined,
+    fontWeight: shape.bold ? 700 : 400,
+    fontStyle: shape.italic ? 'italic' : 'normal',
+    textDecoration: shape.strikethrough ? 'line-through' : 'none',
+  };
   return (
     <div
       ref={root}
@@ -73,7 +82,7 @@ export function ShapeNode({ id, data, selected }: NodeProps<ShapeFlowNode>) {
       }}
     >
       <NodeResizer
-        isVisible={selected && !editing}
+        isVisible={selected && !editing && diagram.interactive}
         minWidth={40}
         minHeight={40}
         keepAspectRatio={shape.kind === 'circle'}
@@ -90,7 +99,7 @@ export function ShapeNode({ id, data, selected }: NodeProps<ShapeFlowNode>) {
             aria-label="Testo elemento"
             className="nodrag nopan nowheel"
             value={shape.text}
-            style={{ color: shape.kind === 'text' ? shape.color : undefined }}
+            style={textStyle}
             onChange={(event) =>
               diagram.shape(id, { text: event.target.value })
             }
@@ -110,10 +119,7 @@ export function ShapeNode({ id, data, selected }: NodeProps<ShapeFlowNode>) {
             }}
           />
         ) : (
-          <div
-            className="shape-text"
-            style={{ color: shape.kind === 'text' ? shape.color : undefined }}
-          >
+          <div className="shape-text" style={textStyle}>
             {shape.text || <span className="shape-placeholder">Testo</span>}
           </div>
         ))}

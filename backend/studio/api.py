@@ -28,6 +28,7 @@ from studio.jobs import (
     submit_multi_run,
     submit_preview,
 )
+from studio.knowledge_api import router as knowledge_router
 from studio.laboratories import create_laboratory
 from studio.metrics import METRIC_CATALOG
 from studio.native_lab import empty_results
@@ -57,6 +58,7 @@ app = FastAPI(
     docs_url='/api/v1/docs',
 )
 PREFIX = '/api/v1'
+app.include_router(knowledge_router)
 app.include_router(etl_router)
 app.include_router(browser_dataset_router)
 

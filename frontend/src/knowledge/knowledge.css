@@ -1,0 +1,395 @@
+.knowledge-collection-toolbar,
+.knowledge-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+}
+.knowledge-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-ink-700);
+  border-radius: 0.5rem;
+  background: var(--color-ink-900);
+}
+.knowledge-tabs button {
+  padding: 0.5rem 1rem;
+  border-radius: 0.4rem;
+}
+.knowledge-tabs [aria-selected='true'] {
+  background: var(--color-ink-700);
+  color: white;
+}
+.knowledge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 1rem;
+}
+.knowledge-card {
+  position: relative;
+}
+.knowledge-card-open {
+  width: 100%;
+  padding: 1.5rem;
+  text-align: left;
+}
+.knowledge-card h2 {
+  font-weight: 600;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+  padding-right: 1rem;
+}
+.knowledge-card p {
+  font-size: 0.75rem;
+  color: var(--color-ink-400);
+}
+.knowledge-card .card-delete {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.5rem;
+  padding: 0.5rem;
+  opacity: 0;
+}
+.knowledge-card:hover .card-delete,
+.knowledge-card:focus-within .card-delete {
+  opacity: 1;
+}
+.knowledge-page {
+  height: calc(100dvh - 64px);
+  display: flex;
+  flex-direction: column;
+  min-height: 500px;
+}
+.knowledge-page-header {
+  padding: 1rem;
+  margin: 0;
+  border-bottom: 1px solid var(--color-ink-700);
+  flex-shrink: 0;
+}
+.knowledge-page-header [role='status'] {
+  font-size: 0.8rem;
+  margin-right: auto;
+}
+.knowledge-conflict {
+  padding: 1rem;
+  background: var(--color-ink-800);
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.document-sheet {
+  width: min(100%, 900px);
+  margin: 0 auto;
+  padding: 2.5rem 3rem 6rem;
+  overflow-y: auto;
+  flex: 1;
+}
+.knowledge-title {
+  display: block;
+  width: 100%;
+  font-size: 2.3rem;
+  font-weight: 700;
+  border: 0;
+  background: transparent;
+  margin-bottom: 1.5rem;
+  padding: 0.5rem;
+}
+.document-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  background: var(--color-ink-900);
+  border: 1px solid var(--color-ink-700);
+  border-radius: 0.5rem;
+  margin-bottom: 2rem;
+}
+.document-toolbar button,
+.document-toolbar select {
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.25rem;
+}
+.document-toolbar select,
+.diagram-catalog select,
+.diagram-catalog input {
+  background: var(--color-ink-950);
+  color: var(--color-primary-100);
+  max-width: 100%;
+}
+.document-body {
+  min-height: 50vh;
+  line-height: 1.8;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.document-body p {
+  margin: 0.7rem 0;
+  white-space: pre-wrap;
+}
+.document-body h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 1.4rem 0 0.6rem;
+}
+.document-body h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 1.2rem 0 0.5rem;
+}
+.document-body h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 1rem 0 0.4rem;
+}
+.document-body ul {
+  list-style: disc;
+  padding-left: 1.6rem;
+}
+.document-body ol {
+  list-style: decimal;
+  padding-left: 1.6rem;
+}
+.document-body blockquote {
+  border-left: 3px solid var(--color-secondary-400);
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: var(--color-ink-400);
+}
+.document-code {
+  display: block;
+  white-space: pre-wrap;
+  padding: 1rem;
+  background: var(--color-ink-900);
+  border-radius: 0.5rem;
+  font-family: monospace;
+}
+.document-inline-code {
+  font-family: monospace;
+  background: var(--color-ink-800);
+  padding: 0.1rem 0.25rem;
+}
+.document-link {
+  color: var(--color-secondary-300);
+  text-decoration: underline;
+}
+.diagram-title {
+  font-size: 1.3rem;
+  padding: 0.7rem 1.2rem;
+  margin: 0;
+  flex-shrink: 0;
+}
+.diagram-canvas {
+  flex: 1;
+  min-height: 300px;
+  position: relative;
+  isolation: isolate;
+}
+.diagram-catalog {
+  position: absolute;
+  right: 1rem;
+  top: 1rem;
+  bottom: 1rem;
+  width: 215px;
+  background: var(--color-ink-900);
+  border: 1px solid var(--color-ink-700);
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  z-index: 5;
+  box-shadow: 0 8px 30px #0005;
+}
+.diagram-catalog.collapsed {
+  width: auto;
+  bottom: auto;
+}
+.catalog-toggle {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--color-ink-700);
+  font-size: 0.8rem;
+}
+.diagram-catalog-content {
+  overflow-y: auto;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.diagram-catalog h2 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin: 0.5rem 0;
+}
+.diagram-catalog-content > button {
+  text-align: left;
+  font-size: 0.75rem;
+  padding: 0.5rem;
+  background: var(--color-ink-800);
+  border-radius: 0.3rem;
+}
+.diagram-catalog-content p {
+  font-size: 0.7rem;
+  color: var(--color-ink-400);
+  line-height: 1.5;
+  margin-top: 0.75rem;
+}
+.diagram-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.diagram-colors button {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.diagram-colors [aria-pressed='true'] {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.diagram-dimensions {
+  display: flex;
+  gap: 0.5rem;
+}
+.diagram-catalog label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.7rem;
+  gap: 0.25rem;
+}
+.diagram-catalog input,
+.diagram-catalog select {
+  width: 100%;
+  padding: 0.3rem;
+  border: 1px solid var(--color-ink-700);
+}
+.diagram-history {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+.knowledge-shape {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+.knowledge-shape > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.shape-text,
+.knowledge-shape textarea {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--color-primary-100);
+}
+.knowledge-shape textarea {
+  resize: none;
+  background: var(--color-ink-900);
+  border: 1px solid var(--color-ink-400);
+}
+.shape-diamond .shape-text {
+  padding: 25%;
+}
+.shape-placeholder {
+  opacity: 0.4;
+}
+.shape-port {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-ink-400);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+}
+.selected .shape-port,
+.knowledge-shape:hover .shape-port {
+  opacity: 1;
+}
+.port-top {
+  top: 0;
+  left: 50%;
+}
+.port-right {
+  top: 50%;
+  left: 100%;
+}
+.port-bottom {
+  top: 100%;
+  left: 50%;
+}
+.port-left {
+  top: 50%;
+  left: 0;
+}
+.connection-handle {
+  cursor: grab;
+  pointer-events: all;
+}
+.diagram-canvas .react-flow__node-anchor {
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .document-sheet {
+    padding: 1rem;
+  }
+  .knowledge-title {
+    font-size: 1.6rem;
+  }
+  .diagram-catalog {
+    width: 180px;
+    right: 0.5rem;
+  }
+  .knowledge-page-header {
+    gap: 0.5rem;
+  }
+}
+
+.knowledge-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.knowledge-shape .react-flow__resize-control {
+  z-index: 3;
+}
+
+.diagram-canvas .react-flow {
+  --xy-background-color: var(--color-ink-950);
+  --xy-background-pattern-dots-color: var(--color-ink-700);
+  --xy-controls-button-background-color: var(--color-ink-900);
+  --xy-controls-button-background-color-hover: var(--color-ink-700);
+  --xy-controls-button-color: var(--color-primary-100);
+}
+
+.document-toolbar button:hover {
+  background: var(--color-ink-700);
+}

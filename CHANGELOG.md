@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.3.0 (2026-10-26)
+
+### Feat
+
+- add Knowledge document and diagram editors
+
 ## v2.2.0 (2026-10-26)
 
 ### Feat

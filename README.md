@@ -820,3 +820,47 @@ Both analyses are experiment children in the persistent sequential queue. Active
 jobs protect ancestors from deletion; completed histories cascade with the source.
 Restarts interrupt running jobs and preserve queued jobs; failures publish no
 partial results. No SQL migration or rewriting of historical records is required.
+
+## Knowledge: Docs and Schema
+
+Each project has independent Docs and Schema collections. Open a card to edit it
+below the shared navbar, and return to the collection to restore the selected tab.
+Notebook remains a placeholder. Resource deletion uses a confirmation dialog;
+deleting a project also deletes its documents and diagrams.
+
+Docs uses a visual Markdown editor with headings, bold, italic, strikethrough,
+bulleted and numbered lists, quotes, links, inline code and fenced code blocks.
+Import a UTF-8 `.md` file (up to 2 MB) as a new document; its filename becomes the
+separate document title. Export downloads the Markdown body without inserting the
+title. Unsupported syntax remains literal text; HTML and embedded media are never
+executed. Supported links use `https://`, `http://` or `mailto:`. Opening a document
+or entering reading mode does not rewrite or save its body. Editing may normalize
+Markdown delimiters while preserving supported formatting. Undo/redo applies to
+the current editing session.
+
+Schema provides an infinite canvas with pan, zoom and fit controls. The collapsible
+menu is inside the right edge of the canvas. Drag an element to place it, or click
+or activate its button with the keyboard to insert it in the visible center. The
+catalog contains text, circles, rectangles, diamonds, straight/curved arrows,
+straight/curved lines, square brackets and braces. Seven fixed colors apply to
+text and strokes, with subtle shape fills; ivory is the default. Select a shape
+to resize it, double-click or press Enter to edit its text, and rotate brackets
+with the menu. Circles retain their aspect ratio.
+
+Connections start free. Select one and drag an endpoint near a shape's cardinal
+points to attach it, or away to detach it; attachment selectors also support the
+keyboard. Drag the middle handle to change a curve. Attached endpoints follow
+shape movement and resizing. Deleting a shape leaves its connections detached at
+the last position. Delete/Backspace removes the selected canvas elements
+immediately, except while typing in a field or dialog. Undo/redo buttons and
+Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z (or Ctrl/Cmd+Y) restore session changes; each drag or
+resize is one history operation.
+
+Both editors save after 600 ms of inactivity, serialize in-flight writes and keep
+newer local edits. Internal navigation waits for saving; pending edits trigger the
+browser's close-tab warning. Errors retain local content and offer retry. If
+another browser tab saved first, automatic saving stops: save a new copy or
+explicitly reload the server version. Resource revisions are checked atomically
+in SQLite. Dedicated collection/detail endpoints keep document bodies and
+versioned diagram JSON out of workspace polling. Technical canvas nodes are not
+persisted.

@@ -1,0 +1,187 @@
+import { lazy, Suspense, useState } from 'react';
+import { api, post } from '../api';
+import { useAutosave } from './useAutosave';
+import { navigateStudio } from './navigation';
+import { collectionOf, payload, type Resource } from './types';
+import { exportMarkdown } from './markdownFiles';
+import './knowledge.css';
+
+const DocumentEditor = lazy(() => import('./DocumentEditor'));
+const DiagramEditor = lazy(() => import('./DiagramEditor'));
+const labels = {
+  saved: 'Salvato',
+  dirty: 'Modifiche da salvare',
+  saving: 'Salvataggio…',
+  error: 'Errore di salvataggio',
+  conflict: 'Conflitto: modificato in un’altra scheda',
+};
+
+export function KnowledgePage({
+  initial,
+  onClose,
+}: {
+  initial: Resource;
+  onClose: () => void;
+}) {
+  const [resource, setResource] = useState(initial);
+  const [generation, setGeneration] = useState(0);
+  return (
+    <ResourcePage
+      key={`${resource.id}-${generation}`}
+      initial={resource}
+      onClose={onClose}
+      onReplace={(next) => {
+        setResource(next);
+        setGeneration((value) => value + 1);
+      }}
+    />
+  );
+}
+function ResourcePage({
+  initial,
+  onClose,
+  onReplace,
+}: {
+  initial: Resource;
+  onClose: () => void;
+  onReplace: (next: Resource) => void;
+}) {
+  const save = useAutosave(initial);
+  const [readOnly, setReadOnly] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const value = save.value;
+  async function resolve(copy: boolean) {
+    setBusy(true);
+    setError('');
+    try {
+      const collection = collectionOf(value);
+      const next = copy
+        ? await post<Resource>(`/projects/${value.projectId}/${collection}`, {
+            ...payload(value),
+            title: `${value.title.slice(0, 230)} · Copia`,
+          })
+        : await api<Resource>(`/${collection}/${value.id}`);
+      onReplace(next);
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section
+      className="knowledge-page"
+      aria-label={'markdown' in value ? 'Editor documento' : 'Editor schema'}
+    >
+      <header className="knowledge-page-header">
+        <button
+          className="btn-secondary"
+          onClick={() => void navigateStudio(onClose)}
+        >
+          ← Torna alla raccolta
+        </button>
+        <span role="status" aria-live="polite">
+          {labels[save.status]}
+        </span>
+        {save.status === 'error' && (
+          <button className="btn-secondary" onClick={() => void save.flush()}>
+            Riprova
+          </button>
+        )}
+        {'markdown' in value && (
+          <>
+            <button
+              className="btn-secondary"
+              aria-pressed={readOnly}
+              onClick={() => setReadOnly(!readOnly)}
+            >
+              {readOnly ? 'Modifica' : 'Lettura'}
+            </button>
+            <button
+              className="btn-secondary"
+              onClick={() => exportMarkdown(value.title, value.markdown)}
+            >
+              Esporta .md
+            </button>
+          </>
+        )}
+      </header>
+      {(save.error || error) && (
+        <p role="alert" className="px-5">
+          {error || save.error}
+        </p>
+      )}
+      {save.status === 'conflict' && (
+        <div className="knowledge-conflict">
+          <p>
+            Le modifiche locali sono conservate. Salva una copia oppure
+            sostituiscile con la versione server.
+          </p>
+          <button
+            className="btn-primary"
+            disabled={busy}
+            onClick={() => void resolve(true)}
+          >
+            Salva una copia
+          </button>
+          <button
+            className="btn-secondary"
+            disabled={busy}
+            onClick={() => {
+              if (
+                window.confirm(
+                  'Scartare le modifiche locali e ricaricare la versione server?',
+                )
+              )
+                void resolve(false);
+            }}
+          >
+            Ricarica versione server
+          </button>
+        </div>
+      )}
+      <div className="knowledge-content" inert={busy}>
+        <Suspense fallback={<p role="status">Caricamento editor…</p>}>
+          {'markdown' in value ? (
+            <div className="document-sheet">
+              <input
+                autoFocus
+                aria-label="Titolo documento"
+                maxLength={240}
+                value={value.title}
+                readOnly={readOnly}
+                onChange={(event) =>
+                  save.edit({ ...value, title: event.target.value })
+                }
+                className="knowledge-title"
+              />
+              <DocumentEditor
+                initial={'markdown' in initial ? initial.markdown : ''}
+                readOnly={readOnly}
+                onChange={(markdown) => save.edit({ ...value, markdown })}
+              />
+            </div>
+          ) : (
+            <>
+              <input
+                autoFocus
+                aria-label="Titolo schema"
+                maxLength={240}
+                value={value.title}
+                onChange={(event) =>
+                  save.edit({ ...value, title: event.target.value })
+                }
+                className="knowledge-title diagram-title"
+              />
+              <DiagramEditor
+                initial={value.definition}
+                onChange={(definition) => save.edit({ ...value, definition })}
+              />
+            </>
+          )}
+        </Suspense>
+      </div>
+    </section>
+  );
+}

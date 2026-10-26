@@ -6,7 +6,14 @@ interface Props {
   isOpen: boolean;
   title: string;
   itemName: string;
-  itemType: 'progetto' | 'laboratorio' | 'ETL' | 'connettore' | 'Dataset';
+  itemType:
+    | 'progetto'
+    | 'laboratorio'
+    | 'ETL'
+    | 'connettore'
+    | 'Dataset'
+    | 'documento'
+    | 'schema';
   warningMessage?: string;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
@@ -87,7 +94,8 @@ export function ConfirmDeleteModal({
             className="space-y-2 text-sm text-slate-300 leading-relaxed"
           >
             <p>
-              Stai per eliminare il {itemType}{' '}
+              Stai per eliminare {itemType === 'schema' ? 'lo' : 'il'}{' '}
+              {itemType}{' '}
               <span className="font-semibold text-slate-100">“{itemName}”</span>
               .
             </p>
@@ -102,8 +110,7 @@ export function ConfirmDeleteModal({
                 htmlFor="confirm-delete-input"
                 className="block text-sm font-medium text-slate-300 mb-1.5"
               >
-                Digita{' '}
-                <code className="font-mono text-error">delete</code> per
+                Digita <code className="font-mono text-error">delete</code> per
                 confermare
               </label>
               <input

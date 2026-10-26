@@ -1,3 +1,4 @@
+import { navigateStudio } from './knowledge/navigation';
 import { useState } from 'react';
 import { useExperimentPages } from './hooks/useExperimentPages';
 import { useTheme } from './hooks/useTheme';
@@ -54,14 +55,10 @@ export default function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onNavigateHome={() => {
-          if (
-            window.dispatchEvent(
-              new Event('studio-before-navigate', { cancelable: true }),
-            )
-          ) {
+          void navigateStudio(() => {
             setProjectSection('data');
             navigation.home(handleBackToProjects);
-          }
+          });
         }}
         navigationDisabled={navigation.busy}
       />
@@ -190,7 +187,7 @@ export default function App() {
         itemType={deleteConfirmation?.type || 'progetto'}
         warningMessage={
           deleteConfirmation?.type === 'progetto'
-            ? 'Tutti i laboratori, esperimenti e configurazioni di validazione associati verranno cancellati in modo permanente.'
+            ? 'Tutti i documenti, schemi, laboratori, esperimenti e configurazioni di validazione associati verranno cancellati in modo permanente.'
             : 'Tutti gli esperimenti e gli esiti registrati in questo laboratorio verranno rimossi.'
         }
         onConfirm={confirmDeleteAction}

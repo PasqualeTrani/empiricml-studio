@@ -11,7 +11,7 @@ import '@xyflow/react/dist/style.css';
 import { ConnectionEdge } from './ConnectionEdge';
 import { DiagramCatalog } from './DiagramCatalog';
 import { DiagramContext } from './DiagramContext';
-import { updateSelection } from './diagramFlow';
+import { updateSelection, navigationOptions } from './diagramFlow';
 import { CATALOG, removeElements, textTarget } from './geometry';
 import { ShapeNode } from './ShapeNode';
 import { type Color, type Definition } from './types';
@@ -85,12 +85,12 @@ function Canvas({
         aria-label="Canvas schema"
         onKeyDown={(event) => handleDiagramKey(event, state)}
         onDragOver={(event) => {
-          if (locked) return;
+          if (!interactive) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = 'copy';
         }}
         onDrop={(event) => {
-          if (locked) return;
+          if (!interactive) return;
           event.preventDefault();
           const kind = event.dataTransfer.getData(
             'application/knowledge-element',
@@ -107,19 +107,13 @@ function Canvas({
           nodesDraggable={interactive}
           nodesConnectable={false}
           elementsSelectable={interactive}
-          panOnDrag={true}
+          {...navigationOptions(tool)}
           onNodesChange={changeNodes}
           onEdgesChange={(changes: EdgeChange[]) =>
+            interactive &&
             setSelected((current) => updateSelection(current, changes))
           }
-          onNodeClick={(_, node) => {
-            if (interactive && node.type === 'shape')
-              setSelected(new Set([node.id]));
-          }}
-          onEdgeClick={(_, edge) => {
-            if (interactive) setSelected(new Set([edge.id]));
-          }}
-          onPaneClick={() => setSelected(new Set())}
+          onPaneClick={() => interactive && setSelected(new Set())}
           onNodeDragStart={history.begin}
           onNodeDragStop={history.end}
           deleteKeyCode={null}
@@ -137,30 +131,15 @@ function Canvas({
           }}
         >
           <Background />
-          <Controls
-            position="bottom-left"
-            showInteractive={false}
-            fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
-          />
+          <div inert={locked} aria-disabled={locked}>
+            <Controls
+              position="bottom-left"
+              showInteractive={false}
+              fitViewOptions={{ padding: 0.2, maxZoom: 1 }}
+            />
+          </div>
         </ReactFlow>
-        <div className="diagram-history">
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={locked || !history.canUndo}
-            onClick={history.undo}
-          >
-            Annulla
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={locked || !history.canRedo}
-            onClick={history.redo}
-          >
-            Ripeti
-          </button>
-        </div>
+        <DiagramHistory history={history} interactive={interactive} />
         <DiagramCatalog
           color={color}
           setColor={(next) => changeDiagramColor(next, state)}
@@ -169,10 +148,13 @@ function Canvas({
           tool={tool}
           setTool={setTool}
           add={add}
-          selected={[
-            ...history.value.shapes,
-            ...history.value.connections,
-          ].find((item) => selected.has(item.id))}
+          selected={
+            selected.size === 1
+              ? [...history.value.shapes, ...history.value.connections].find(
+                  (item) => selected.has(item.id),
+                )
+              : undefined
+          }
           definition={history.value}
           updateShape={shape}
           updateConnection={connection}
@@ -185,16 +167,16 @@ function Canvas({
 function handleDiagramKey(
   event: import('react').KeyboardEvent,
   {
-    locked,
+    interactive,
     history,
     selected,
     setSelected,
   }: Pick<
     ReturnType<typeof useDiagramCanvas>,
-    'locked' | 'history' | 'selected' | 'setSelected'
+    'interactive' | 'history' | 'selected' | 'setSelected'
   >,
 ) {
-  if (locked || textTarget(event.target)) return;
+  if (!interactive || textTarget(event.target)) return;
   if (event.key === 'Delete' || event.key === 'Backspace') {
     event.preventDefault();
     history.change(removeElements(history.current(), selected));
@@ -218,16 +200,16 @@ function commandKey(event: import('react').KeyboardEvent) {
 function changeDiagramColor(
   next: Color,
   {
-    locked,
+    interactive,
     setColor,
     history,
     selected,
   }: Pick<
     ReturnType<typeof useDiagramCanvas>,
-    'locked' | 'setColor' | 'history' | 'selected'
+    'interactive' | 'setColor' | 'history' | 'selected'
   >,
 ) {
-  if (locked) return;
+  if (!interactive) return;
   setColor(next);
   const current = history.current();
   history.change({
@@ -239,4 +221,30 @@ function changeDiagramColor(
       selected.has(item.id) ? { ...item, color: next } : item,
     ),
   });
+}
+
+function DiagramHistory({
+  history,
+  interactive,
+}: Pick<ReturnType<typeof useDiagramCanvas>, 'history' | 'interactive'>) {
+  return (
+    <div className="diagram-history">
+      <button
+        type="button"
+        className="btn-secondary"
+        disabled={!interactive || !history.canUndo}
+        onClick={() => interactive && history.undo()}
+      >
+        Annulla
+      </button>
+      <button
+        type="button"
+        className="btn-secondary"
+        disabled={!interactive || !history.canRedo}
+        onClick={() => interactive && history.redo()}
+      >
+        Ripeti
+      </button>
+    </div>
+  );
 }

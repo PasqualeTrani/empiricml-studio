@@ -270,8 +270,7 @@ for (const viewport of [
     await expectFieldFocus(page, parameter);
     await capture(page, info, 'algorithm-dialog');
     await confirmCanvas(page);
-    await page.getByText('Vista', { exact: true }).click();
-    await page.getByRole('button', { name: 'Adatta alla vista' }).click();
+    await expect(page.getByText('Vista', { exact: true })).toHaveCount(0);
     await page
       .getByRole('button', { name: /Lancia Esperimento/ })
       .scrollIntoViewIfNeeded();

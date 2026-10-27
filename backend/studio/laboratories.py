@@ -49,6 +49,8 @@ def create_laboratory(db, project_id, body):
                 'datasetFeatures': len(columns),
                 'results': empty_results(lab),
                 'checkpoint': None,
+                'bestExperimentId': None,
+                'bestRevision': 0,
                 'comparisonDetail': 'Test di permutazione'
                 if body.comparisonMode == 'statistical'
                 else 'Soglia percentuale',

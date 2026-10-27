@@ -64,10 +64,10 @@ describe('native results interactions', () => {
     const table = screen.getByRole('table', {
       name: 'Risultati degli esperimenti',
     });
-    expect(within(table).getAllByRole('row')[2].textContent).toContain('Beta');
+    expect(within(table).getAllByRole('row')[3].textContent).toContain('Beta');
     expect(within(table).getByText('Pending')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Score CV RMSE/ }));
-    expect(within(table).getAllByRole('row')[2].textContent).toContain('Beta');
+    expect(within(table).getAllByRole('row')[3].textContent).toContain('Beta');
     fireEvent.keyDown(
       screen.getByRole('row', { name: 'Dettagli esperimento Beta' }),
       { key: 'Enter' },
@@ -201,7 +201,7 @@ it('merges persisted scores, keeps groups and resets a hidden sort without reset
     .getAllByRole('columnheader')
     .filter((h) => h.getAttribute('scope') === 'colgroup');
   expect(groups.map((h) => h.getAttribute('colspan'))).toEqual(['3', '4', '4']);
-  expect(within(resultTable).getAllByRole('row')[2].textContent).toContain(
+  expect(within(resultTable).getAllByRole('row')[3].textContent).toContain(
     'Beta',
   );
   const cells = within(
@@ -211,7 +211,7 @@ it('merges persisted scores, keeps groups and resets a hidden sort without reset
   expect(cells[7].textContent).toBe('');
   for (let i = 0; i < 2; i++) {
     fireEvent.click(screen.getByRole('button', { name: 'Score Test RMSE' }));
-    expect(within(resultTable).getAllByRole('row')[2].textContent).toContain(
+    expect(within(resultTable).getAllByRole('row')[3].textContent).toContain(
       'Beta',
     );
   }
@@ -370,9 +370,136 @@ it('keeps UUID row identity through queue, execution, completion and failure wit
     />,
   );
   expect(within(row).getAllByRole('cell')[1].textContent).toBe('');
-  expect(within(row).queryByRole('checkbox')).toBeNull();
+  expect(within(row).queryByRole('checkbox')).toBeTruthy();
   fireEvent.click(row);
   expect(inspect).toHaveBeenCalledWith(
     expect.objectContaining({ status: 'interrupted' }),
+  );
+});
+
+it('pins running then queued jobs newest first while preserving terminal sorting and filtering', () => {
+  const active = [
+    {
+      id: 'q1',
+      name: 'Queued older',
+      status: 'queued',
+      createdAt: '2026-01-01',
+    },
+    {
+      id: 'r1',
+      name: 'Running older',
+      status: 'running',
+      createdAt: '2026-01-01',
+    },
+    {
+      id: 'q2',
+      name: 'Queued newer',
+      status: 'queued',
+      createdAt: '2026-01-02',
+    },
+    {
+      id: 'r2',
+      name: 'Running newer',
+      status: 'running',
+      createdAt: '2026-01-02',
+    },
+  ] as Laboratory['experiments'];
+  render(
+    <LaboratoryDetailView
+      project={{ name: 'Project' } as Project}
+      laboratory={{
+        ...laboratory,
+        experiments: [...laboratory.experiments.slice(0, 2), ...active],
+      }}
+      onBack={vi.fn()}
+      onOpenNewExperiment={vi.fn()}
+      onInspectExperiment={vi.fn()}
+    />,
+  );
+  const order = () =>
+    Array.from(document.querySelectorAll('.native-table tbody tr')).map(
+      (row) => row.children[2].textContent,
+    );
+  expect(order()).toEqual([
+    'Running newer',
+    'Running older',
+    'Queued newer',
+    'Queued older',
+    'Beta',
+    'Alpha',
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Nome esperimento' }));
+  expect(order()).toEqual([
+    'Running newer',
+    'Running older',
+    'Queued newer',
+    'Queued older',
+    'Alpha',
+    'Beta',
+  ]);
+  fireEvent.change(screen.getByRole('searchbox'), {
+    target: { value: 'older' },
+  });
+  expect(order()).toEqual(['Running older', 'Queued older']);
+});
+
+it('limits stopped and failed selections to eligible actions and shows the persistent medal in compact mode', () => {
+  const current = {
+    ...laboratory,
+    bestExperimentId: 'a',
+    experiments: laboratory.experiments.slice(0, 2).map((item, index) => ({
+      ...item,
+      status: index ? 'stopped' : 'completed',
+    })),
+  } as Laboratory;
+  const props = {
+    project: { name: 'Project' } as Project,
+    laboratory: current,
+    onBack: vi.fn(),
+    onOpenNewExperiment: vi.fn(),
+    onInspectExperiment: vi.fn(),
+  };
+  const view = render(<LaboratoryDetailView {...props} />);
+  fireEvent.click(
+    screen.getByRole('checkbox', { name: 'Seleziona esperimento Beta' }),
+  );
+  expect(screen.getByRole('button', { name: 'Usa come Bozza' })).toHaveProperty(
+    'disabled',
+    false,
+  );
+  expect(screen.getByRole('button', { name: 'Elimina' })).toHaveProperty(
+    'disabled',
+    false,
+  );
+  for (const name of [
+    'Best',
+    'Importanza Features',
+    'Selezione Automatica Features',
+  ])
+    expect(screen.getByRole('button', { name })).toHaveProperty(
+      'disabled',
+      true,
+    );
+  fireEvent.click(screen.getByRole('switch', { name: 'Vista Compatta' }));
+  expect(
+    screen.getByRole('img', { name: 'Best' }).closest('tr')?.textContent,
+  ).toContain('Alpha');
+  expect(
+    screen.getByText('Beta').closest('tr')?.querySelector('.best-value'),
+  ).toBeNull();
+  view.rerender(
+    <LaboratoryDetailView
+      {...props}
+      laboratory={{
+        ...current,
+        experiments: current.experiments.map((item) =>
+          item.id === 'b' ? { ...item, status: 'failed' } : item,
+        ),
+      }}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'Usa come Bozza' })).toHaveProperty(
+    'disabled',
+    true,
   );
 });

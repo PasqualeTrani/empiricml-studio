@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from empml.hpo import generate_params_list
 from studio.baselines import baseline_catalog
+from studio.best_experiment import execution_reference
 from studio.hpo import search_combinations
 from studio.jobs import submit_launch, validate_experiment
 from studio.records import require
@@ -94,6 +95,8 @@ def expand_trials(common, trials, label, lab):
 
 def submit_batch(db, laboratory_id, body):
     lab = require(db, laboratory_id, 'laboratory').data
+    options = body.executionOptions.model_dump()
+    execution_reference(db, lab, options)
     groups, total = batch_groups(body, lab)
     batch_id = uuid4().hex
     experiments = []
@@ -106,6 +109,11 @@ def submit_batch(db, laboratory_id, body):
             'total': total,
             'offset': len(experiments),
         }
-        launch = submit_launch(db, laboratory_id, configs, {**metadata, 'batch': batch})
+        launch = submit_launch(
+            db,
+            laboratory_id,
+            configs,
+            {**metadata, 'batch': batch, 'executionOptions': options},
+        )
         experiments.extend(launch['experiments'])
     return {'batchId': batch_id, 'experiments': experiments}

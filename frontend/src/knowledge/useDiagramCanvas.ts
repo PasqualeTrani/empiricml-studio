@@ -31,8 +31,12 @@ export function useDiagramCanvas({
   const history = useDiagramHistory(initial, onChange);
   const [selected, setSelected] = useState(new Set<string>());
   const [color, setColor] = useState<Color>(COLORS[0]);
-  const [locked, setLocked] = useState(false);
+
   const [tool, setTool] = useState<DiagramTool>('select');
+  const mode = useRef(tool);
+  mode.current = tool;
+  const locked = tool === 'lock';
+  const setLocked = (value: boolean) => setTool(value ? 'lock' : 'select');
   const [nodes, setNodes] = useState<Node[]>(() =>
     flowNodes(initial, selected),
   );
@@ -46,7 +50,7 @@ export function useDiagramCanvas({
     setNodes((previous) => flowNodes(history.value, selected, previous));
   }, [history.value, selected]);
   const shape = (id: string, update: Partial<Shape>) => {
-    if (locked) return;
+    if (mode.current !== 'select') return;
     const current = history.current();
     history.change({
       ...current,
@@ -56,7 +60,7 @@ export function useDiagramCanvas({
     });
   };
   const connection = (id: string, update: Partial<Connection>) => {
-    if (locked) return;
+    if (mode.current !== 'select') return;
     const current = history.current();
     history.change({
       ...current,
@@ -87,7 +91,7 @@ export function useDiagramCanvas({
   ): void =>
     addDiagramElement(
       kind,
-      { locked, canvas, flow, history, color, setTool, setSelected },
+      { interactive, canvas, flow, history, color, setTool, setSelected },
       screen,
     );
 
@@ -117,16 +121,22 @@ export function useDiagramCanvas({
 
 type AddContext = Pick<
   ReturnType<typeof useDiagramCanvas>,
-  'locked' | 'canvas' | 'flow' | 'history' | 'color' | 'setTool' | 'setSelected'
+  | 'interactive'
+  | 'canvas'
+  | 'flow'
+  | 'history'
+  | 'color'
+  | 'setTool'
+  | 'setSelected'
 >;
 function addDiagramElement(
   kind: (typeof CATALOG)[number]['kind'],
   context: AddContext,
   screen?: { x: number; y: number },
 ) {
-  const { locked, canvas, flow, history, color, setTool, setSelected } =
+  const { interactive, canvas, flow, history, color, setTool, setSelected } =
     context;
-  if (locked) return;
+  if (!interactive) return;
   const bounds = canvas.current!.getBoundingClientRect();
   const point = flow.screenToFlowPosition(
     screen || {
@@ -156,9 +166,15 @@ function applyCanvasChanges(
     'setSelected' | 'setNodes' | 'interactive' | 'history'
   >,
 ) {
-  if (changes.some((change) => change.type === 'select'))
+  const allowed = interactive
+    ? changes
+    : changes.filter(
+        (change) =>
+          change.type === 'dimensions' && change.resizing === undefined,
+      );
+  if (interactive && changes.some((change) => change.type === 'select'))
     setSelected((current) => updateSelection(current, changes));
-  setNodes((current) => applyNodeChanges(changes, current));
+  setNodes((current) => applyNodeChanges(allowed, current));
   if (!interactive) return;
   history.change(applyGeometryChanges(history.current(), changes));
 }

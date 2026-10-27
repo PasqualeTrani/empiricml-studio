@@ -125,6 +125,7 @@ def hpo_launches(db, laboratory_id):
                         'queued',
                         'running',
                         'completed',
+                        'stopped',
                         'failed',
                         'interrupted',
                     ]

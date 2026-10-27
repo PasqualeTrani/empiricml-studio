@@ -1,6 +1,7 @@
 import { post } from '../api';
 import {
   EditorConfiguration,
+  ExecutionOptions,
   Experiment,
   ExperimentComposition,
 } from '../types/empiric';
@@ -9,12 +10,17 @@ import { toComposition } from './experimentComposition';
 export async function startExperiment(
   laboratoryId: string,
   source: ExperimentComposition | EditorConfiguration,
+  executionOptions: ExecutionOptions = {
+    autoUpdateBest: false,
+    earlyStopping: false,
+  },
 ) {
   const config = 'algorithms' in source ? source : toComposition(source);
   if (!config.algorithms.length) throw new Error('Seleziona un algoritmo');
   const result = await post<{ batchId: string; experiments: Experiment[] }>(
     `/laboratories/${laboratoryId}/experiment-batches`,
     {
+      executionOptions,
       common: {
         name: config.name || 'Esperimento senza nome',
         description: config.description,

@@ -127,6 +127,15 @@ export interface Result {
     fittedIterations: number | null;
     bestIteration: number | null;
   }[];
+  execution?: {
+    experimentId: string;
+    nativeExperimentId: number;
+    bestRevision: number;
+    stopped: boolean;
+    evaluatedFolds: number;
+    totalFolds: number;
+    reason: string | null;
+  };
   versions: Record<string, string>;
   classes: unknown[] | null;
 }
@@ -141,6 +150,10 @@ export interface ManualAlgorithm {
 export type AlgorithmConfiguration =
   | ManualAlgorithm
   | { id: string; kind: 'baseline' };
+export interface ExecutionOptions {
+  autoUpdateBest: boolean;
+  earlyStopping: boolean;
+}
 export interface ExperimentComposition
   extends Pick<
     Configuration,
@@ -175,6 +188,12 @@ export interface SelectionProgress {
   }[];
 }
 export interface Experiment {
+  executionOptions?: ExecutionOptions;
+  executionReference?: {
+    experimentId: string;
+    nativeExperimentId: number;
+    bestRevision: number;
+  };
   selection?: {
     id: string;
     sourceExperimentId: string;
@@ -206,13 +225,21 @@ export interface Experiment {
   name: string;
   description: string;
   modelAlgorithm: string;
-  status: 'queued' | 'running' | 'completed' | 'failed' | 'interrupted';
+  status:
+    | 'queued'
+    | 'running'
+    | 'completed'
+    | 'stopped'
+    | 'failed'
+    | 'interrupted';
   configuration: Configuration;
   error: string | null;
   result: Result | null;
   createdAt: string;
 }
 export interface Laboratory {
+  bestExperimentId?: string | null;
+  bestRevision?: number;
   testDatasetId?: string | null;
   testDatasetName?: string;
   id: string;

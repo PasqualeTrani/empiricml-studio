@@ -1,3 +1,4 @@
+import { Download, Lock, Pencil } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { api, post } from '../api';
 import { formatTimestamp } from '../components/formatTimestamp';
@@ -85,21 +86,12 @@ function ResourcePage({
           </button>
         )}
         {'markdown' in value && (
-          <>
-            <button
-              className="btn-secondary"
-              aria-pressed={readOnly}
-              onClick={() => setReadOnly(!readOnly)}
-            >
-              {readOnly ? 'Modifica' : 'Lettura'}
-            </button>
-            <button
-              className="btn-secondary"
-              onClick={() => exportMarkdown(value.title, value.markdown)}
-            >
-              Esporta .md
-            </button>
-          </>
+          <DocumentActions
+            readOnly={readOnly}
+            setReadOnly={setReadOnly}
+            title={value.title}
+            markdown={value.markdown}
+          />
         )}
       </header>
       {(save.error || error) && (
@@ -193,4 +185,37 @@ async function resolveResource(value: Resource, copy: boolean) {
       })
     : await api<Resource>(`/${collection}/${value.id}`);
   return next;
+}
+
+function DocumentActions({
+  readOnly,
+  setReadOnly,
+  title,
+  markdown,
+}: {
+  readOnly: boolean;
+  setReadOnly: (value: boolean) => void;
+  title: string;
+  markdown: string;
+}) {
+  const label = readOnly ? 'Passa alla modifica' : 'Passa alla lettura';
+  return (
+    <>
+      <button
+        className="btn-secondary"
+        aria-pressed={readOnly}
+        aria-label={label}
+        title={label}
+        onClick={() => setReadOnly(!readOnly)}
+      >
+        {readOnly ? <Lock size={18} /> : <Pencil size={18} />}
+      </button>
+      <button
+        className="btn-secondary"
+        onClick={() => exportMarkdown(title, markdown)}
+      >
+        <Download size={16} aria-hidden="true" /> Download
+      </button>
+    </>
+  );
 }

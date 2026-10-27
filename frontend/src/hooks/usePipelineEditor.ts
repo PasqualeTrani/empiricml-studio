@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import {
   Catalog,
+  ExecutionOptions,
   ExperimentComposition,
   EditorConfiguration,
   Dataset,
@@ -93,7 +94,8 @@ export function usePipelineEditor(
     setError,
     busy,
     setBusy,
-    startExperiment: () => startExperiment(laboratory.id, config),
+    startExperiment: (options?: ExecutionOptions) =>
+      startExperiment(laboratory.id, config, options),
     ...previewState,
   };
 }

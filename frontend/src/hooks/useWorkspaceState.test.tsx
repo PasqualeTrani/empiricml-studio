@@ -176,3 +176,53 @@ it('publishes accepted batch experiments immediately and retains them through la
     completed,
   );
 });
+
+it('preserves accepted Best revisions against stale polling, including deletion', async () => {
+  const snapshot = (bestExperimentId: string | null, bestRevision: number) => [
+    {
+      id: 'project',
+      laboratories: [
+        { id: 'lab', experiments: [], bestExperimentId, bestRevision },
+      ],
+    },
+  ];
+  const fetch = vi.fn().mockResolvedValue(response(snapshot('first', 1)));
+  vi.stubGlobal('fetch', fetch);
+  const hook = renderHook(() => useWorkspaceState());
+  await act(async () => {
+    await hook.result.current.refresh();
+  });
+  act(() =>
+    hook.result.current.acceptBest('lab', {
+      bestExperimentId: 'second',
+      bestRevision: 2,
+    }),
+  );
+  await act(async () => {
+    await hook.result.current.refresh();
+  });
+  expect(hook.result.current.selectedLab).toBeNull();
+  expect(hook.result.current.projects[0].laboratories[0].bestExperimentId).toBe(
+    'second',
+  );
+  act(() =>
+    hook.result.current.acceptBest('lab', {
+      bestExperimentId: null,
+      bestRevision: 3,
+    }),
+  );
+  fetch.mockResolvedValue(response(snapshot('second', 2)));
+  await act(async () => {
+    await hook.result.current.refresh();
+  });
+  expect(
+    hook.result.current.projects[0].laboratories[0].bestExperimentId,
+  ).toBeNull();
+  fetch.mockResolvedValue(response(snapshot('third', 4)));
+  await act(async () => {
+    await hook.result.current.refresh();
+  });
+  expect(hook.result.current.projects[0].laboratories[0].bestExperimentId).toBe(
+    'third',
+  );
+});

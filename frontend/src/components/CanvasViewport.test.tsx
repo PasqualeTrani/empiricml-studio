@@ -2,20 +2,21 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { CanvasViewport } from './CanvasViewport';
 
-it.each(['Adatta alla vista', 'Ripristina vista'])(
-  '%s returns a scrolled pipeline to visible content',
-  (action) => {
-    render(
-      <CanvasViewport>
-        <div>Pipeline content</div>
-      </CanvasViewport>,
-    );
-    fireEvent.click(screen.getByText('Vista'));
-    const viewport = screen.getByLabelText('Canvas esperimento');
-    viewport.scrollTop = 500;
-    viewport.scrollLeft = 100;
-    fireEvent.click(screen.getByRole('button', { name: action }));
-    expect(viewport.scrollTop).toBe(0);
-    expect(viewport.scrollLeft).toBe(0);
-  },
-);
+it('keeps normal scrolling and does not intercept pointer gestures or expose view controls', () => {
+  render(
+    <CanvasViewport>
+      <button>Pipeline content</button>
+    </CanvasViewport>,
+  );
+  const viewport = screen.getByLabelText('Canvas esperimento');
+  viewport.scrollTop = 500;
+  fireEvent.pointerDown(viewport, { button: 0, clientX: 20, clientY: 20 });
+  fireEvent.pointerMove(viewport, { clientX: 80, clientY: 100 });
+  fireEvent.pointerUp(viewport);
+  expect(viewport.scrollTop).toBe(500);
+  expect(
+    screen.getByText('Pipeline content').parentElement?.style.transform,
+  ).toBe('');
+  expect(screen.queryByText('Vista')).toBeNull();
+  expect(screen.queryByRole('button', { name: /zoom|Adatta/ })).toBeNull();
+});

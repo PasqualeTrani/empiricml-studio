@@ -139,6 +139,7 @@ def submit_multi_run(db, laboratory_id, body):
 def submit_launch(db, laboratory_id, configs, metadata):
     metadata = dict(metadata)
     batch = metadata.pop('batch', None)
+    options = metadata.pop('executionOptions', None)
     # Validate every independent configuration before publishing any queued job.
     lab = require(db, laboratory_id, 'laboratory').data
     for config in configs:
@@ -165,6 +166,7 @@ def submit_launch(db, laboratory_id, configs, metadata):
                 {
                     **job_data(laboratory_id, config, lab),
                     'launch': launch,
+                    **({'executionOptions': options} if options is not None else {}),
                     **(
                         {'batch': {**batch, 'position': batch['offset'] + position}}
                         if batch

@@ -39,7 +39,6 @@
 
 .canvas-viewport {
   touch-action: pan-y;
-  cursor: grab;
   height: auto;
   min-height: 0;
   padding: 0 0 2rem 4.25rem;
@@ -48,7 +47,6 @@
 }
 
 .canvas-content {
-  transform-origin: top left;
   width: 100%;
   cursor: default;
   display: flex;
@@ -664,7 +662,7 @@
   height: 36px;
 }
 .experiment-page .experiment-footer > div {
-  padding-left: 70px;
+  padding-left: 0;
   position: relative;
 }
 .experiment-page .experiment-footer p {

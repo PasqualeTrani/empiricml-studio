@@ -7,6 +7,7 @@ from studio.analyses import analysis_history as child_history
 from studio.analyses import submit_analysis
 from studio.baselines import baseline_catalog
 from studio.batches import submit_batch
+from studio.best_experiment import best_state, require_complete, set_best
 from studio.browser_dataset_api import router as browser_dataset_router
 from studio.catalog import (
     model_catalog,
@@ -35,6 +36,7 @@ from studio.native_lab import empty_results
 from studio.records import records, require
 from studio.schemas import (
     BaseExperimentsInput,
+    BestExperimentInput,
     ComparisonInput,
     DraftInput,
     ExperimentBatchInput,
@@ -98,6 +100,7 @@ def projects():
                 labs.append(
                     {
                         **lab.data,
+                        **best_state(lab.data),
                         'results': lab.data.get('results', empty_results(lab.data)),
                         'experiments': [
                             r.data for r in records(db, 'experiment', lab.id)
@@ -148,6 +151,7 @@ def laboratory_detail(identifier: str):
     with session() as db:
         return {
             **require(db, identifier, 'laboratory').data,
+            **best_state(require(db, identifier, 'laboratory').data),
             'experiments': [r.data for r in records(db, 'experiment', identifier)],
         }
 
@@ -217,6 +221,8 @@ def comparison(identifier: str, body: ComparisonInput):
             raise ValueError('Compare experiments from the same immutable laboratory')
         if any(r.data['status'] != 'completed' for r in [reference, candidate]):
             raise ValueError('Both experiments must be completed')
+        require_complete(db, identifier, reference.id)
+        require_complete(db, identifier, candidate.id)
         return json_safe(compare(reference.data, candidate.data, lab))
 
 
@@ -234,7 +240,10 @@ def project_detail(identifier: str):
         return {
             **project.data,
             **project_sources(db, identifier),
-            'laboratories': [r.data for r in records(db, 'laboratory', identifier)],
+            'laboratories': [
+                {**r.data, **best_state(r.data)}
+                for r in records(db, 'laboratory', identifier)
+            ],
         }
 
 
@@ -320,4 +329,12 @@ def test_history(identifier: str):
 @app.post(PREFIX + '/laboratories/{identifier}/experiment-batches', status_code=202)
 def start_batch(identifier: str, body: ExperimentBatchInput):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         return submit_batch(db, identifier, body)
+
+
+@app.put(PREFIX + '/laboratories/{identifier}/best-experiment')
+def designate_best(identifier: str, body: BestExperimentInput):
+    with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
+        return set_best(db, identifier, body.experimentId)

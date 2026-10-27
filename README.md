@@ -129,11 +129,11 @@ share the same responsive surfaces and locally scrolling tables.
    Preview runs asynchronously and invalidates downstream schemas after edits,
    removals or reordering; stale responses are ignored.
    Invalid selections remain visible for correction and block launch. Metadata,
-   model parameters and view changes do not rerun preprocessing. Zoom supports
-   50–200%, reset and fit; drag the canvas background to pan. View state is local.
+   model parameters do not rerun preprocessing. The pipeline uses normal scrolling;
+   View, zoom, fit and custom panning controls are removed.
    Launch requires valid features, at least one algorithm or baseline battery, a
    current preview and valid search settings. The fixed footer remains accessible.
-   New editor launches use threshold 0.5 and disabled early stopping, including
+   New editor launches use threshold 0.5 and disabled algorithm training early stopping, including
    configurations derived from historical experiments. Saved drafts and their
    controls are retired from the frontend; historical backend contracts remain.
 6. Inspect experiment elements and native fold metrics. The summary table groups metric
@@ -148,8 +148,8 @@ share the same responsive surfaces and locally scrolling tables.
    percentage threshold or the native paired permutation test. All laboratory
    metrics must pass; defaults are alpha 0.05, 200 permutations and one worse fold.
 
-To create an experiment from a completed result, select its checkbox and click
-“Crea da selezionato” beside “Nuovo Esperimento”. Only one source can be selected;
+To create an experiment from a completed or early-stopped result, select its checkbox and click
+“Usa come Bozza” in the experiment action bar. Only one source can be selected;
 selecting another replaces it. Selection survives searches, sorting, compact view,
 polling and editor cancellation, and clears when the source disappears or you
 leave the laboratory. Row clicks and Enter still open details; checkbox clicks
@@ -364,7 +364,7 @@ protocols with removed options remain readable but cannot start new runs.
 Native numeric experiment IDs map to application UUIDs. Artifacts live under
 `/data/artifacts/<laboratory UUID>/<experiment UUID>/`; versioned checkpoints live
 in the laboratory's `checkpoints/` directory. Files are written before a single
-SQLite transaction publishes the completed experiment, native result table and
+SQLite transaction publishes the completed or early-stopped experiment, native result table and
 checkpoint reference. Restarts load only that committed checkpoint, ignoring
 unpublished files. Failed or interrupted runs do not publish result rows.
 Deletion writes a new checkpoint without deleted rows and preserves the next ID.
@@ -373,7 +373,7 @@ Nginx serves the compiled React app and proxies `/api/v1` to FastAPI. API and
 frontend are separate containers sharing a loopback network namespace, so only
 Nginx port 3000 is published and Codespaces bridge firewall rules do not interfere.
 The separately locked worker processes the SQLite queue sequentially. Jobs are
-queued, running, completed, failed or interrupted. Worker restart marks running
+queued, running, completed, stopped, failed or interrupted. Worker restart marks running
 jobs interrupted without automatically rerunning them; pending jobs remain queued.
 Deletion is blocked while descendant jobs are active.
 
@@ -423,8 +423,8 @@ are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 Browser regression coverage targets desktop mouse/trackpad and keyboard use,
 with windows at least 1000px wide. The matrix includes 1000x360 short windows,
 resizing with unfinished inputs, focus and keyboard navigation, overflow and
-footer reachability, canvas fitting, and canvas zoom at 50%, 100% and 200%.
-The 33 browser cases keep distinct functional workflows, including real backend
+footer reachability, normal pipeline scrolling, and Schema canvas navigation.
+The browser cases keep distinct functional workflows, including real backend
 training, binary classification, derived experiments, feature selection, and
 external test evaluation. Mobile/touch replicas are outside this test scope;
 responsive application behavior is unchanged. Screenshots use the single dark
@@ -595,9 +595,12 @@ retain their UUID React key and receive the native EmpiricML numeric ID and resu
 failed/interrupted rows open error details. No display counter, synthetic native
 results, checkpoint changes or numbering migrations are used. Compact mode keeps
 ID, name and description and reduces metric details. Search, sorting and selection
-survive polling. The actions **Usa come Bozza**, **Importanza Features** and
-**Selezione Automatica Features** require a completed selection, use vector icons,
-and provide hover/focus feedback with reduced-motion support.
+survive polling. Running jobs always precede queued jobs, newest first within each
+group; terminal rows retain the user's ordering. All terminal rows can be selected
+for deletion, with confirmation and active-job guards. **Usa come Bozza** accepts
+completed or stopped experiments; **Best**, **Importanza Features** and
+**Selezione Automatica Features** require complete evaluation. Action icons are
+vectors; the Best medal also appears next to its native ID in compact mode.
 
 ## Install quality tools
 
@@ -867,16 +870,26 @@ deleting a project also deletes its documents and diagrams.
 
 Docs uses a visual Markdown editor with headings, bold, italic, strikethrough,
 bulleted and numbered lists, quotes, links, inline code and fenced code blocks.
-Import a UTF-8 `.md` file (up to 2 MB) as a new document; its filename becomes the
-separate document title. Export downloads the Markdown body without inserting the
+**Upload** accepts a UTF-8 `.md` file (case insensitive, at most 2,000,000 bytes)
+as a new document; its filename becomes the separate title. Browser and server
+reject invalid UTF-8, binary/control data and recognizable foreign file signatures,
+regardless of declared MIME type. Empty files, Unicode, plain text and code blocks
+are valid. Markdown has no unique signature, so renamed valid plain text cannot be
+distinguished from Markdown. Rejected uploads create nothing and can be reselected.
+**Download** downloads the Markdown body without inserting the
 title. Unsupported syntax remains literal text; HTML and embedded media are never
 executed. Supported links use `https://`, `http://` or `mailto:`. Opening a document
 or entering reading mode does not rewrite or save its body. Editing may normalize
 Markdown delimiters while preserving supported formatting. Undo/redo applies to
-the current editing session.
+the current editing session. The sheet fills available width. The mode button
+shows a pencil while editing and a lock while reading; its tooltip describes the switch.
 
-Schema provides an infinite canvas with pan, zoom and fit controls. The collapsible
-menu is inside the right edge of the canvas. Drag an element to place it, or click
+Schema has three exclusive toolbar modes: lock blocks all edits and navigation;
+hand allows pan, zoom and fit but no edits, insertion, deletion or undo/redo;
+select allows editing and navigation. Choosing a tool activates it directly.
+In select mode, Shift/Ctrl/Cmd-click selects mixed shapes/connections; dragging
+empty space box-selects shapes. Space-drag or middle-button drag pans. Only a
+single selected element shows its contextual inspector. Drag an element to place it, or click
 or activate its button with the keyboard to insert it in the visible center. The
 catalog contains text, circles, rectangles, diamonds, straight/curved arrows,
 straight/curved lines, square brackets and braces. Seven fixed colors apply to
@@ -901,3 +914,44 @@ explicitly reload the server version. Resource revisions are checked atomically
 in SQLite. Dedicated collection/detail endpoints keep document bodies and
 versioned diagram JSON out of workspace polling. Technical canvas nodes are not
 persisted.
+
+### Persistent laboratory Best and execution controls
+
+`PUT /api/v1/laboratories/{id}/best-experiment` accepts `{experimentId}` and returns
+`{bestExperimentId, bestRevision}`. The experiment must belong to that laboratory,
+be completed and contain all evaluated folds. Selecting the same Best is
+idempotent; changing or deleting it increments the revision. Deletion clears Best
+without choosing a replacement. Existing laboratories expose `null` and `0` until
+changed; no table migration or historical result rewrite is needed.
+
+`POST /api/v1/laboratories/{id}/experiment-batches` additionally accepts
+`executionOptions: {autoUpdateBest, earlyStopping}`. Missing options default to
+false and options propagate to every expanded model, baseline and search trial.
+The editor shows the two independent checkboxes only while a Best exists, starts
+both unchecked on every opening (including copies), and resets them if Best is
+removed. Its footer retains experiment counts, preview validation and errors.
+These controls are separate from `configuration.earlyStopping` for inner model
+training. Enabling either option requires Best at submission and execution start.
+
+Each experiment snapshots the current Best UUID, native ID and revision when the
+worker starts it. Later queued jobs can therefore use a newly promoted Best.
+CV Early Stopping delegates to native `Lab.run_experiment(compare_against=...)`,
+with `auto_mode=False`. It stops once any metric exceeds the laboratory's allowed
+worse-fold count. Automatic Best update runs the existing all-metric comparison,
+including thresholds or permutation tests, after full CV and successful optional
+external evaluation. Undefined/nonfinite comparisons cannot pass. Promotion also
+requires the captured revision still to match, preserving intervening manual choices.
+
+An early-stopped experiment has terminal status `stopped` (shown as
+“Arrestato anticipatamente”), with reference, reason and evaluated/total fold counts
+in `result.execution`. Native partial summaries, details, fold artifacts and the
+checkpoint publish atomically. External evaluation is skipped. Stopped runs remain
+inspectable, deletable and copyable, but cannot become Best, enter complete
+comparisons/analyses or receive best-score highlights. Queue processing continues;
+worker recovery preserves committed stopped results. Failed/interrupted work never
+publishes its uncommitted results. Existing launch and feature-selection flows
+retain their behavior when the new execution options are absent.
+
+`POST /api/v1/projects/{id}/documents/upload` accepts multipart field `file`, returns
+the created document with status 201, and returns 422 without creation on validation
+failure. Document collection responses remain summary-only.

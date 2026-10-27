@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import polars as pl
 from empml.feature_selection import features_without_importance
 from empml.pipeline import Pipeline
+from studio.best_experiment import require_complete
 from studio.db import insert
 from studio.estimator import PipelineEstimator
 from studio.experiments import runtime_versions
@@ -24,6 +25,7 @@ def submit_analysis(db, laboratory_id, body, kind):
     source = require(db, body.experimentId, 'experiment')
     if source.parent_id != laboratory_id or source.data['status'] != 'completed':
         raise ValueError('Select a completed experiment from this laboratory')
+    require_complete(db, laboratory_id, source.id)
     if kind == 'test-evaluation' and not lab.get('testDatasetId'):
         raise ValueError('Attach a test dataset before final evaluation')
     config = deepcopy(source.data['configuration'])

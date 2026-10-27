@@ -130,12 +130,12 @@ export function connectNodes(
   ) {
     return definition;
   }
-  const retained = definition.edges.filter((edge) => {
-    if (edge.target !== targetId) return true;
-    if (target.operation === 'union') return true;
-    if (target.operation === 'join') return edge.port !== port;
-    return false;
-  });
+  const retained = definition.edges.filter(
+    (edge) =>
+      edge.target !== targetId ||
+      target.operation === 'union' ||
+      (target.operation === 'join' && edge.port !== port),
+  );
   const edges: EtlEdge[] = [
     ...retained,
     { id: crypto.randomUUID(), source: sourceId, target: targetId, port },

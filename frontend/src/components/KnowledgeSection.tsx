@@ -1,21 +1,23 @@
-import { useEffect, useRef, useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
+import '../knowledge/knowledge.css';
+import { importMarkdown } from '../knowledge/markdownFiles';
+import type { Collection, Resource, Summary } from '../knowledge/types';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { formatTimestamp } from './formatTimestamp';
-import type { Collection, Resource, Summary } from '../knowledge/types';
-import { importMarkdown } from '../knowledge/markdownFiles';
-import '../knowledge/knowledge.css';
 
-export function KnowledgeSection({
-  projectId,
-  onOpen,
-  refreshKey = 0,
-}: {
+interface KnowledgeSectionProps {
   projectId: string;
   onOpen: (resource: Resource, trigger: HTMLElement | null) => void;
   refreshKey?: number;
-}) {
+}
+
+function useKnowledgeSection({
+  projectId,
+  onOpen,
+  refreshKey = 0,
+}: KnowledgeSectionProps) {
   const [tab, setTab] = useState<Collection | 'notebook'>('documents');
   const [items, setItems] = useState<Summary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +65,26 @@ export function KnowledgeSection({
       setBusy(false);
     }
   }
+  return {
+    projectId,
+    onOpen,
+    tab,
+    setTab,
+    items,
+    setItems,
+    loading,
+    busy,
+    error,
+    deleting,
+    setDeleting,
+    file,
+    perform,
+  };
+}
+
+export function KnowledgeSection(props: KnowledgeSectionProps) {
+  const state = useKnowledgeSection(props);
+  const { tab, setTab, setItems, error, deleting, setDeleting } = state;
   return (
     <section
       className="px-5 lg:px-8 py-6 max-w-7xl mx-auto"
@@ -91,56 +113,7 @@ export function KnowledgeSection({
             </button>
           ))}
         </div>
-        {tab !== 'notebook' && (
-          <div className="flex gap-2">
-            {tab === 'documents' && (
-              <>
-                <input
-                  ref={file}
-                  type="file"
-                  accept=".md,text/markdown"
-                  hidden
-                  onChange={(event) => {
-                    const selected = event.target.files?.[0];
-                    event.target.value = '';
-                    if (selected)
-                      void perform(async () =>
-                        post<Resource>(
-                          `/projects/${projectId}/documents`,
-                          await importMarkdown(selected),
-                        ),
-                      );
-                  }}
-                />
-                <button
-                  className="btn-secondary"
-                  disabled={busy}
-                  onClick={() => file.current?.click()}
-                >
-                  Importa .md
-                </button>
-              </>
-            )}
-            <button
-              className="btn-primary"
-              disabled={busy}
-              onClick={(event) =>
-                void perform(
-                  () =>
-                    post<Resource>(`/projects/${projectId}/${tab}`, {
-                      title:
-                        tab === 'documents'
-                          ? 'Nuovo documento'
-                          : 'Nuovo schema',
-                    }),
-                  event.currentTarget,
-                )
-              }
-            >
-              {tab === 'documents' ? 'Nuovo documento' : 'Nuovo schema'}
-            </button>
-          </div>
-        )}
+        <KnowledgeActions state={state} />
       </div>
       {tab !== 'notebook' && (
         <h2 className="text-xl font-semibold mb-5">
@@ -148,6 +121,100 @@ export function KnowledgeSection({
         </h2>
       )}
       {error && <p role="alert">{error}</p>}
+      <KnowledgeCollection state={state} />
+      <ConfirmDeleteModal
+        isOpen={!!deleting}
+        title={tab === 'documents' ? 'Elimina documento' : 'Elimina schema'}
+        itemType={tab === 'documents' ? 'documento' : 'schema'}
+        itemName={deleting?.title || ''}
+        onCancel={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return;
+          await api(`/records/${deleting.id}`, { method: 'DELETE' });
+          setItems((current) =>
+            current.filter((item) => item.id !== deleting.id),
+          );
+          setDeleting(null);
+        }}
+      />
+    </section>
+  );
+}
+
+function KnowledgeActions({
+  state,
+}: {
+  state: Pick<
+    ReturnType<typeof useKnowledgeSection>,
+    'tab' | 'file' | 'perform' | 'projectId' | 'busy'
+  >;
+}) {
+  const { tab, file, perform, projectId, busy } = state;
+  return (
+    <>
+      {tab !== 'notebook' && (
+        <div className="flex gap-2">
+          {tab === 'documents' && (
+            <>
+              <input
+                ref={file}
+                type="file"
+                accept=".md,text/markdown"
+                hidden
+                onChange={(event) => {
+                  const selected = event.target.files?.[0];
+                  event.target.value = '';
+                  if (selected)
+                    void perform(async () =>
+                      post<Resource>(
+                        `/projects/${projectId}/documents`,
+                        await importMarkdown(selected),
+                      ),
+                    );
+                }}
+              />
+              <button
+                className="btn-secondary"
+                disabled={busy}
+                onClick={() => file.current?.click()}
+              >
+                Importa .md
+              </button>
+            </>
+          )}
+          <button
+            className="btn-primary"
+            disabled={busy}
+            onClick={(event) =>
+              void perform(
+                () =>
+                  post<Resource>(`/projects/${projectId}/${tab}`, {
+                    title:
+                      tab === 'documents' ? 'Nuovo documento' : 'Nuovo schema',
+                  }),
+                event.currentTarget,
+              )
+            }
+          >
+            {tab === 'documents' ? 'Nuovo documento' : 'Nuovo schema'}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function KnowledgeCollection({
+  state,
+}: {
+  state: Pick<
+    ReturnType<typeof useKnowledgeSection>,
+    'tab' | 'loading' | 'items' | 'busy' | 'perform' | 'setDeleting'
+  >;
+}) {
+  const { tab, loading, items, busy, perform, setDeleting } = state;
+  return (
+    <>
       {tab === 'notebook' ? (
         <div className="card p-16 text-center">
           <h2>Notebook</h2>
@@ -193,21 +260,6 @@ export function KnowledgeSection({
           ))}
         </div>
       )}
-      <ConfirmDeleteModal
-        isOpen={!!deleting}
-        title={tab === 'documents' ? 'Elimina documento' : 'Elimina schema'}
-        itemType={tab === 'documents' ? 'documento' : 'schema'}
-        itemName={deleting?.title || ''}
-        onCancel={() => setDeleting(null)}
-        onConfirm={async () => {
-          if (!deleting) return;
-          await api(`/records/${deleting.id}`, { method: 'DELETE' });
-          setItems((current) =>
-            current.filter((item) => item.id !== deleting.id),
-          );
-          setDeleting(null);
-        }}
-      />
-    </section>
+    </>
   );
 }

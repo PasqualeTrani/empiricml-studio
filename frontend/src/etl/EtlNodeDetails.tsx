@@ -1,0 +1,116 @@
+import { nodeDetails } from './nodeSummary';
+import { NodeTooltip } from './NodeTooltip';
+
+import type { useEtlDiagram } from './useEtlDiagram';
+export function EtlNodeDetails({
+  state,
+}: {
+  state: Pick<
+    ReturnType<typeof useEtlDiagram>,
+    | 'contextMenu'
+    | 'hoveredNodeId'
+    | 'definition'
+    | 'catalog'
+    | 'datasets'
+    | 'geometry'
+    | 'previewNodeId'
+    | 'schemas'
+  >;
+}) {
+  const {
+    contextMenu,
+    hoveredNodeId,
+    definition,
+    catalog,
+    datasets,
+    geometry,
+    previewNodeId,
+    schemas,
+  } = state;
+  const hoveredNode =
+    !contextMenu && hoveredNodeId
+      ? definition.nodes.find((item) => item.id === hoveredNodeId)
+      : undefined;
+  const hoveredOperation = hoveredNode
+    ? catalog.find((item) => item.operation === hoveredNode.operation)
+    : undefined;
+  const hoveredDetails = hoveredNode
+    ? nodeDetails(hoveredNode, hoveredOperation, datasets)
+    : [];
+
+  return (
+    <>
+      {hoveredNode && (
+        <NodeTooltip
+          position={hoveredNode.position}
+          nodeWidth={geometry[hoveredNode.id]?.width || 180}
+          label={`Dettagli ${hoveredNode.label || hoveredOperation?.label || hoveredNode.operation}`}
+        >
+          <div className="etl-node-tooltip-header">
+            <strong>
+              {hoveredNode.label ||
+                hoveredOperation?.label ||
+                hoveredNode.operation}
+            </strong>
+            <span className="etl-node-tooltip-op">
+              {hoveredOperation?.label || hoveredNode.operation}
+            </span>
+          </div>
+          <NodeStatus
+            node={hoveredNode}
+            output={definition.output}
+            previewNodeId={previewNodeId}
+            issue={schemas[hoveredNode.id]?.issue}
+          />
+          <dl className="etl-node-tooltip-list">
+            {hoveredDetails.map((item) => (
+              <div key={item.label} className="etl-node-tooltip-row">
+                <dt>{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </NodeTooltip>
+      )}
+    </>
+  );
+}
+
+function NodeStatus({
+  node,
+  output,
+  previewNodeId,
+  issue,
+}: {
+  node: import('./types').EtlNode;
+  output: string | null;
+  previewNodeId?: string;
+  issue?: string | null;
+}) {
+  return (
+    <>
+      {(output === node.id ||
+        (!!previewNodeId && previewNodeId === node.id)) && (
+        <div className="etl-node-badges">
+          {output === node.id && (
+            <span className="etl-node-badge etl-badge-output">
+              Output finale
+            </span>
+          )}
+          {!!previewNodeId && previewNodeId === node.id && (
+            <span className="etl-node-badge etl-badge-preview">
+              In anteprima
+            </span>
+          )}
+        </div>
+      )}
+      {issue && (
+        <p>
+          {node.configured === false
+            ? 'Da configurare'
+            : 'Configurazione non valida'}
+        </p>
+      )}
+    </>
+  );
+}

@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { useModalFocus } from '../hooks/useModalFocus';
 
 interface Props {
@@ -156,9 +156,7 @@ export function ConfirmDeleteModal({
               try {
                 await onConfirm();
               } catch (failure) {
-                setError(
-                  failure instanceof Error ? failure.message : String(failure),
-                );
+                setError(failureMessage(failure));
               } finally {
                 setPending(false);
               }
@@ -171,4 +169,8 @@ export function ConfirmDeleteModal({
       </div>
     </div>
   );
+}
+
+function failureMessage(failure: unknown) {
+  return failure instanceof Error ? failure.message : String(failure);
 }

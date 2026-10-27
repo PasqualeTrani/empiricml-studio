@@ -1,11 +1,11 @@
 import { lazy, Suspense, useState } from 'react';
 import { api, post } from '../api';
 import { formatTimestamp } from '../components/formatTimestamp';
-import { useAutosave } from './useAutosave';
+import './knowledge.css';
+import { exportMarkdown } from './markdownFiles';
 import { navigateStudio } from './navigation';
 import { collectionOf, payload, type Resource } from './types';
-import { exportMarkdown } from './markdownFiles';
-import './knowledge.css';
+import { useAutosave } from './useAutosave';
 
 const DocumentEditor = lazy(() => import('./DocumentEditor'));
 const DiagramEditor = lazy(() => import('./DiagramEditor'));
@@ -56,13 +56,7 @@ function ResourcePage({
     setBusy(true);
     setError('');
     try {
-      const collection = collectionOf(value);
-      const next = copy
-        ? await post<Resource>(`/projects/${value.projectId}/${collection}`, {
-            ...payload(value),
-            title: `${value.title.slice(0, 230)} · Copia`,
-          })
-        : await api<Resource>(`/${collection}/${value.id}`);
+      const next = await resolveResource(value, copy);
       onReplace(next);
     } catch (failure) {
       setError(String(failure));
@@ -188,4 +182,15 @@ function ResourcePage({
       </div>
     </section>
   );
+}
+
+async function resolveResource(value: Resource, copy: boolean) {
+  const collection = collectionOf(value);
+  const next = copy
+    ? await post<Resource>(`/projects/${value.projectId}/${collection}`, {
+        ...payload(value),
+        title: `${value.title.slice(0, 230)} · Copia`,
+      })
+    : await api<Resource>(`/${collection}/${value.id}`);
+  return next;
 }

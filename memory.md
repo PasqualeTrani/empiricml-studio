@@ -40,7 +40,7 @@ Pipelines contain ordered, repeatable native EmpiricML transformers and explicit
 
 EmpiricML 0.2.3, XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10 are pinned with a hashed Python lockfile. Native defaults apply unless explicitly overridden; CPU and thread limits are enforced. Historical/API early stopping uses an internal training partition, respecting classes, groups or time. The outer fold is reserved for evaluation; native training scores evaluate the complete outer training partition. Probability and class metrics have explicit routing; paired permutation tests use EmpiricML.
 
-Commitizen 4.19.2 manages SemVer through the npm provider. pre-commit migration mode preserves Git LFS hooks. Qlty 0.651.0 uses pinned plugins; maintainability thresholds remain unchanged and the SARIF gate rejects findings and scanner errors.
+`make install-tools` reads `scripts/tool-versions.json`: Commitizen 4.19.3, pre-commit 4.7.0 and Qlty 0.662.0. Keep hook/CLI config pins aligned. Install Python CLIs in user pipx environments and checksum-verified Qlty under persistent `~/.qlty`; preserve old symlinks in backups. Migration mode preserves Git LFS hooks. Plugin pins and maintainability thresholds remain unchanged; the SARIF gate rejects findings and scanner errors.
 
 Keep a top-level heading in CHANGELOG.md. Markdownlint checks duplicate headings among siblings so Commitizen can repeat category headings under different versions.
 
@@ -110,7 +110,11 @@ The laboratory table merges accepted experiment records with native results only
 
 Knowledge uses child `document` and `diagram` Records with dedicated collection/detail endpoints, summary-only lists and atomic revision checks; never add bodies to workspace polling. Docs lazy-loads Lexical 0.52.0, stores Markdown with a separate title, shows an `Aggiornato al ...` timestamp subtitle, preserves the original body on opening, permits no HTML/media nodes, inserts/converts blocks through a Notion-style `+` (`Aggiungi blocco`) filterable popover (`Menu blocchi`: `Testo`, `Titolo 1–3`, `Elenco puntato`, `Elenco numerato`, `Citazione`, `Blocco di codice`), and reveals inline text formatting (`Formattazione documento`) only when a non-empty text selection exists. Schema uses React Flow 12.12.0 with version-1 shapes/connections, seven fixed colors, strict boolean character styles on shapes (`bold`, `italic`, `strikethrough`, defaulting to `False`), and coordinate or cardinal-port endpoints; technical anchor nodes never enter persistence. Schema places an Excalidraw-style symbol toolbar at the top (`Blocca modifiche`, `Mano`, `Seleziona`, and 10 icon-only element buttons that auto-select the created element and return to `Seleziona`) and opens a contextual left inspector (`Menu elemento`) for color, character style, dimensions/rotation, and connection endpoints when an unlocked element is selected. Shape deletion detaches endpoints before removal. Each gesture is one session undo operation. Autosave debounces 600 ms, serializes writes, retains newer local edits and stops on revision conflict. Treat lost write responses as uncertain server state: retry even if the user reverted to the original body, and protect tab closure while writes remain pending. `navigateStudio` extends `studio-before-navigate` with `waitUntil` while preserving ETL synchronous cancellation; all Knowledge exits must await it.
 
+ETL graph adapters and geometry updates live in `etlFlowNodes.ts` and `etlFlowChanges.ts`; `useEtlDiagram` owns transient state. Knowledge uses `useDiagramCanvas` and `diagramFlow.ts`. Keep presentation and graph mutation separate without persisting measured geometry.
+
 # Errors to Avoid
+
+Local Playwright needs both Chromium and its host libraries (`npx playwright install --with-deps chromium`). Keep `PLAYWRIGHT_BROWSERS_PATH` consistent between installation and tests; downloading binaries alone can leave `libatk-1.0.so.0` missing.
 
 In this Codespace, existing Docker images and snapshots belong to the standalone containerd store at `/var/lib/containerd`. When restarting daemons manually, start containerd first and pass `--containerd /run/containerd/containerd.sock` to dockerd. Omitting it selects a different store and produces missing snapshot/blob errors despite intact images. Preserve `/var/lib/docker/volumes`; do not prune storage to fix this mismatch.
 
@@ -138,7 +142,7 @@ Use `PRE_COMMIT_HOME=/tmp/empiricml-pre-commit` for a writable host hook cache a
 
 For host hooks, set `npm_config_cache=/tmp/empiricml-npm-cache` and `TMPDIR=/tmp/empiricml-hook-tmp`, creating both directories first. Plugin installation otherwise fills the workspace through npm's default cache; a shared `/tmp/qlty` owned by another user can block formatting.
 
-Qlty 0.651.0 stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
+Qlty stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
 
 Trivy's `~/.cache/trivy` may also point to a missing `/tmp/empiricml-release-cache/trivy` directory. Restore that target if database downloads fail with `mkdir .../.cache/trivy: file exists`; retain database updates and the dependency hook. Keep the full database under `/tmp` and verify its actual path in scanner logs: the Qlty driver can ignore a shell `TRIVY_CACHE_DIR` override.
 
@@ -156,6 +160,6 @@ A missing current-version tag makes Commitizen's default bump prompt and increme
 
 Commitizen's `--allow-no-commit` does not allow incremental changelog generation when no commits follow the current release tag. Commit pending implementation changes before the release bump in that case; include both commits in the same PR.
 
-`.qlty/qlty.toml` was deleted in commit `f8bf806`, while Make/pre-commit/toolchain checks still require it. Treat resulting setup/missing-file failures as pre-existing; do not silently restore the deleted configuration. For supplementary checks, use the previous pinned configuration only in an isolated temporary source copy and report the distinction.
+`.qlty/qlty.toml` is restored from before `f8bf806` by explicit user request. Preserve its seven plugin pins, maintainability thresholds and exclusions when maintaining the toolchain.
 
 Keep machine-learning validation imports out of the ETL subprocess module's import path: schema analysis and previews must not initialize EmpiricML/sklearn for each request. Run heavy browser/backend suites sequentially on small Codespaces; CPU contention can exceed otherwise adequate UI timeouts.

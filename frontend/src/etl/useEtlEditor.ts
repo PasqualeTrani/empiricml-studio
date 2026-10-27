@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useEtlPreview } from './useEtlPreview';
 import { api, post } from '../api';
 import { formatEtlError, withResolvedOutput } from './etlGraphHelpers';
 import type { Etl, EtlJob } from './types';
+import { useEtlPreview } from './useEtlPreview';
 
 export function etlPayload(etl: Etl) {
   return {
@@ -27,8 +27,51 @@ export function useEtlEditor(initial: Etl, versions = '') {
   const [rawError, setError] = useState('');
   const error = formatEtlError(rawError, etl.definition.nodes);
   const [busy, setBusy] = useState(false);
-  const [runs, setRuns] = useState<EtlJob[]>([]);
   const dirty = signature !== saved;
+  useEtlNavigationGuard(dirty, busy);
+  const runs = useEtlRuns(initial.id, setError);
+  async function submit(action: 'save' | 'preview' | 'run', nodeId: string) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    const submitted = signature;
+    try {
+      if (action === 'save')
+        await api(`/etls/${etl.id}`, { method: 'PUT', body: submitted });
+      else if (action === 'preview') {
+        if (!(await preview.submit(etlPayload(etl), nodeId))) return;
+      } else {
+        const job = await post<EtlJob>(`/etls/${etl.id}/runs`, {
+          etl: etlPayload(etl),
+          nodeId: null,
+        });
+        runs.append(job);
+      }
+      setSaved(submitted);
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return {
+    etl,
+    setEtl,
+    signature: preview.signature,
+    previewLoading: preview.loading,
+    previewError: formatEtlError(preview.error, etl.definition.nodes),
+    dirty,
+    error,
+    setError,
+    busy,
+    preview: preview.preview,
+    previewJob: preview.job,
+    runs: runs.items,
+    submit,
+  };
+}
+
+function useEtlNavigationGuard(dirty: boolean, busy: boolean) {
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (dirty) {
@@ -53,12 +96,16 @@ export function useEtlEditor(initial: Etl, versions = '') {
       window.removeEventListener('studio-before-navigate', navigate);
     };
   }, [dirty, busy]);
+}
+
+function useEtlRuns(etlId: string, setError: (message: string) => void) {
+  const [items, setRuns] = useState<EtlJob[]>([]);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
     async function refresh() {
       try {
-        const jobs = await api<EtlJob[]>(`/etls/${initial.id}/runs`, {
+        const jobs = await api<EtlJob[]>(`/etls/${etlId}/runs`, {
           signal: controller.signal,
         });
         if (active) setRuns(jobs);
@@ -73,44 +120,9 @@ export function useEtlEditor(initial: Etl, versions = '') {
       controller.abort();
       clearInterval(timer);
     };
-  }, [initial.id]);
-  async function submit(action: 'save' | 'preview' | 'run', nodeId: string) {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    const submitted = signature;
-    try {
-      if (action === 'save')
-        await api(`/etls/${etl.id}`, { method: 'PUT', body: submitted });
-      else if (action === 'preview') {
-        if (!(await preview.submit(etlPayload(etl), nodeId))) return;
-      } else {
-        const job = await post<EtlJob>(`/etls/${etl.id}/runs`, {
-          etl: etlPayload(etl),
-          nodeId: null,
-        });
-        setRuns((previous) => [...previous, job]);
-      }
-      setSaved(submitted);
-    } catch (failure) {
-      setError(String(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
+  }, [etlId, setError]);
   return {
-    etl,
-    setEtl,
-    signature: preview.signature,
-    previewLoading: preview.loading,
-    previewError: formatEtlError(preview.error, etl.definition.nodes),
-    dirty,
-    error,
-    setError,
-    busy,
-    preview: preview.preview,
-    previewJob: preview.job,
-    runs,
-    submit,
+    items,
+    append: (job: EtlJob) => setRuns((previous) => [...previous, job]),
   };
 }

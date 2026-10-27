@@ -31,6 +31,10 @@ def protect_etl_dependencies(db, children):
             raise HTTPException(
                 409, 'ETL result is referenced by an immutable laboratory'
             )
+    protect_etl_references(db, deleting)
+
+
+def protect_etl_references(db, deleting):
     for etl in records(db, 'etl'):
         if etl.id in deleting:
             continue

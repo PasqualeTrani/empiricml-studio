@@ -473,12 +473,6 @@ textarea:focus {
     transform 80ms ease;
 }
 
-.analysis-panel button:not(:disabled):active,
-.editor-panel button:not(:disabled):active,
-.comparison-panel button:not(:disabled):active {
-  transform: scale(0.97);
-}
-
 :where(.editor-panel) button:hover,
 :where(.queue-item) button:hover {
   background: var(--accent-subtle);
@@ -611,17 +605,6 @@ button.primary-action:hover {
   overflow-y: auto;
 }
 
-.native-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--bg-subtle);
-}
-
-.native-table thead tr:nth-child(2) th {
-  top: 2.25rem;
-}
-
 .native-table {
   width: 100%;
   text-align: left;
@@ -651,6 +634,17 @@ button.primary-action:hover {
   border: 0;
   background: transparent;
   cursor: pointer;
+}
+
+.native-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-subtle);
+}
+
+.native-table thead tr:nth-child(2) th {
+  top: 2.25rem;
 }
 
 .native-table .metric-group {
@@ -1149,4 +1143,10 @@ button.primary-action:hover {
   to {
     background-position: -200% 0;
   }
+}
+
+.analysis-panel button:not(:disabled):active,
+.editor-panel button:not(:disabled):active,
+.comparison-panel button:not(:disabled):active {
+  transform: scale(0.97);
 }

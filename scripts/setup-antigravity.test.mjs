@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import {
-  mkdtempSync,
+  existsSync,
+  lstatSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
-  existsSync,
-  lstatSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -33,7 +33,10 @@ test('fresh clone uses repository settings and repeated setup preserves runtime 
   assert.equal(realpathSync(f.profile), realpathSync(f.target));
   writeFileSync(join(f.profile, 'runtime-fixture'), 'local-only');
   assert.equal(setupAntigravity(f.repository, f.userHome).backup, null);
-  assert.equal(readFileSync(join(f.target, 'runtime-fixture'), 'utf8'), 'local-only');
+  assert.equal(
+    readFileSync(join(f.target, 'runtime-fixture'), 'utf8'),
+    'local-only',
+  );
 });
 
 test('existing profile is preserved separately without importing its credentials', (t) => {
@@ -41,7 +44,10 @@ test('existing profile is preserved separately without importing its credentials
   mkdirSync(f.profile, { recursive: true });
   writeFileSync(join(f.profile, 'credential-fixture'), 'fake-token');
   const { backup } = setupAntigravity(f.repository, f.userHome);
-  assert.equal(readFileSync(join(backup, 'credential-fixture'), 'utf8'), 'fake-token');
+  assert.equal(
+    readFileSync(join(backup, 'credential-fixture'), 'utf8'),
+    'fake-token',
+  );
   assert.equal(existsSync(join(f.target, 'credential-fixture')), false);
 });
 
@@ -49,7 +55,10 @@ test('invalid settings do not move an existing profile', (t) => {
   const f = fixture(t);
   mkdirSync(f.profile, { recursive: true });
   writeFileSync(join(f.target, 'settings.json'), '[]');
-  assert.throws(() => setupAntigravity(f.repository, f.userHome), /JSON object/);
+  assert.throws(
+    () => setupAntigravity(f.repository, f.userHome),
+    /JSON object/,
+  );
   assert.equal(lstatSync(f.profile).isDirectory(), true);
   assert.equal(lstatSync(f.profile).isSymbolicLink(), false);
 });
@@ -59,7 +68,14 @@ test('a link to another repository is left untouched', (t) => {
   const other = join(f.userHome, 'other');
   mkdirSync(other, { recursive: true });
   mkdirSync(join(f.userHome, '.gemini'), { recursive: true });
-  symlinkSync(other, f.profile, process.platform === 'win32' ? 'junction' : 'dir');
-  assert.throws(() => setupAntigravity(f.repository, f.userHome), /different profile/);
+  symlinkSync(
+    other,
+    f.profile,
+    process.platform === 'win32' ? 'junction' : 'dir',
+  );
+  assert.throws(
+    () => setupAntigravity(f.repository, f.userHome),
+    /different profile/,
+  );
   assert.equal(realpathSync(f.profile), realpathSync(other));
 });

@@ -1,16 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
 import { Database, GitBranch, Plus, Table2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ConnectorForm } from './ConnectorForm';
 import { ConnectionCard, DatasetCard, EtlCard } from './DataCards';
 import { DatasetForm } from './DatasetForm';
-import type {
-  Connector,
-  ConnectorCatalog,
-  Etl,
-  ProjectDataset,
-} from './types';
+import type { Connector, ConnectorCatalog, Etl, ProjectDataset } from './types';
 
 export type DataSubTab = 'connections' | 'datasets' | 'etl';
 
@@ -20,17 +15,19 @@ const subTabs: { id: DataSubTab; label: string; icon: typeof Database }[] = [
   { id: 'etl', label: 'ETL', icon: GitBranch },
 ];
 
-export function ProjectData({
-  projectId,
-  initialSubTab = 'connections',
-  onOpen,
-  onRefresh,
-}: {
+interface ProjectDataProps {
   projectId: string;
   initialSubTab?: DataSubTab;
   onOpen: (etl: Etl) => void;
   onRefresh?: () => void | Promise<void>;
-}) {
+}
+
+function useProjectData({
+  projectId,
+  initialSubTab = 'connections',
+  onOpen,
+  onRefresh,
+}: ProjectDataProps) {
   const [subTab, setSubTab] = useState<DataSubTab>(initialSubTab);
   const [connectors, setConnectors] = useState<Connector[]>([]);
   const [datasets, setDatasets] = useState<ProjectDataset[]>([]);
@@ -64,37 +61,12 @@ export function ProjectData({
     loadCatalog();
   }, [loadCatalog]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let loading = false;
-    async function refreshAll() {
-      if (loading) return;
-      loading = true;
-      try {
-        const opts = { signal: controller.signal };
-        const [c, d, e] = await Promise.all([
-          api<Connector[]>(`/projects/${projectId}/connectors`, opts),
-          api<ProjectDataset[]>(`/projects/${projectId}/datasets`, opts),
-          api<Etl[]>(`/projects/${projectId}/etls`, opts),
-        ]);
-        if (!controller.signal.aborted) {
-          setConnectors(c);
-          setDatasets(d);
-          setEtls(e);
-        }
-      } catch (failure) {
-        if (!controller.signal.aborted) setError(String(failure));
-      } finally {
-        loading = false;
-      }
-    }
-    void refreshAll();
-    const timer = setInterval(() => void refreshAll(), 1500);
-    return () => {
-      controller.abort();
-      clearInterval(timer);
-    };
-  }, [projectId, revision]);
+  useProjectResources(projectId, revision, {
+    setConnectors,
+    setDatasets,
+    setEtls,
+    setError,
+  });
 
   async function createEtl() {
     if (busy) return;
@@ -123,6 +95,49 @@ export function ProjectData({
       ? datasets.find((d) => d.id === editingDataset.id) || editingDataset
       : undefined;
 
+  return {
+    projectId,
+    onOpen,
+    onRefresh,
+    subTab,
+    setSubTab,
+    connectors,
+    datasets,
+    etls,
+    catalog,
+    editingConnector,
+    setEditingConnector,
+    editingDataset,
+    setEditingDataset,
+    deleting,
+    setDeleting,
+    statuses,
+    setStatuses,
+    error,
+    busy,
+    setRevision,
+    createEtl,
+    counts,
+    activeDataset,
+  };
+}
+
+export function ProjectData(props: ProjectDataProps) {
+  const state = useProjectData(props);
+  const {
+    onOpen,
+    subTab,
+    setSubTab,
+    datasets,
+    etls,
+    setEditingConnector,
+    setEditingDataset,
+    setDeleting,
+    error,
+    busy,
+    createEtl,
+    counts,
+  } = state;
   return (
     <section className="etl-project-section px-5 lg:px-8 py-6 max-w-7xl mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -189,7 +204,70 @@ export function ProjectData({
           {error}
         </p>
       )}
+      <ConnectionCollection state={state} />
+      <DatasetCollection state={state} />
 
+      {subTab === 'etl' && (
+        <div className="animate-fade-in">
+          {etls.length === 0 ? (
+            <div className="card p-12 text-center">
+              <GitBranch size={32} className="mx-auto text-slate-600 mb-3" />
+              <h3 className="text-slate-300 font-medium">Nessun ETL</h3>
+              <p className="text-sm text-slate-500 mt-1">
+                Costruisci una pipeline di trasformazione dai tuoi dataset.
+              </p>
+            </div>
+          ) : (
+            <div className="etl-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {etls.map((etl) => (
+                <EtlCard
+                  key={etl.id}
+                  etl={etl}
+                  datasets={datasets}
+                  onSelect={() => onOpen(etl)}
+                  onDelete={() =>
+                    setDeleting({
+                      id: etl.id,
+                      name: etl.name,
+                      type: 'ETL',
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <DataForms state={state} />
+
+      <DeleteDataResource state={state} />
+    </section>
+  );
+}
+
+function ConnectionCollection({
+  state,
+}: {
+  state: Pick<
+    ReturnType<typeof useProjectData>,
+    | 'subTab'
+    | 'connectors'
+    | 'catalog'
+    | 'statuses'
+    | 'setEditingConnector'
+    | 'setDeleting'
+  >;
+}) {
+  const {
+    subTab,
+    connectors,
+    catalog,
+    statuses,
+    setEditingConnector,
+    setDeleting,
+  } = state;
+  return (
+    <>
       {subTab === 'connections' && (
         <div className="animate-fade-in">
           {connectors.length === 0 ? (
@@ -227,7 +305,27 @@ export function ProjectData({
           )}
         </div>
       )}
+    </>
+  );
+}
 
+function DatasetCollection({
+  state,
+}: {
+  state: Pick<
+    ReturnType<typeof useProjectData>,
+    | 'subTab'
+    | 'datasets'
+    | 'connectors'
+    | 'etls'
+    | 'setEditingDataset'
+    | 'setDeleting'
+  >;
+}) {
+  const { subTab, datasets, connectors, etls, setEditingDataset, setDeleting } =
+    state;
+  return (
+    <>
       {subTab === 'datasets' && (
         <div className="animate-fade-in">
           {datasets.length === 0 ? (
@@ -267,39 +365,27 @@ export function ProjectData({
           )}
         </div>
       )}
+    </>
+  );
+}
 
-      {subTab === 'etl' && (
-        <div className="animate-fade-in">
-          {etls.length === 0 ? (
-            <div className="card p-12 text-center">
-              <GitBranch size={32} className="mx-auto text-slate-600 mb-3" />
-              <h3 className="text-slate-300 font-medium">Nessun ETL</h3>
-              <p className="text-sm text-slate-500 mt-1">
-                Costruisci una pipeline di trasformazione dai tuoi dataset.
-              </p>
-            </div>
-          ) : (
-            <div className="etl-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {etls.map((etl) => (
-                <EtlCard
-                  key={etl.id}
-                  etl={etl}
-                  datasets={datasets}
-                  onSelect={() => onOpen(etl)}
-                  onDelete={() =>
-                    setDeleting({
-                      id: etl.id,
-                      name: etl.name,
-                      type: 'ETL',
-                    })
-                  }
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
+function DataForms({ state }: { state: ReturnType<typeof useProjectData> }) {
+  const {
+    editingConnector,
+    projectId,
+    catalog,
+    setEditingConnector,
+    setStatuses,
+    setRevision,
+    onRefresh,
+    editingDataset,
+    connectors,
+    activeDataset,
+    setEditingDataset,
+    onOpen,
+  } = state;
+  return (
+    <>
       {editingConnector && (
         <ConnectorForm
           projectId={projectId}
@@ -338,24 +424,81 @@ export function ProjectData({
           }}
         />
       )}
+    </>
+  );
+}
 
-      <ConfirmDeleteModal
-        isOpen={!!deleting}
-        itemName={deleting?.name || ''}
-        itemType={deleting?.type || 'connettore'}
-        title={
-          deleting?.type === 'Dataset' ? 'Elimina Dataset' : 'Elimina risorsa'
+function useProjectResources(
+  projectId: string,
+  revision: number,
+  {
+    setConnectors,
+    setDatasets,
+    setEtls,
+    setError,
+  }: {
+    setConnectors: (items: Connector[]) => void;
+    setDatasets: (items: ProjectDataset[]) => void;
+    setEtls: (items: Etl[]) => void;
+    setError: (message: string) => void;
+  },
+) {
+  useEffect(() => {
+    const controller = new AbortController();
+    let loading = false;
+    async function refreshAll() {
+      if (loading) return;
+      loading = true;
+      try {
+        const opts = { signal: controller.signal };
+        const [c, d, e] = await Promise.all([
+          api<Connector[]>(`/projects/${projectId}/connectors`, opts),
+          api<ProjectDataset[]>(`/projects/${projectId}/datasets`, opts),
+          api<Etl[]>(`/projects/${projectId}/etls`, opts),
+        ]);
+        if (!controller.signal.aborted) {
+          setConnectors(c);
+          setDatasets(d);
+          setEtls(e);
         }
-        warningMessage="Le dipendenze in uso impediscono la cancellazione."
-        onCancel={() => setDeleting(null)}
-        onConfirm={async () => {
-          if (!deleting) return;
-          await api(`/records/${deleting.id}`, { method: 'DELETE' });
-          setDeleting(null);
-          setRevision((r) => r + 1);
-          await onRefresh?.();
-        }}
-      />
-    </section>
+      } catch (failure) {
+        if (!controller.signal.aborted) setError(String(failure));
+      } finally {
+        loading = false;
+      }
+    }
+    void refreshAll();
+    const timer = setInterval(() => void refreshAll(), 1500);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [projectId, revision, setConnectors, setDatasets, setEtls, setError]);
+}
+
+function DeleteDataResource({
+  state,
+}: {
+  state: ReturnType<typeof useProjectData>;
+}) {
+  const { deleting, setDeleting, setRevision, onRefresh } = state;
+  return (
+    <ConfirmDeleteModal
+      isOpen={!!deleting}
+      itemName={deleting?.name || ''}
+      itemType={deleting?.type || 'connettore'}
+      title={
+        deleting?.type === 'Dataset' ? 'Elimina Dataset' : 'Elimina risorsa'
+      }
+      warningMessage="Le dipendenze in uso impediscono la cancellazione."
+      onCancel={() => setDeleting(null)}
+      onConfirm={async () => {
+        if (!deleting) return;
+        await api(`/records/${deleting.id}`, { method: 'DELETE' });
+        setDeleting(null);
+        setRevision((r) => r + 1);
+        await onRefresh?.();
+      }}
+    />
   );
 }

@@ -50,10 +50,7 @@ export function SourceBrowser({
         </button>
       )}
       {entries
-        .filter(
-          (entry) =>
-            entry.directory || (files && /\.(sqlite|db)$/.test(entry.name)),
-        )
+        .filter((entry) => selectableEntry(entry, files))
         .map((entry) => (
           <button
             key={entry.path}
@@ -69,4 +66,8 @@ export function SourceBrowser({
       {error && <span role="alert">{error}</span>}
     </span>
   );
+}
+
+function selectableEntry(entry: Entry, files: boolean) {
+  return entry.directory || (files && /\.(sqlite|db)$/.test(entry.name));
 }

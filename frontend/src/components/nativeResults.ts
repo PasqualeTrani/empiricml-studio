@@ -1,5 +1,5 @@
-import { formatTimestamp } from './formatTimestamp';
 import { Column, NativeTable, NativeValue } from '../types/empiric';
+import { formatTimestamp } from './formatTimestamp';
 
 const labels: Record<string, string> = {
   experiment_id: 'ID',
@@ -75,17 +75,25 @@ export function bestScores(
     const name =
       metrics.length > 1 ? `cv_mean_score_${i + 1}` : 'cv_mean_score';
     if (!table.columns.some((column) => column.name === name)) return;
-    let bestValue: number | null = null;
-    for (const row of table.rows) {
-      const value = row[name];
-      if (typeof value !== 'number' || !Number.isFinite(value)) continue;
-      if (
-        bestValue === null ||
-        (minimize[i] ? value < bestValue : value > bestValue)
-      )
-        bestValue = value;
-    }
-    best[name] = bestValue;
+    best[name] = bestColumnScore(table.rows, name, minimize[i]);
   });
   return best;
+}
+
+function bestColumnScore(
+  rows: NativeTable['rows'],
+  name: string,
+  minimize: boolean,
+) {
+  let bestValue: number | null = null;
+  for (const row of rows) {
+    const value = row[name];
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    if (
+      bestValue === null ||
+      (minimize ? value < bestValue : value > bestValue)
+    )
+      bestValue = value;
+  }
+  return bestValue;
 }

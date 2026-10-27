@@ -1,8 +1,8 @@
 import type {
-  ProjectDataset,
   EtlNode,
   EtlOperation,
   Expression,
+  ProjectDataset,
 } from './types';
 
 function expressionSummary(value: Expression): string {
@@ -33,27 +33,29 @@ function expressionSummary(value: Expression): string {
 function formatDetailValue(type: string, value: unknown): string {
   if (type === 'expression') return expressionSummary(value as Expression);
   if (type === 'boolean') return value ? 'Sì' : 'No';
+  if (Array.isArray(value)) return formatDetailList(type, value);
+  return formatScalarDetail(value);
+}
+
+function formatDetailList(type: string, value: unknown[]) {
   if (type === 'mapping' && Array.isArray(value)) {
     return (
-      value
-        .map(
-          (item: { from?: string; to?: string }) =>
-            `${item.from || '…'} → ${item.to || '…'}`,
-        )
+      (value as { from?: string; to?: string }[])
+        .map((item) => `${item.from || '…'} → ${item.to || '…'}`)
         .join(', ') || '—'
     );
   }
   if (type === 'aggregations' && Array.isArray(value)) {
     return (
-      value
+      (value as { alias?: string; function?: string; column?: string }[])
         .map(
-          (item: { alias?: string; function?: string; column?: string }) =>
+          (item) =>
             `${item.alias || '…'} = ${item.function || 'sum'}(${item.column || '…'})`,
         )
         .join(', ') || '—'
     );
   }
-  if (Array.isArray(value)) {
+  {
     return (
       value
         .map((item) => (typeof item === 'string' ? item : JSON.stringify(item)))
@@ -61,6 +63,9 @@ function formatDetailValue(type: string, value: unknown): string {
         .join(', ') || '—'
     );
   }
+}
+
+function formatScalarDetail(value: unknown): string {
   if (value === null) return 'null';
   if (typeof value === 'boolean') return value ? 'Sì' : 'No';
   if (typeof value === 'object') return expressionSummary(value as Expression);
@@ -111,6 +116,11 @@ export function nodeSummary(node: EtlNode, datasets: ProjectDataset[]) {
       0,
       120,
     );
+  return transformSummary(node);
+}
+
+function transformSummary(node: EtlNode) {
+  const p = node.parameters;
   if (node.operation === 'aggregate')
     return (
       (p.aggregations as {
@@ -127,6 +137,10 @@ export function nodeSummary(node: EtlNode, datasets: ProjectDataset[]) {
       .map((item) => `${item.from} → ${item.to}`)
       .join(' · ')
       .slice(0, 120);
+  return parameterSummary(p);
+}
+
+function parameterSummary(p: Record<string, unknown>) {
   return Object.values(p)
     .filter((value) => typeof value === 'string' || Array.isArray(value))
     .map((value) =>

@@ -1,7 +1,7 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "2.4.1",
+  "version": "2.4.2",
   "type": "module",
   "scripts": {
     "dev": "vite --config frontend/vite.config.ts --port=3000 --host=0.0.0.0",
@@ -21,7 +21,7 @@
     "security": "qlty check --all --filter trivy --no-cache --no-progress",
     "release:preview": "cz bump --dry-run",
     "release": "cz bump",
-    "test:toolchain": "node --test scripts/toolchain.integration.test.mjs"
+    "test:toolchain": "node --test scripts/install-tools.test.mjs scripts/toolchain.integration.test.mjs"
   },
   "dependencies": {
     "@dnd-kit/react": "0.5.0",

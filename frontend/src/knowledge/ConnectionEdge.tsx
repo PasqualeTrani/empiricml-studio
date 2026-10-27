@@ -1,4 +1,4 @@
-import { useReactFlow, type EdgeProps, type Edge } from '@xyflow/react';
+import { useReactFlow, type Edge, type EdgeProps } from '@xyflow/react';
 import type { PointerEvent } from 'react';
 import { useDiagram } from './DiagramContext';
 import { connectionPath, endpointPosition, snapEndpoint } from './geometry';
@@ -11,62 +11,16 @@ export function ConnectionEdge({
 }: EdgeProps<ConnectionFlowEdge>) {
   const diagram = useDiagram();
   const flow = useReactFlow();
+  const drag = useConnectionDrag(id);
   // React Flow updates its internal edge store after the outer render. Resolve
   // the edge and shapes from one snapshot when a shape is deleted or undone.
   const edge = diagram.definition.connections.find((item) => item.id === id);
   if (!edge) return null;
   const shapes = diagram.definition.shapes;
-  const control = edge.control;
   const start = endpointPosition(edge.start, shapes),
     end = endpointPosition(edge.end, shapes);
   const path = connectionPath(edge, shapes);
   const curved = edge.kind.startsWith('curved');
-  function drag(
-    event: PointerEvent<SVGElement>,
-    part: 'start' | 'end' | 'control' | 'all',
-  ) {
-    if (event.button !== 0 || !diagram.interactive) return;
-    event.stopPropagation();
-    const element = event.currentTarget;
-    element.setPointerCapture(event.pointerId);
-    const origin = flow.screenToFlowPosition({
-      x: event.clientX,
-      y: event.clientY,
-    });
-    diagram.begin();
-    const move = (moving: globalThis.PointerEvent) => {
-      const point = flow.screenToFlowPosition({
-        x: moving.clientX,
-        y: moving.clientY,
-      });
-      if (part === 'all') {
-        const translate = (value: Point) => ({
-          x: value.x + point.x - origin.x,
-          y: value.y + point.y - origin.y,
-        });
-        diagram.connection(id, {
-          start: translate(start),
-          end: translate(end),
-          control: translate(control),
-        });
-      } else
-        diagram.connection(id, {
-          [part]:
-            part === 'control'
-              ? point
-              : snapEndpoint(point, shapes, 20 / flow.getZoom()),
-        });
-    };
-    const finish = () => {
-      element.removeEventListener('pointermove', move);
-      element.removeEventListener('pointerup', finish);
-      element.removeEventListener('pointercancel', finish);
-      diagram.end();
-    };
-    element.addEventListener('pointermove', move);
-    element.addEventListener('pointerup', finish);
-    element.addEventListener('pointercancel', finish);
-  }
   const arrow = edge.kind.includes('arrow');
   const angle =
     (Math.atan2(
@@ -139,4 +93,61 @@ export function ConnectionEdge({
       )}
     </g>
   );
+}
+
+function useConnectionDrag(id: string) {
+  const diagram = useDiagram();
+  const flow = useReactFlow();
+  const edge = diagram.definition.connections.find((item) => item.id === id);
+  const shapes = diagram.definition.shapes;
+  function drag(
+    event: PointerEvent<SVGElement>,
+    part: 'start' | 'end' | 'control' | 'all',
+  ) {
+    if (!edge || event.button !== 0 || !diagram.interactive) return;
+    const start = endpointPosition(edge.start, shapes);
+    const end = endpointPosition(edge.end, shapes);
+    const control = edge.control;
+    event.stopPropagation();
+    const element = event.currentTarget;
+    element.setPointerCapture(event.pointerId);
+    const origin = flow.screenToFlowPosition({
+      x: event.clientX,
+      y: event.clientY,
+    });
+    diagram.begin();
+    const move = (moving: globalThis.PointerEvent) => {
+      const point = flow.screenToFlowPosition({
+        x: moving.clientX,
+        y: moving.clientY,
+      });
+      if (part === 'all') {
+        const translate = (value: Point) => ({
+          x: value.x + point.x - origin.x,
+          y: value.y + point.y - origin.y,
+        });
+        diagram.connection(id, {
+          start: translate(start),
+          end: translate(end),
+          control: translate(control),
+        });
+      } else
+        diagram.connection(id, {
+          [part]:
+            part === 'control'
+              ? point
+              : snapEndpoint(point, shapes, 20 / flow.getZoom()),
+        });
+    };
+    const finish = () => {
+      element.removeEventListener('pointermove', move);
+      element.removeEventListener('pointerup', finish);
+      element.removeEventListener('pointercancel', finish);
+      diagram.end();
+    };
+    element.addEventListener('pointermove', move);
+    element.addEventListener('pointerup', finish);
+    element.addEventListener('pointercancel', finish);
+  }
+  return drag;
 }

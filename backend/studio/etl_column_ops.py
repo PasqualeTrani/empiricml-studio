@@ -54,9 +54,12 @@ def date_column(params):
         return getattr(difference.dt, f'total_{params["unit"]}')()
     if action == 'truncate':
         return value.dt.truncate(params['every'])
-    if action == 'convert_timezone':
-        return value.dt.convert_time_zone(params['timezone'])
-    return value.dt.replace_time_zone(params['timezone'])
+    timezone_operation = (
+        value.dt.convert_time_zone
+        if action == 'convert_timezone'
+        else value.dt.replace_time_zone
+    )
+    return timezone_operation(params['timezone'])
 
 
 def window(frame, params):

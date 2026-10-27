@@ -1,6 +1,3 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import type { Resource } from '../knowledge/types';
-import { KnowledgePage } from '../knowledge/KnowledgePage';
 import {
   ArrowLeft,
   CircleCheck as CheckCircle2,
@@ -9,14 +6,17 @@ import {
   Gauge,
   Plus,
   TestTube as TestTube2,
-  Trash2,
 } from 'lucide-react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { ProjectData, type DataSubTab } from '../etl/ProjectData';
 import '../etl/etl.css';
 import type { Etl } from '../etl/types';
+import { KnowledgePage } from '../knowledge/KnowledgePage';
+import type { Resource } from '../knowledge/types';
 import type { Laboratory, Project } from '../types/empiric';
+import { CardDeleteButton } from './CardDeleteButton';
 import { KnowledgeSection } from './KnowledgeSection';
-import { LaboratoryPillars, cardPillars } from './LaboratoryPillars';
+import { cardPillars, LaboratoryPillars } from './LaboratoryPillars';
 import { ProjectHeader, type ProjectSection } from './ProjectHeader';
 
 const EtlEditor = lazy(() =>
@@ -76,18 +76,12 @@ function LabCard({
               )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
+          <CardDeleteButton
+            onDelete={onDelete}
             className="card-delete opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-error p-1.5 rounded-md hover:bg-error/10 transition shrink-0"
             aria-label={`Elimina laboratorio ${lab.name}`}
             title="Elimina laboratorio"
-          >
-            <Trash2 size={14} />
-          </button>
+          />
         </div>
 
         <LaboratoryPillars laboratory={lab} presentation={cardPillars} />

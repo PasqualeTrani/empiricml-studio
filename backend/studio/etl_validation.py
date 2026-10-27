@@ -38,6 +38,10 @@ def validate_transform(operation, values):
         and values['strategy'] != 'value'
     ):
         require_fields(values, ['orderBy'])
+    validate_structured_transform(operation, values)
+
+
+def validate_structured_transform(operation, values):
     if operation == 'rename':
         require_fields(values, ['mapping'])
         for item in values['mapping']:
@@ -52,7 +56,12 @@ def validate_transform(operation, values):
                 require_fields(values, ['orderBy'])
     if operation == 'pivot':
         require_fields(values, ['on', 'values', 'index', 'onValues'])
-    if operation == 'join' and values['how'] != 'cross':
+    if operation == 'join':
+        validate_join(values)
+
+
+def validate_join(values):
+    if values['how'] != 'cross':
         require_fields(values, ['leftOn', 'rightOn'])
         if len(values['leftOn']) != len(values['rightOn']):
             raise ValueError('leftOn/rightOn: provide matching join keys')

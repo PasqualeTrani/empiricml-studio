@@ -45,12 +45,21 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def insert(db, kind, data, parent_id=None, identifier=None):
-    identifier = identifier or uuid4().hex
-    payload = {**data, 'id': identifier, 'createdAt': now(), 'updatedAt': now()}
-    record = Record(id=identifier, kind=kind, parent_id=parent_id, data=payload)
+def insert(db, kind, data, parent_id=None):
+    return insert_record(
+        db, Record(id=uuid4().hex, kind=kind, parent_id=parent_id, data=data)
+    )
+
+
+def insert_record(db, record):
+    record.data = {
+        **record.data,
+        'id': record.id,
+        'createdAt': now(),
+        'updatedAt': now(),
+    }
     db.add(record)
-    return payload
+    return record.data
 
 
 def update(record, **values):

@@ -1,14 +1,15 @@
-import { datasetChoices, datasetLabel } from '../etl/datasetChoices';
-import { emptyTimeWindow, windowPayload } from './TimeWindowsFields';
-import { TestDatasetPicker } from './TestDatasetPicker';
-import { revealInvalidField } from './revealInvalidField';
 import { FlaskConical } from 'lucide-react';
-import { useModalFocus } from '../hooks/useModalFocus';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
+import { datasetChoices, datasetLabel } from '../etl/datasetChoices';
+import { useModalFocus } from '../hooks/useModalFocus';
 import { Catalog, Dataset, Laboratory } from '../types/empiric';
 import { ComparisonFields, comparisonPayload } from './ComparisonFields';
+import { DataPreviewTable } from './DataPreviewTable';
+import { TestDatasetPicker } from './TestDatasetPicker';
+import { emptyTimeWindow, windowPayload } from './TimeWindowsFields';
 import { ValidationFields, protocolPayload } from './ValidationFields';
+import { revealInvalidField } from './revealInvalidField';
 
 interface Props {
   isOpen: boolean;
@@ -191,29 +192,12 @@ export function CreateLaboratoryModal({
               windows={windows}
               setWindows={setWindows}
             />
-            <fieldset>
-              <legend>Metriche · {metrics.length} selezionate</legend>
-              <div className="metric-options">
-                {catalog?.metrics
-                  .filter((m) => m.problem === problem)
-                  .map((m) => (
-                    <label key={m.name}>
-                      <input
-                        type="checkbox"
-                        checked={metrics.includes(m.name)}
-                        onChange={(e) =>
-                          setMetrics(
-                            e.target.checked
-                              ? [...metrics, m.name]
-                              : metrics.filter((v) => v !== m.name),
-                          )
-                        }
-                      />
-                      {m.name}
-                    </label>
-                  ))}
-              </div>
-            </fieldset>
+            <LaboratoryMetrics
+              catalog={catalog}
+              problem={problem}
+              metrics={metrics}
+              setMetrics={setMetrics}
+            />
           </section>
           <section
             className="creation-column"
@@ -254,28 +238,50 @@ function DatasetPreview({ dataset }: { dataset: Dataset | undefined }) {
     <details>
       <summary>Schema e prime 20 righe</summary>
       <div className="table-scroll">
-        <table className="native-table" aria-label="Anteprima dataset">
-          <thead>
-            <tr>
-              {dataset.columns.map((c) => (
-                <th key={c.name}>
-                  {c.name}
-                  <small>{c.type}</small>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {dataset.preview.map((row, index) => (
-              <tr key={index}>
-                {dataset.columns.map((c) => (
-                  <td key={c.name}>{String(row[c.name] ?? '—')}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataPreviewTable
+          columns={dataset.columns}
+          rows={dataset.preview}
+          label="Anteprima dataset"
+        />
       </div>
     </details>
+  );
+}
+
+function LaboratoryMetrics({
+  catalog,
+  problem,
+  metrics,
+  setMetrics,
+}: {
+  catalog: Catalog | null;
+  problem: string;
+  metrics: string[];
+  setMetrics: (metrics: string[]) => void;
+}) {
+  return (
+    <fieldset>
+      <legend>Metriche · {metrics.length} selezionate</legend>
+      <div className="metric-options">
+        {catalog?.metrics
+          .filter((m) => m.problem === problem)
+          .map((m) => (
+            <label key={m.name}>
+              <input
+                type="checkbox"
+                checked={metrics.includes(m.name)}
+                onChange={(e) =>
+                  setMetrics(
+                    e.target.checked
+                      ? [...metrics, m.name]
+                      : metrics.filter((v) => v !== m.name),
+                  )
+                }
+              />
+              {m.name}
+            </label>
+          ))}
+      </div>
+    </fieldset>
   );
 }

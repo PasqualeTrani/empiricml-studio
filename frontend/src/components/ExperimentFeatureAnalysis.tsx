@@ -6,22 +6,24 @@ import {
   ImportanceJob,
   Laboratory,
 } from '../types/empiric';
-import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
-import { ImportanceResults } from './ImportanceResults';
 import { statusLabel } from './ExperimentStatus';
+import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
 import { formatTimestamp } from './formatTimestamp';
+import { ImportanceResults } from './ImportanceResults';
 
-export function ExperimentFeatureAnalysis({
-  experiment,
-  laboratory,
-  initialFocus,
-  focusRef,
-}: {
+interface ExperimentFeatureAnalysisProps {
   experiment: Experiment;
   laboratory: Laboratory;
   initialFocus?: AnalysisFocus;
   focusRef?: RefObject<HTMLButtonElement | null>;
-}) {
+}
+
+function useExperimentFeatureAnalysis({
+  experiment,
+  laboratory,
+  initialFocus,
+  focusRef,
+}: ExperimentFeatureAnalysisProps) {
   const actionRef = useRef<HTMLButtonElement>(null);
   const historyRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = () =>
@@ -48,10 +50,7 @@ export function ExperimentFeatureAnalysis({
   const submitted = useAnalysisResource<ImportanceJob>(
     startedId ? `/jobs/${startedId}` : null,
   );
-  const currentId =
-    latest && submitted?.data && latest.createdAt > submitted.data.createdAt
-      ? latest.id
-      : startedId || latest?.id;
+  const currentId = currentImportanceId(latest, submitted?.data, startedId);
   const latestDetail = useAnalysisResource<ImportanceJob>(
     currentId && currentId !== startedId ? `/jobs/${currentId}` : null,
   );
@@ -65,6 +64,56 @@ export function ExperimentFeatureAnalysis({
   const empty = history?.data?.length === 0 && !startedId;
   const canStart =
     !!history?.data && !history.error && !current?.error && (empty || failed);
+  return {
+    experiment,
+    laboratory,
+    focusRef,
+    actionRef,
+    historyRef,
+    restoreFocus,
+    showHistory,
+    setShowHistory,
+    confirming,
+    setConfirming,
+    submitting,
+    setSubmitting,
+    startedId,
+    setStartedId,
+    chosenId,
+    setChosenId,
+    history,
+    currentId,
+    current,
+    job,
+    historical,
+    displayed,
+    failed,
+    empty,
+    canStart,
+  };
+}
+
+export function ExperimentFeatureAnalysis(
+  props: ExperimentFeatureAnalysisProps,
+) {
+  const state = useExperimentFeatureAnalysis(props);
+  const {
+    experiment,
+    laboratory,
+    focusRef,
+    actionRef,
+    historyRef,
+    restoreFocus,
+    showHistory,
+    setShowHistory,
+    confirming,
+    setConfirming,
+    submitting,
+    setSubmitting,
+    setStartedId,
+    setChosenId,
+    canStart,
+  } = state;
   return (
     <section className="feature-analysis" aria-label="Analisi delle feature">
       <header className="analysis-heading">
@@ -110,6 +159,48 @@ export function ExperimentFeatureAnalysis({
           }}
         />
       )}
+      <FeatureAnalysisHistory state={state} />
+    </section>
+  );
+}
+
+function FeatureAnalysisHistory({
+  state,
+}: {
+  state: Pick<
+    ReturnType<typeof useExperimentFeatureAnalysis>,
+    | 'history'
+    | 'current'
+    | 'historical'
+    | 'submitting'
+    | 'failed'
+    | 'job'
+    | 'empty'
+    | 'startedId'
+    | 'currentId'
+    | 'showHistory'
+    | 'chosenId'
+    | 'setChosenId'
+    | 'displayed'
+  >;
+}) {
+  const {
+    history,
+    current,
+    historical,
+    submitting,
+    failed,
+    job,
+    empty,
+    startedId,
+    currentId,
+    showHistory,
+    chosenId,
+    setChosenId,
+    displayed,
+  } = state;
+  return (
+    <>
       <section className="detail-section" aria-label="Cronologia importanza">
         {history?.error && <p role="alert">{history.error}</p>}
         {current?.error && <p role="alert">{current.error}</p>}
@@ -118,7 +209,7 @@ export function ExperimentFeatureAnalysis({
           <p role="status">Invio elaborazione…</p>
         ) : (
           <>
-            {failed && (
+            {failed && job && (
               <p role="alert">
                 L’ultima analisi è{' '}
                 {job.status === 'failed' ? 'fallita' : 'interrotta'}. Puoi
@@ -171,6 +262,18 @@ export function ExperimentFeatureAnalysis({
           <ImportanceResults features={displayed.result.features} />
         )}
       </section>
-    </section>
+    </>
   );
+}
+
+function currentImportanceId(
+  latest: ImportanceJob | undefined,
+  submitted: ImportanceJob | undefined,
+  startedId: string | undefined,
+) {
+  const currentId =
+    latest && submitted && latest.createdAt > submitted.createdAt
+      ? latest.id
+      : startedId || latest?.id;
+  return currentId;
 }

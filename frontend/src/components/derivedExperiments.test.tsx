@@ -1,5 +1,3 @@
-import { useExperimentPages } from '../hooks/useExperimentPages';
-import { ExperimentEditorPage } from './ExperimentEditorPage';
 import {
   fireEvent,
   render,
@@ -8,18 +6,20 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { useExperimentPages } from '../hooks/useExperimentPages';
+import { emptyConfiguration } from '../hooks/usePipelineEditor';
+import { Experiment, Laboratory, Project } from '../types/empiric';
+import { ExperimentEditorPage } from './ExperimentEditorPage';
 import { LaboratoryDetailView } from './LaboratoryDetailView';
 import { NativeResultsTable } from './NativeResultsTable';
 import {
-  catalog,
   laboratory as base,
+  catalog,
   choose,
-  editModel,
   confirm,
+  editModel,
   initializePreview,
 } from './canvasTestUtils';
-import { emptyConfiguration } from '../hooks/usePipelineEditor';
-import { Experiment, Laboratory, Project } from '../types/empiric';
 
 const configuration = {
   ...emptyConfiguration(),
@@ -210,9 +210,12 @@ it('prefills once, preserves edits across resource loading and polling, cancels 
       'value',
       configuration.description,
     );
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nome esperimento' }), {
-      target: { value: 'Edited copy' },
-    });
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'Nome esperimento' }),
+      {
+        target: { value: 'Edited copy' },
+      },
+    );
     resolveCatalog(catalog);
   });
   view.rerender(

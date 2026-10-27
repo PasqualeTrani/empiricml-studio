@@ -1,7 +1,9 @@
-import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
-import { useEffect, useRef, useState } from 'react';
-import { copyExperimentConfiguration } from '../hooks/experimentComposition';
 import { ChevronLeft, Plus, TestTube as TestTube2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import importanceIcon from '../assets/feature-importance.svg';
+import selectionIcon from '../assets/feature-selection.svg';
+import draftIcon from '../assets/use-as-draft.svg';
+import { copyExperimentConfiguration } from '../hooks/experimentComposition';
 import {
   AnalysisFocus,
   EditorConfiguration,
@@ -9,12 +11,10 @@ import {
   Laboratory,
   Project,
 } from '../types/empiric';
+import { ComparisonPanel } from './ComparisonPanel';
+import { FeatureAnalysisDialog } from './FeatureAnalysisDialog';
 import { LaboratoryPillars, overviewPillars } from './LaboratoryPillars';
 import { NativeResultsTable } from './NativeResultsTable';
-import { ComparisonPanel } from './ComparisonPanel';
-import draftIcon from '../assets/use-as-draft.svg';
-import importanceIcon from '../assets/feature-importance.svg';
-import selectionIcon from '../assets/feature-selection.svg';
 import { TestDatasetModal } from './TestDatasetModal';
 
 interface Props {
@@ -36,14 +36,7 @@ export function LaboratoryDetailView({
   const [attachedLab, setAttachedLab] = useState<Laboratory | null>(null);
   const [attaching, setAttaching] = useState(false);
   const newExpButton = useRef<HTMLButtonElement | null>(null);
-  const laboratory =
-    attachedLab && attachedLab.id === initialLaboratory.id
-      ? {
-          ...initialLaboratory,
-          testDatasetId: attachedLab.testDatasetId,
-          testDatasetName: attachedLab.testDatasetName,
-        }
-      : initialLaboratory;
+  const laboratory = withAttachedTestSet(initialLaboratory, attachedLab);
 
   const [analysis, setAnalysis] = useState<{
     experiment: Experiment;
@@ -258,4 +251,19 @@ export function LaboratoryDetailView({
       </div>
     </>
   );
+}
+
+function withAttachedTestSet(
+  initialLaboratory: Laboratory,
+  attachedLab: Laboratory | null,
+) {
+  const laboratory =
+    attachedLab && attachedLab.id === initialLaboratory.id
+      ? {
+          ...initialLaboratory,
+          testDatasetId: attachedLab.testDatasetId,
+          testDatasetName: attachedLab.testDatasetName,
+        }
+      : initialLaboratory;
+  return laboratory;
 }

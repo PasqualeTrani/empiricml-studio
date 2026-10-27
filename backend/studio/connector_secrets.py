@@ -52,17 +52,22 @@ def safe_error(error, connectors):
                 values.extend(value for value in [uri.username, uri.password] if value)
             except ValueError:
                 return 'ETL operation failed; connector URI is invalid'
-        if secrets.get('serviceAccount'):
-            try:
-                values.extend(
-                    value
-                    for value in json.loads(secrets['serviceAccount']).values()
-                    if isinstance(value, str)
-                )
-            except (ValueError, AttributeError):
-                pass
+        values.extend(service_account_values(secrets))
     for value in sorted(set(values), key=len, reverse=True):
         if value:
             for representation in {value, unquote(value), quote(value, safe='')}:
                 message = message.replace(representation, '[redacted]')
     return message
+
+
+def service_account_values(secrets):
+    if not secrets.get('serviceAccount'):
+        return []
+    try:
+        return [
+            value
+            for value in json.loads(secrets['serviceAccount']).values()
+            if isinstance(value, str)
+        ]
+    except (ValueError, AttributeError):
+        return []

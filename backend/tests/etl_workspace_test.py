@@ -390,7 +390,7 @@ def test_publication_failure_preserves_last_result(monkeypatch):
     previous = finish(submit(etl))['result']
     job = submit(etl)
     monkeypatch.setattr(
-        'studio.etl_execution.insert',
+        'studio.etl_execution.insert_record',
         lambda *_: (_ for _ in ()).throw(ValueError('Publication failed')),
     )
     failed = finish(job)

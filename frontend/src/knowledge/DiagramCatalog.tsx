@@ -19,7 +19,7 @@ import {
   textCapable,
 } from './geometry';
 
-export type DiagramTool = 'select' | 'hand';
+export type DiagramTool = 'select' | 'hand' | 'lock';
 
 const ELEMENT_ICONS: Record<ShapeKind | ConnectionKind, ReactNode> = {
   text: <path d="M4 5V3h12v2M10 3v14M7 17h6" />,
@@ -220,7 +220,7 @@ export function DiagramCatalog({
           aria-label="Blocca modifiche"
           title="Blocca modifiche"
           aria-pressed={locked}
-          onClick={() => setLocked(!locked)}
+          onClick={() => setLocked(true)}
         >
           <Lock size={16} aria-hidden="true" />
         </button>
@@ -252,8 +252,8 @@ export function DiagramCatalog({
             className="diagram-element-button"
             aria-label={item.label}
             title={item.label}
-            disabled={locked}
-            draggable={!locked}
+            disabled={tool !== 'select'}
+            draggable={tool === 'select'}
             onDragStart={(event) => {
               event.dataTransfer.setData(
                 'application/knowledge-element',

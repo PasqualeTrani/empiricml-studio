@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash2, Upload, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
 import '../knowledge/knowledge.css';
@@ -165,12 +165,15 @@ function KnowledgeActions({
                   const selected = event.target.files?.[0];
                   event.target.value = '';
                   if (selected)
-                    void perform(async () =>
-                      post<Resource>(
-                        `/projects/${projectId}/documents`,
-                        await importMarkdown(selected),
-                      ),
-                    );
+                    void perform(async () => {
+                      await importMarkdown(selected);
+                      const body = new FormData();
+                      body.append('file', selected);
+                      return api<Resource>(
+                        `/projects/${projectId}/documents/upload`,
+                        { method: 'POST', body },
+                      );
+                    });
                 }}
               />
               <button
@@ -178,12 +181,12 @@ function KnowledgeActions({
                 disabled={busy}
                 onClick={() => file.current?.click()}
               >
-                Importa .md
+                <Upload size={16} aria-hidden="true" /> Upload
               </button>
             </>
           )}
           <button
-            className="btn-primary"
+            className="btn-primary new-experiment-action"
             disabled={busy}
             onClick={(event) =>
               void perform(
@@ -196,6 +199,11 @@ function KnowledgeActions({
               )
             }
           >
+            <Plus
+              size={16}
+              className="new-experiment-plus"
+              aria-hidden="true"
+            />
             {tab === 'documents' ? 'Nuovo documento' : 'Nuovo schema'}
           </button>
         </div>

@@ -7,6 +7,7 @@ import time
 
 from sqlalchemy import select, text
 from studio.analyses import evaluate_test, select_features
+from studio.best_experiment import execution_reference, promote_best
 from studio.db import DATA_DIR, Record, now, session, update
 from studio.etl_execution import cleanup_output, process_etl
 from studio.etls import ETL_JOBS
@@ -58,14 +59,11 @@ def process_one():
         identifier, kind, config = job.id, job.kind, job.data['configuration']
         job_values = job.data
         if kind not in ETL_JOBS:
-            lab = db.get(Record, job.data['labId']).data
-            dataset = db.get(Record, lab['datasetId']).data
-            test_dataset = (
-                db.get(Record, job_values['testDatasetId']).data
-                if job_values.get('testDatasetId')
-                else None
-            )
+            lab, dataset, test_dataset = laboratory_inputs(db, job_values)
+        if kind == 'experiment' and not prepare_execution(db, job, lab):
+            return True
         update(job, status='running', startedAt=now())
+        job_values = job.data
     if kind in ETL_JOBS:
         process_etl(job_values, kind)
         return True
@@ -95,6 +93,15 @@ def process_one():
     return True
 
 
+def laboratory_inputs(db, job):
+    lab = db.get(Record, job['labId']).data
+    dataset = db.get(Record, lab['datasetId']).data
+    test_dataset = (
+        db.get(Record, job['testDatasetId']).data if job.get('testDatasetId') else None
+    )
+    return lab, dataset, test_dataset
+
+
 def main():
     logging.basicConfig(level=logging.INFO)
     name = (
@@ -113,23 +120,41 @@ def main():
 
 def complete_job(identifier, kind, lab, result):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         native_id = None
+        status = 'completed'
         if kind == 'experiment':
             result, native_id, lab_values = result
             update(db.get(Record, lab['id']), **lab_values)
+            if result.get('execution', {}).get('stopped'):
+                status = 'stopped'
         update(
             db.get(Record, identifier),
             nativeExperimentId=native_id,
-            status='completed',
+            status=status,
             result=result,
             finishedAt=now(),
         )
+
+        if kind == 'experiment':
+            promote_best(db.get(Record, lab['id']), db.get(Record, identifier).data)
 
 
 def select_job_features(dataset, lab, job_values):
     if job_values.get('analysisMode') == 'saved-folds':
         return run_selection(job_values)
     return select_features(dataset, lab, job_values)
+
+
+def prepare_execution(db, job, lab):
+    try:
+        reference = execution_reference(db, lab, job.data.get('executionOptions', {}))
+    except ValueError as error:
+        update(job, status='failed', error=str(error), finishedAt=now())
+        return False
+    if reference:
+        update(job, executionReference=reference)
+    return True
 
 
 if __name__ == '__main__':

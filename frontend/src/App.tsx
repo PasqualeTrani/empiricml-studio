@@ -114,6 +114,7 @@ export default function App() {
         {currentView === 'lab-detail' && selectedProject && selectedLab && (
           <div hidden={!!navigation.page} inert={!!navigation.page}>
             <LaboratoryDetailView
+              onBestChanged={workspace.acceptBest}
               key={selectedLab.id}
               project={selectedProject}
               laboratory={selectedLab}

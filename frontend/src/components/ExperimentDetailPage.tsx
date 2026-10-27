@@ -102,6 +102,16 @@ export function ExperimentDetailPage({
             focusRef={analysisRef}
           />
         )}
+        {experiment.result?.execution && (
+          <p>
+            Riferimento Best: ID{' '}
+            {experiment.result.execution.nativeExperimentId} · Fold eseguiti:{' '}
+            {experiment.result.execution.evaluatedFolds}/
+            {experiment.result.execution.totalFolds}
+            {experiment.result.execution.stopped &&
+              ' · Troppi fold peggiori del Best di riferimento.'}
+          </p>
+        )}
         {experiment.result && (
           <>
             <section className="detail-section">

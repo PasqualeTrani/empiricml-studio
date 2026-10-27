@@ -5,6 +5,21 @@ export async function importMarkdown(file: File) {
   const markdown = new TextDecoder('utf-8', { fatal: true }).decode(
     await file.arrayBuffer(),
   );
+  if (
+    Array.from(markdown).some((char) => {
+      const code = char.charCodeAt(0);
+      return (
+        (code < 32 && !'\t\n\r'.includes(char)) || (code >= 127 && code <= 159)
+      );
+    }) ||
+    /^(?:%PDF-|\{\\rtf|GIF8[79]a|\x89PNG|\x7fELF|MZ|SQLite format 3|<\?xml|<!doctype html|<html\b|<svg\b)/i.test(
+      markdown.replace(/^[\ufeff \t\r\n]+/, ''),
+    )
+  ) {
+    throw new Error(
+      'Il file contiene dati binari o un formato diverso da Markdown',
+    );
+  }
   return {
     title: file.name.slice(0, -3).slice(0, 240) || 'Documento',
     markdown,

@@ -158,11 +158,11 @@ for (const width of [1280]) {
   });
 }
 
-for (const zoom of [50, 100, 200]) {
-  test(`catalog drop and transformer order at ${zoom}% after panning`, async ({
+for (const width of [1000, 1920]) {
+  test(`catalog drop and transformer order at desktop width ${width}`, async ({
     page,
   }, info) => {
-    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.setViewportSize({ width, height: 1080 });
     const { project, dataset, lab } = await laboratory(page);
     try {
       await page.goto('/');
@@ -181,24 +181,7 @@ for (const zoom of [50, 100, 200]) {
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();
       await page.getByText('Anteprima pronta', { exact: true }).waitFor();
-      await page.getByText('Vista', { exact: true }).click();
-      const adjust = zoom < 100 ? 'Riduci zoom' : 'Aumenta zoom';
-      for (let i = 0; i < Math.abs(zoom - 100) / 25; i++)
-        await page.getByRole('button', { name: adjust }).click();
-      const viewport = page.getByLabel('Canvas esperimento', { exact: true });
-      const box = (await viewport.boundingBox())!;
-      await page.mouse.move(box.x + 5, box.y + 5);
-      await page.mouse.down();
-      await page.mouse.move(box.x + 25, box.y + 20, { steps: 5 });
-      await page.mouse.up();
-      if (zoom > 100)
-        await expect
-          .poll(() =>
-            viewport.evaluate(
-              (element) => element.scrollWidth / element.clientWidth,
-            ),
-          )
-          .toBeGreaterThan(1);
+      await expect(page.getByText('Vista', { exact: true })).toHaveCount(0);
       await page
         .getByRole('button', { name: 'Aggiungi Preprocessing', exact: true })
         .click();
@@ -206,7 +189,7 @@ for (const zoom of [50, 100, 200]) {
         name: 'StandardScaler',
         exact: true,
       });
-      if (zoom === 100) {
+      if (width === 1920) {
         await dragTo(
           page,
           handle,
@@ -252,7 +235,7 @@ for (const zoom of [50, 100, 200]) {
       await expect(
         page.getByRole('button', { name: '1. PowerFeatures', exact: true }),
       ).toBeVisible();
-      if (zoom === 100) {
+      if (width === 1920) {
         const moved = page.getByRole('button', {
           name: '2. StandardScaler',
           exact: true,
@@ -278,7 +261,7 @@ for (const zoom of [50, 100, 200]) {
         ).toBeVisible();
       }
       await page.screenshot({
-        path: info.outputPath(`drag-${zoom}.png`),
+        path: info.outputPath(`drag-${width}.png`),
         fullPage: true,
       });
       const previews = await page.request

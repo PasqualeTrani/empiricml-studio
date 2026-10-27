@@ -29,14 +29,27 @@ def delete_record(db, identifier):
         raise HTTPException(409, 'Dataset is referenced by an immutable laboratory')
     protect_etl_dependencies(db, children)
     protect_active_selection(db, record)
-    if record.kind == 'experiment' and record.data.get('nativeExperimentId'):
+    if record.kind == 'experiment':
         lab = require(db, record.parent_id, 'laboratory')
         if any(
             r.data['status'] in {'queued', 'running'}
-            for r in records(db, 'experiment', lab.id)
+            for kind in (
+                'experiment',
+                'feature-selection',
+                'feature-importance',
+                'test-evaluation',
+            )
+            for r in records(db, kind, lab.id)
         ):
             raise HTTPException(409, 'Laboratory has active jobs')
-        update(lab, **forget_experiment(lab.data, record.data))
+        if record.data.get('nativeExperimentId') is not None:
+            update(lab, **forget_experiment(lab.data, record.data))
+        if lab.data.get('bestExperimentId') == record.id:
+            update(
+                lab,
+                bestExperimentId=None,
+                bestRevision=lab.data.get('bestRevision', 0) + 1,
+            )
     for child in reversed(children):
         if child.kind == 'laboratory':
             remove_artifacts(child.id)

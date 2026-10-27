@@ -38,7 +38,8 @@ export function ConnectionEdge({
         strokeWidth={20}
         className="react-flow__edge-interaction"
         onPointerDown={(event) => {
-          if (selected) drag(event, 'all');
+          if (selected && !event.shiftKey && !event.ctrlKey && !event.metaKey)
+            drag(event, 'all');
         }}
       />
       <path

@@ -12,6 +12,7 @@ interface Props {
     | 'ETL'
     | 'connettore'
     | 'Dataset'
+    | 'esperimento'
     | 'documento'
     | 'schema';
   warningMessage?: string;

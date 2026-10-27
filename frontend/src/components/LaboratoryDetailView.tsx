@@ -1,9 +1,11 @@
+import { LaboratoryExperimentActions } from './LaboratoryExperimentActions';
+import {
+  useLaboratoryActions,
+  type BestState,
+} from '../hooks/useLaboratoryActions';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { ChevronLeft, Plus, TestTube as TestTube2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import importanceIcon from '../assets/feature-importance.svg';
-import selectionIcon from '../assets/feature-selection.svg';
-import draftIcon from '../assets/use-as-draft.svg';
-import { copyExperimentConfiguration } from '../hooks/experimentComposition';
 import {
   AnalysisFocus,
   EditorConfiguration,
@@ -21,6 +23,7 @@ interface Props {
   project: Project;
   laboratory: Laboratory;
   onBack: () => void;
+  onBestChanged?: (labId: string, best: BestState) => void;
   onRefresh?: () => void | Promise<void>;
   onOpenNewExperiment: (configuration?: EditorConfiguration) => void;
   onInspectExperiment: (experiment: Experiment, focus?: AnalysisFocus) => void;
@@ -30,13 +33,19 @@ export function LaboratoryDetailView({
   laboratory: initialLaboratory,
   onBack,
   onRefresh,
+  onBestChanged,
   onOpenNewExperiment,
   onInspectExperiment,
 }: Props) {
   const [attachedLab, setAttachedLab] = useState<Laboratory | null>(null);
   const [attaching, setAttaching] = useState(false);
   const newExpButton = useRef<HTMLButtonElement | null>(null);
-  const laboratory = withAttachedTestSet(initialLaboratory, attachedLab);
+  const actions = useLaboratoryActions(
+    withAttachedTestSet(initialLaboratory, attachedLab),
+    onRefresh,
+    onBestChanged,
+  );
+  const { laboratory } = actions;
 
   const [analysis, setAnalysis] = useState<{
     experiment: Experiment;
@@ -49,13 +58,21 @@ export function LaboratoryDetailView({
     (experiment) =>
       selection?.labId === laboratory.id &&
       experiment.id === selection.id &&
-      experiment.status === 'completed',
+      !['queued', 'running'].includes(experiment.status),
   );
   useEffect(() => {
     if (!selected) setSelection(undefined);
   }, [selected]);
   return (
     <>
+      <ConfirmDeleteModal
+        isOpen={!!actions.deleting}
+        title="Elimina esperimento"
+        itemType="esperimento"
+        itemName={actions.deleting?.name || ''}
+        onCancel={() => actions.setDeleting(undefined)}
+        onConfirm={actions.remove}
+      />
       {attaching && (
         <TestDatasetModal
           laboratory={laboratory}
@@ -127,11 +144,16 @@ export function LaboratoryDetailView({
             ) : (
               <button
                 type="button"
-                className="btn-secondary test-set-action"
+                className="btn-secondary test-set-action new-experiment-action"
                 aria-label="Aggiungi test set"
                 onClick={() => setAttaching(true)}
               >
-                <Plus size={16} aria-hidden="true" /> Test Set
+                <Plus
+                  size={16}
+                  className="new-experiment-plus"
+                  aria-hidden="true"
+                />{' '}
+                Test Set
               </button>
             )}
             <button
@@ -169,67 +191,23 @@ export function LaboratoryDetailView({
               />
             </label>
           </div>
-          <div
-            className="results-toolbar experiment-actions"
-            aria-label="Azioni sugli esperimenti"
-          >
-            <button
-              type="button"
-              disabled={!selected}
-              onClick={() => {
-                if (selected)
-                  onOpenNewExperiment(
-                    copyExperimentConfiguration(selected.configuration),
-                  );
-              }}
-            >
-              <img src={draftIcon} alt="" /> Usa come Bozza
-            </button>
-            <button
-              type="button"
-              disabled={!selected}
-              onClick={() => {
-                if (selected)
-                  setAnalysis({
-                    experiment: selected,
-                    kind: 'feature-importances',
-                  });
-              }}
-            >
-              <img src={importanceIcon} alt="" /> Importanza Features
-            </button>
-            <button
-              type="button"
-              disabled={!selected}
-              onClick={() => {
-                if (selected)
-                  setAnalysis({
-                    experiment: selected,
-                    kind: 'feature-selections',
-                  });
-              }}
-            >
-              <img src={selectionIcon} alt="" /> Selezione Automatica Features
-            </button>
-            <label className="compact-control">
-              <span>Vista Compatta</span>
-              <button
-                type="button"
-                role="switch"
-                aria-label="Vista Compatta"
-                aria-checked={compact}
-                onClick={() => setCompact(!compact)}
-              >
-                <span />
-              </button>
-            </label>
-          </div>
+          <LaboratoryExperimentActions
+            selected={selected}
+            laboratory={laboratory}
+            actions={actions}
+            compact={compact}
+            setCompact={setCompact}
+            onOpenNewExperiment={onOpenNewExperiment}
+            setAnalysis={setAnalysis}
+          />
+          {actions.error && <p role="alert">{actions.error}</p>}
           {selected && (
             <p className="selected-experiment" title={selected.name}>
               Origine: {selected.name}
             </p>
           )}
           <NativeResultsTable
+            bestExperimentId={laboratory.bestExperimentId}
             table={laboratory.results}
             metrics={laboratory.metrics}
             experiments={laboratory.experiments}

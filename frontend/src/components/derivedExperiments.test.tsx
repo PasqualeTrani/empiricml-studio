@@ -72,7 +72,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it('selects only one completed experiment and isolates checkbox activation from row details', () => {
+it('selects only one terminal experiment and isolates checkbox activation from row details', () => {
   render(<LaboratoryDetailView {...props} />);
   expect(copyButton()).toHaveProperty('disabled', true);
   expect(screen.getAllByRole('checkbox')).toHaveLength(2);

@@ -1,9 +1,11 @@
+import bestIcon from '../assets/best-experiment.svg';
 import { ExperimentIndicator } from './ExperimentStatus';
 import { Column, Experiment, NativeValue } from '../types/empiric';
 import { formatValue, numeric } from './nativeResults';
 
 export function ResultTableRow({
   columns,
+  isBestExperiment,
   status,
   row,
   onOpen,
@@ -14,6 +16,7 @@ export function ResultTableRow({
   bestByColumn,
 }: {
   columns: Column[];
+  isBestExperiment?: boolean;
   status?: Experiment['status'];
   row: Record<string, NativeValue>;
   onOpen?: () => void;
@@ -59,6 +62,8 @@ export function ResultTableRow({
         const isScore = column.name.startsWith('cv_mean_score');
         const isBest =
           isScore &&
+          status !== 'stopped' &&
+          row.is_completed !== false &&
           bestByColumn?.[column.name] != null &&
           row[column.name] === bestByColumn[column.name];
         return (
@@ -66,6 +71,9 @@ export function ResultTableRow({
             key={column.name}
             className={`${numeric(column) ? 'numeric' : ''} ${isScore ? 'score-value' : ''} ${isBest ? 'best-value' : ''}`}
           >
+            {column.name === 'experiment_id' && isBestExperiment && (
+              <img className="best-medal" src={bestIcon} alt="Best" />
+            )}
             {resultValue(row[column.name], column, status)}
             {column.name === 'name' && provenance && (
               <small className="block">

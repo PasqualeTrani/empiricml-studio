@@ -1,6 +1,6 @@
 """Dedicated Knowledge endpoints; bodies never enter workspace polling."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, UploadFile
 from studio import knowledge
 from studio.db import session
 from studio.knowledge_schemas import (
@@ -9,6 +9,7 @@ from studio.knowledge_schemas import (
     DocumentInput,
     DocumentUpdate,
 )
+from studio.markdown_upload import MAX_MARKDOWN_BYTES, markdown_document
 from studio.records import require
 
 router = APIRouter(prefix='/api/v1')
@@ -60,3 +61,13 @@ def diagram(identifier: str):
 def save_diagram(identifier: str, body: DiagramUpdate):
     with session() as db:
         return knowledge.save(db, identifier, 'diagram', body)
+
+
+@router.post('/projects/{project_id}/documents/upload', status_code=201)
+async def upload_document(project_id: str, file: UploadFile):
+    try:
+        body = markdown_document(file.filename, await file.read(MAX_MARKDOWN_BYTES + 1))
+        with session() as db:
+            return knowledge.create(db, project_id, 'document', body)
+    finally:
+        await file.close()

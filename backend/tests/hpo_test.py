@@ -124,6 +124,7 @@ def test_failure_restart_and_deletion_update_summary():
         'queued': 1,
         'running': 0,
         'completed': 1,
+        'stopped': 0,
         'failed': 1,
         'interrupted': 1,
     }

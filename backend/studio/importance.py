@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from studio.best_experiment import require_complete
 from studio.db import DATA_DIR, insert, session
 from studio.experiments import runtime_versions
 from studio.importance_pipeline import ImportancePipeline, SavedImportancePipeline
@@ -20,6 +21,7 @@ def submit_importance(db, laboratory_id, body):
     source = require(db, body.experimentId, 'experiment')
     if source.parent_id != laboratory_id or source.data['status'] != 'completed':
         raise ValueError('Select a completed experiment from this laboratory')
+    require_complete(db, laboratory_id, source.id)
     config = deepcopy(source.data['configuration'])
     validate_experiment(config, lab)
     return insert(

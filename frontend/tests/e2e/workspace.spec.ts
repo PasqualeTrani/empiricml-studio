@@ -215,9 +215,9 @@ test('empty workspace through a project dataset, generated feature, real trainin
       fullPage: true,
     });
     await closeCatalog(page);
-    await page.getByText('Vista', { exact: true }).click();
-    for (let step = 0; step < 4; step++)
-      await page.getByRole('button', { name: 'Aumenta zoom' }).click();
+    await expect(
+      page.getByRole('button', { name: 'Aumenta zoom' }),
+    ).toHaveCount(0);
     const catalog = page.getByRole('complementary');
     expect((await catalog.boundingBox())!.width).toBe(56);
     await expect(

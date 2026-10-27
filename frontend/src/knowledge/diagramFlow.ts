@@ -1,3 +1,5 @@
+import { SelectionMode } from '@xyflow/react';
+import type { DiagramTool } from './DiagramCatalog';
 import type { EdgeChange, Node, NodeChange } from '@xyflow/react';
 import { CATALOG, endpointPosition } from './geometry';
 import type { Definition, Shape } from './types';
@@ -46,10 +48,10 @@ export function updateSelection(
   current: Set<string>,
   changes: (NodeChange | EdgeChange)[],
 ) {
-  let next = new Set(current);
+  const next = new Set(current);
   for (const change of changes) {
     if (change.type !== 'select') continue;
-    if (change.selected) next = new Set([change.id]);
+    if (change.selected) next.add(change.id);
     else next.delete(change.id);
   }
   return next;
@@ -88,4 +90,26 @@ function resizeShape(
   if (item.id !== change.id) return item;
   const { width, height } = change.dimensions!;
   return { ...item, width, height: item.kind === 'circle' ? width : height };
+}
+
+export function navigationOptions(tool: DiagramTool) {
+  const locked = tool === 'lock';
+  const interactive = tool === 'select';
+  return {
+    panOnDrag: locked ? false : tool === 'hand' ? true : [1],
+    panActivationKeyCode: locked ? null : 'Space',
+    zoomActivationKeyCode: locked ? null : 'Meta',
+    zoomOnScroll: !locked,
+    zoomOnPinch: !locked,
+    zoomOnDoubleClick: !locked,
+    panOnScroll: !locked,
+    selectionOnDrag: interactive,
+    selectionMode: SelectionMode.Partial,
+    selectionKeyCode: null,
+    multiSelectionKeyCode: ['Shift', 'Control', 'Meta'],
+    autoPanOnNodeFocus: false,
+    nodesFocusable: interactive,
+    edgesFocusable: interactive,
+    disableKeyboardA11y: !interactive,
+  };
 }

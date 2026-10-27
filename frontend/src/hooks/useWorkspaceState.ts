@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Experiment, Project } from '../types/empiric';
 import { api } from '../api';
 import { ToastMessage } from '../components/Toast';
+import type { BestState } from './useLaboratoryActions';
 const LOCAL_STORAGE_KEY = 'empiricml_studio_v3';
 export function useWorkspaceState() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -24,7 +25,9 @@ export function useWorkspaceState() {
             ),
           ),
       );
-      setProjects(mergeAccepted(projects, accepted.current));
+      setProjects((previous) =>
+        mergeAccepted(preserveBest(projects, previous), accepted.current),
+      );
       setLoadError('');
     } catch (error) {
       if (request <= lastApplied.current) return;
@@ -91,7 +94,18 @@ export function useWorkspaceState() {
   const selectedLab =
     selectedProject?.laboratories.find((l) => l.id === selectedLabId) || null;
 
+  const acceptBest = (labId: string, best: BestState) => {
+    setProjects((previous) =>
+      previous.map((project) => ({
+        ...project,
+        laboratories: project.laboratories.map((lab) =>
+          applyBest(lab, labId, best),
+        ),
+      })),
+    );
+  };
   return {
+    acceptBest,
     projects,
     acceptExperiments,
     refresh,
@@ -132,5 +146,33 @@ function mergeAccepted(
         ),
       ],
     })),
+  }));
+}
+
+function applyBest(
+  lab: Project['laboratories'][number],
+  labId: string,
+  best: BestState,
+) {
+  return lab.id === labId && (best.bestRevision ?? 0) >= (lab.bestRevision ?? 0)
+    ? {
+        ...lab,
+        bestExperimentId: best.bestExperimentId,
+        bestRevision: best.bestRevision,
+      }
+    : lab;
+}
+
+function preserveBest(projects: Project[], previous: Project[]): Project[] {
+  const known = new Map(
+    previous
+      .flatMap((project) => project.laboratories)
+      .map((lab) => [lab.id, lab]),
+  );
+  return projects.map((project) => ({
+    ...project,
+    laboratories: project.laboratories.map((lab) =>
+      applyBest(lab, lab.id, known.get(lab.id) || lab),
+    ),
   }));
 }

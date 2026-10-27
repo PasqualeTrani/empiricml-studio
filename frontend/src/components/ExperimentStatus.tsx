@@ -5,6 +5,7 @@ export function statusLabel(status: Experiment['status']) {
     queued: 'In coda',
     running: 'In esecuzione',
     completed: 'Completato',
+    stopped: 'Arrestato anticipatamente',
     failed: 'Non riuscito',
     interrupted: 'Interrotto',
   }[status];

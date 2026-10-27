@@ -59,7 +59,7 @@ test('documents import, edit, export and persist without rewriting on opening', 
     .click();
   await expect(editor).toContainText('New conclusion');
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Esporta .md' }).click();
+  await page.getByRole('button', { name: 'Download' }).click();
   const exported = await download;
   expect(exported.suggestedFilename()).toBe('Revised research.md');
   const stream = await exported.createReadStream();
@@ -83,7 +83,9 @@ test('documents import, edit, export and persist without rewriting on opening', 
     .getByRole('button', { name: /Revised research Modificato/ })
     .click();
   await expect(editor).toContainText('New conclusion');
-  await page.getByRole('button', { name: 'Lettura', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Passa alla lettura', exact: true })
+    .click();
   await expect(editor).toHaveAttribute('contenteditable', 'false');
 });
 
@@ -353,4 +355,180 @@ test('canvas gestures preserve zoom coordinates, circle proportions and one-step
     page.getByRole('button', { name: 'Nuovo schema', exact: true }),
   ).toBeFocused();
   expect(errors).toEqual([]);
+});
+
+test('schema modes guard edits and navigation, with mixed and box selection undo', async ({
+  page,
+}) => {
+  const project = await enter(page);
+  await page.request.post(`/api/v1/projects/${project.id}/diagrams`, {
+    data: {
+      title: 'Modes',
+      definition: {
+        version: 1,
+        shapes: [
+          {
+            id: 'a',
+            kind: 'rectangle',
+            x: 100,
+            y: 100,
+            width: 120,
+            height: 80,
+            text: 'First',
+          },
+          {
+            id: 'b',
+            kind: 'rectangle',
+            x: 330,
+            y: 100,
+            width: 120,
+            height: 80,
+            text: 'Second',
+          },
+        ],
+        connections: [
+          {
+            id: 'edge',
+            kind: 'line',
+            start: { x: 130, y: 330 },
+            end: { x: 430, y: 330 },
+            control: { x: 280, y: 330 },
+          },
+        ],
+      },
+    },
+  });
+  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
+  await page.getByRole('button', { name: /Modes Modificato/ }).click();
+  const canvas = page.getByRole('region', { name: 'Canvas schema' });
+  const nodes = page.locator('.react-flow__node-shape');
+  const viewport = page.locator('.react-flow__viewport');
+  await expect(nodes).toHaveCount(2);
+  await page
+    .getByRole('button', { name: 'Adatta alla vista', exact: true })
+    .click();
+  await page.waitForTimeout(350);
+  await nodes.first().click();
+  // A horizontal SVG path has a zero-height geometric box, despite its hit stroke.
+  const edge = (await page
+    .locator('.react-flow__edge-interaction')
+    .boundingBox())!;
+  await page.keyboard.down('Control');
+  await page.mouse.click(edge.x + edge.width / 2, edge.y + edge.height / 2);
+  await page.keyboard.up('Control');
+  await expect(page.getByRole('region', { name: 'Menu elemento' })).toHaveCount(
+    0,
+  );
+  await canvas.focus();
+  await page.keyboard.press('Delete');
+  await expect(nodes).toHaveCount(1);
+  await expect(page.locator('.react-flow__edge')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click();
+  await expect(nodes).toHaveCount(2);
+  await expect(page.locator('.react-flow__edge')).toHaveCount(1);
+  const transform = await viewport.getAttribute('style');
+  await page
+    .getByRole('button', { name: 'Blocca modifiche', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Annulla', exact: true }),
+  ).toBeDisabled();
+  await canvas.focus();
+  for (const key of [
+    'Delete',
+    'Backspace',
+    'Control+z',
+    'Control+y',
+    'ArrowRight',
+  ])
+    await page.keyboard.press(key);
+  const bounds = (await canvas.boundingBox())!;
+  await page.mouse.move(
+    bounds.x + bounds.width - 40,
+    bounds.y + bounds.height - 90,
+  );
+  await page.mouse.wheel(0, 250);
+  await page.mouse.down();
+  await page.mouse.move(
+    bounds.x + bounds.width - 140,
+    bounds.y + bounds.height - 140,
+    { steps: 5 },
+  );
+  await page.mouse.up();
+  await expect(viewport).toHaveAttribute('style', transform!);
+  await expect(nodes).toHaveCount(2);
+  await page.getByRole('button', { name: 'Mano', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Mano', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('button', { name: 'Rettangolo con testo', exact: true }),
+  ).toBeDisabled();
+  await canvas.focus();
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Control+z');
+  await expect(nodes).toHaveCount(2);
+  await page.getByRole('button', { name: 'Aumenta zoom', exact: true }).click();
+  await expect(viewport).not.toHaveAttribute('style', transform!);
+  await page.getByRole('button', { name: 'Seleziona', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Adatta alla vista', exact: true })
+    .click();
+  await page.waitForTimeout(350);
+  const first = (await nodes.first().boundingBox())!;
+  const last = (await nodes.last().boundingBox())!;
+  await page.mouse.move(first.x - 15, first.y - 15);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.width + 15, last.y + last.height + 15, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  await expect(page.locator('.react-flow__node-shape.selected')).toHaveCount(2);
+  await canvas.focus();
+  await page.keyboard.press('Backspace');
+  await expect(nodes).toHaveCount(0);
+  await page.keyboard.press('Control+z');
+  await expect(nodes).toHaveCount(2);
+});
+
+test('Docs accepts plain text, rejects disguised files, and fills the page in reading mode', async ({
+  page,
+}) => {
+  const project = await enter(page);
+  const upload = page.locator('input[type=file]');
+  const invalid = {
+    name: 'Notes.md',
+    mimeType: 'text/markdown',
+    buffer: Buffer.from('%PDF-1.7'),
+  };
+  await upload.setInputFiles(invalid);
+  await expect(page.getByRole('alert')).toContainText('formato diverso');
+  expect(
+    await (
+      await page.request.get(`/api/v1/projects/${project.id}/documents`)
+    ).json(),
+  ).toEqual([]);
+  await upload.setInputFiles(invalid);
+  await expect(page.getByRole('alert')).toContainText('formato diverso');
+  await upload.setInputFiles({
+    ...invalid,
+    buffer: Buffer.from('Plain Unicode text 🧪'),
+  });
+  await expect(
+    page.getByRole('textbox', { name: 'Corpo documento' }),
+  ).toContainText('Plain Unicode text 🧪');
+  const sheet = (await page.locator('.document-sheet').boundingBox())!;
+  const content = (await page.locator('.knowledge-content').boundingBox())!;
+  expect(Math.abs(sheet.width - content.width)).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Passa alla lettura' }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'Corpo documento' }),
+  ).toHaveAttribute('contenteditable', 'false');
+  await expect(
+    page.getByRole('button', { name: 'Passa alla modifica' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Passa alla modifica' }).click();
+  await expect(
+    page.getByRole('textbox', { name: 'Corpo documento' }),
+  ).toHaveAttribute('contenteditable', 'true');
 });

@@ -165,3 +165,49 @@ def test_nonfinite_coordinates_never_enter_persistence(coordinate):
 
     with pytest.raises(ValueError, match='finite'):
         DiagramDefinition.model_validate({'shapes': [shape(x=coordinate)]})
+
+
+@pytest.mark.parametrize(
+    'content',
+    [
+        b'',
+        b'Plain text',
+        'Unicode 🧪'.encode(),
+        b'```python\nprint(1)\n```',
+        b'a' * 2_000_000,
+    ],
+    ids=['empty', 'plain', 'unicode', 'code', 'limit'],
+)
+def test_markdown_upload_preserves_text(content):
+    owner = project()
+    response = client.post(
+        f'/api/v1/projects/{owner}/documents/upload',
+        files={'file': ('Notes.MD', content, 'application/octet-stream')},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()['markdown'] == content.decode('utf-8')
+    assert response.json()['title'] == 'Notes'
+
+
+@pytest.mark.parametrize(
+    'filename,content',
+    [
+        ('notes.txt', b'text'),
+        ('notes.md', b'\xff'),
+        ('notes.md', b'hello\x00world'),
+        ('notes.md', b'\x1b[0m'),
+        ('notes.md', b'%PDF-1.7'),
+        ('notes.md', b'{\\rtf1 text}'),
+        ('notes.md', b'PK\x03\x04zip'),
+        ('notes.md', b'a' * 2_000_001),
+    ],
+    ids=['extension', 'utf8', 'nul', 'control', 'pdf', 'rtf', 'zip', 'size'],
+)
+def test_invalid_upload_creates_nothing(filename, content):
+    owner = project()
+    response = client.post(
+        f'/api/v1/projects/{owner}/documents/upload',
+        files={'file': (filename, content, 'text/markdown')},
+    )
+    assert response.status_code == 422, response.text
+    assert client.get(f'/api/v1/projects/{owner}/documents').json() == []

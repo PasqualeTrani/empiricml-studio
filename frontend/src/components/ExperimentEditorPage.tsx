@@ -1,14 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePageFocus } from '../hooks/usePageFocus';
 import { ExperimentWorkspace } from './ExperimentWorkspace';
-import {
-  EditorConfiguration,
-  ExperimentComposition,
-  Experiment,
-  Laboratory,
-} from '../types/empiric';
+import { EditorConfiguration, Experiment, Laboratory } from '../types/empiric';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
-import { Play, Network } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { compositionCounts } from '../hooks/experimentComposition';
 interface Props {
   initialConfiguration?: EditorConfiguration;
@@ -26,6 +21,14 @@ export function ExperimentEditorPage({
 }: Props) {
   const editor = usePipelineEditor(true, laboratory, initialConfiguration);
   const sending = useRef(false);
+  const [options, setOptions] = useState({
+    autoUpdateBest: false,
+    earlyStopping: false,
+  });
+  useEffect(() => {
+    if (!laboratory.bestExperimentId)
+      setOptions({ autoUpdateBest: false, earlyStopping: false });
+  }, [laboratory.bestExperimentId]);
   const { config, change, error, busy } = editor;
   const focus = useRef<HTMLInputElement>(null);
   usePageFocus(
@@ -46,7 +49,9 @@ export function ExperimentEditorPage({
     editor.setBusy(true);
     editor.setError('');
     try {
-      const experiments = await editor.startExperiment();
+      const experiments = await editor.startExperiment(
+        laboratory.bestExperimentId ? options : undefined,
+      );
       await onAddExperiment(experiments);
       onBusyChange?.(false);
       onClose();
@@ -102,22 +107,40 @@ export function ExperimentEditorPage({
           }}
         >
           <div>
-            <Network className="preview-icon" aria-hidden="true" />
-            <strong>Anteprima pipeline</strong>
+            {laboratory.bestExperimentId && (
+              <div className="execution-options">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={options.autoUpdateBest}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setOptions({
+                        ...options,
+                        autoUpdateBest: event.target.checked,
+                      })
+                    }
+                  />{' '}
+                  Aggiornamento Automatico Best Esperimento
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={options.earlyStopping}
+                    disabled={busy}
+                    onChange={(event) =>
+                      setOptions({
+                        ...options,
+                        earlyStopping: event.target.checked,
+                      })
+                    }
+                  />{' '}
+                  Early Stopping
+                </label>
+              </div>
+            )}
             <p role="status">{editor.previewStatus}</p>
-            <p>
-              {configuredSections(config, laboratory)} di 4 sezioni configurate
-            </p>
-            <div className="section-progress" aria-hidden="true">
-              {[0, 1, 2, 3].map((index) => (
-                <span
-                  key={index}
-                  data-filled={
-                    sectionState(config, laboratory)[index] ? 'true' : 'false'
-                  }
-                />
-              ))}
-            </div>
+            {!config.features.length && <p>Seleziona almeno una feature.</p>}
             <p>
               {counts.total} esperimenti ·{' '}
               {counts.total * (laboratory.partitionCount ?? laboratory.cvFolds)}{' '}
@@ -152,23 +175,4 @@ export function ExperimentEditorPage({
       </section>
     </div>
   );
-}
-
-function sectionState(
-  config: ExperimentComposition,
-  laboratory: Laboratory,
-): boolean[] {
-  return [
-    config.steps.length > 0,
-    config.features.length > 0,
-    config.algorithms.length > 0,
-    laboratory.problem !== 'binary' || config.targetTransforms.length > 0,
-  ];
-}
-
-function configuredSections(
-  config: ExperimentComposition,
-  laboratory: Laboratory,
-): number {
-  return sectionState(config, laboratory).filter(Boolean).length;
 }

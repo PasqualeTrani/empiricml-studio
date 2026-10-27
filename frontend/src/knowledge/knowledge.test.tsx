@@ -423,3 +423,80 @@ describe('Markdown', () => {
     expect(screen.queryByRole('dialog', { name: 'Menu blocchi' })).toBeNull();
   });
 });
+
+it('preserves mixed selections and detaches surviving connections in one undoable deletion', async () => {
+  const { updateSelection } = await import('./diagramFlow');
+  const { renderHook } = await import('@testing-library/react');
+  const { useDiagramHistory } = await import('./useDiagramHistory');
+  let definition = addElement(
+    empty,
+    'rectangle',
+    { x: 100, y: 100 },
+    COLORS[0],
+  );
+  definition = addElement(definition, 'line', { x: 200, y: 200 }, COLORS[0]);
+  definition = addElement(definition, 'arrow', { x: 300, y: 200 }, COLORS[0]);
+  definition.connections[1].start = {
+    shapeId: definition.shapes[0].id,
+    port: 'right',
+  };
+  const selection = updateSelection(new Set([definition.shapes[0].id]), [
+    { type: 'select', id: definition.connections[0].id, selected: true },
+  ]);
+  expect(selection.size).toBe(2);
+  const history = renderHook(() => useDiagramHistory(definition, vi.fn()));
+  act(() =>
+    history.result.current.change(
+      removeElements(history.result.current.value, selection),
+    ),
+  );
+  expect(history.result.current.value.shapes).toHaveLength(0);
+  expect(history.result.current.value.connections).toHaveLength(1);
+  expect(history.result.current.value.connections[0].start).not.toHaveProperty(
+    'shapeId',
+  );
+  act(() => history.result.current.undo());
+  expect(history.result.current.value).toEqual(definition);
+});
+
+it.each(['%PDF-1.7', 'hello\u0000world', '{\\rtf1 document}', '\u001b[0m'])(
+  'rejects disguised Markdown %s',
+  async (content) => {
+    const bytes = new TextEncoder().encode(content);
+    await expect(
+      importMarkdown({
+        name: 'notes.md',
+        size: bytes.length,
+        arrayBuffer: async () => bytes.buffer,
+      } as File),
+    ).rejects.toThrow(/binari/);
+  },
+);
+
+it('exposes navigation only in hand/select modes and selection only in select mode', async () => {
+  const { navigationOptions } = await import('./diagramFlow');
+  expect(navigationOptions('lock')).toMatchObject({
+    panOnDrag: false,
+    panOnScroll: false,
+    zoomOnScroll: false,
+    zoomOnPinch: false,
+    zoomOnDoubleClick: false,
+    panActivationKeyCode: null,
+    selectionOnDrag: false,
+    disableKeyboardA11y: true,
+  });
+  expect(navigationOptions('hand')).toMatchObject({
+    panOnDrag: true,
+    panOnScroll: true,
+    zoomOnScroll: true,
+    selectionOnDrag: false,
+    disableKeyboardA11y: true,
+  });
+  expect(navigationOptions('select')).toMatchObject({
+    panOnDrag: [1],
+    panActivationKeyCode: 'Space',
+    selectionOnDrag: true,
+    multiSelectionKeyCode: ['Shift', 'Control', 'Meta'],
+    disableKeyboardA11y: false,
+  });
+});

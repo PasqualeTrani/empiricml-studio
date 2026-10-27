@@ -178,7 +178,17 @@ class BaselineBatteryInput(Contract):
     kind: Literal['baseline']
 
 
+class ExecutionOptions(Contract):
+    autoUpdateBest: bool = False
+    earlyStopping: bool = False
+
+
+class BestExperimentInput(Contract):
+    experimentId: str
+
+
 class ExperimentBatchInput(Contract):
+    executionOptions: ExecutionOptions = Field(default_factory=ExecutionOptions)
     common: CommonPipelineInput
     algorithms: list[ManualAlgorithmInput | BaselineBatteryInput] = Field(
         min_length=1, max_length=256

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.5.0 (2026-10-27)
+
+### Feat
+
+- add laboratory Best controls and improve Knowledge editing
+
 ## v2.4.2 (2026-10-27)
 
 ### Refactor

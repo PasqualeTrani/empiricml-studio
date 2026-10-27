@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.4.2 (2026-10-27)
+
+### Refactor
+
+- simplify workspace components and update quality tooling
+
 ## v2.4.1 (2026-10-27)
 
 ### Perf

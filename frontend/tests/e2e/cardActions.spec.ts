@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { referenceFixture } from './referenceFixture';
 
-for (const width of [1280, 390]) {
+for (const width of [1280]) {
   test(`clickable cards and deletion confirmation at ${width}px`, async ({
     page,
   }, info) => {

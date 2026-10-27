@@ -1,12 +1,35 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
+const nodeTests = [
+  'src/components/bestScores.test.ts',
+  'src/hooks/previewSchema.test.ts',
+  'src/hooks/experimentComposition.test.ts',
+];
+
 export default defineConfig({
   root: import.meta.dirname,
   plugins: [react()],
   test: {
-    environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
-    setupFiles: ['tests/setup.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: nodeTests,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'jsdom',
+          environment: 'jsdom',
+          include: ['src/**/*.test.{ts,tsx}'],
+          exclude: nodeTests,
+          setupFiles: ['tests/setup.ts'],
+        },
+      },
+    ],
   },
 });

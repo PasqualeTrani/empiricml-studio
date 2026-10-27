@@ -3,7 +3,7 @@ import { laboratory, removeLaboratory } from './canvasLaboratory';
 import { closeCatalog, confirmCanvas } from './canvasActions';
 import { Experiment } from '../../src/types/empiric';
 
-for (const width of [390, 1440]) {
+for (const width of [1440]) {
   test(`creates an independent experiment from a completed row at ${width}px`, async ({
     page,
   }, info) => {

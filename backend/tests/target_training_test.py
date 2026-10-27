@@ -4,6 +4,7 @@ import numpy as np
 import polars as pl
 import pytest
 from studio.estimator import PipelineEstimator
+from studio.schemas import LaboratoryInput, PipelineInput
 from studio.target import TRANSFORMS
 from studio.training import read_dataset
 from workspace_test import client, enqueue, result, setup_lab
@@ -64,16 +65,29 @@ def test_binary_target_transform_rejected():
     assert response.status_code == 422
 
 
+@pytest.fixture
+def target_protocol():
+    return LaboratoryInput(
+        name='Validation',
+        datasetId='in-memory',
+        targetVariable='y',
+        problem='regression',
+        validationMethod='KFold',
+        cvFolds=2,
+        metrics=['RMSE', 'MAE', 'MSE'],
+        permutations=20,
+    ).model_dump()
+
+
 @pytest.mark.parametrize('name', TRANSFORMS)
-def test_native_inverse_is_applied_once(name, tmp_path):
-    _, _, lab, config = setup_lab()
-    config.update(
-        modelAlgorithm='DecisionTree', hyperparameters={}, targetTransform=name
-    )
+def test_native_inverse_is_applied_once(name, tmp_path, target_protocol):
+    config = PipelineInput(
+        modelAlgorithm='DecisionTree', features=['x'], targetTransform=name
+    ).model_dump()
     frame = pl.DataFrame({'x': [1.0, 2.0, 3.0], 'y': [4.0, 9.0, 16.0]}).with_row_index(
         '__studio_row_id__'
     )
-    estimator = PipelineEstimator(config, lab, tmp_path).fit(frame.lazy())
+    estimator = PipelineEstimator(config, target_protocol, tmp_path).fit(frame.lazy())
     np.testing.assert_allclose(estimator.predict(frame.lazy()), frame['y'])
 
 
@@ -96,21 +110,22 @@ def test_target_transform_reaches_hpo_multi_and_importance():
     assert importance['status'] == 'completed', importance['error']
 
 
-def test_cube_retains_negative_sign_and_native_inverse_failure(tmp_path):
+def test_cube_retains_negative_sign_and_native_inverse_failure(
+    tmp_path, target_protocol
+):
     from empml.errors import TargetTransformError
 
-    _, _, lab, config = setup_lab()
-    config.update(
-        modelAlgorithm='DecisionTree', hyperparameters={}, targetTransform='CubeTarget'
-    )
+    config = PipelineInput(
+        modelAlgorithm='DecisionTree', features=['x'], targetTransform='CubeTarget'
+    ).model_dump()
     frame = pl.DataFrame({'x': [1.0, 2.0, 3.0], 'y': [-8.0, 0.0, 27.0]}).with_row_index(
         '__studio_row_id__'
     )
-    estimator = PipelineEstimator(config, lab, tmp_path).fit(frame.lazy())
+    estimator = PipelineEstimator(config, target_protocol, tmp_path).fit(frame.lazy())
     np.testing.assert_allclose(estimator.predict(frame.lazy()), frame['y'])
     config['targetTransform'] = 'ReciprocalTarget'
     frame = frame.with_columns(pl.Series('y', [-8.0, 2.0, 27.0]))
-    estimator = PipelineEstimator(config, lab, tmp_path).fit(frame.lazy())
+    estimator = PipelineEstimator(config, target_protocol, tmp_path).fit(frame.lazy())
     estimator.model.predict = lambda X: np.zeros(len(X))
     with pytest.warns(UserWarning), pytest.raises(TargetTransformError):
         estimator.predict(frame.lazy())

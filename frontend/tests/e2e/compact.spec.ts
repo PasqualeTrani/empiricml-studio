@@ -170,8 +170,7 @@ for (const viewport of [
   { width: 1920, height: 1080 },
   { width: 1366, height: 768 },
   { width: 1000, height: 768 },
-  { width: 390, height: 844 },
-  { width: 640, height: 360 },
+  { width: 1000, height: 360 },
 ]) {
   test(`compact forms preserve inputs and fit at ${viewport.width}x${viewport.height}`, async ({
     page,
@@ -226,7 +225,7 @@ for (const viewport of [
     await expect(
       page.getByText('Anteprima pronta', { exact: true }),
     ).toBeVisible();
-    await capture(page, info, 'experiment-initial-light');
+    await capture(page, info, 'experiment-initial-dark');
     await closeCatalog(page);
     await page
       .getByRole('button', { name: 'Aggiungi Features', exact: true })
@@ -262,7 +261,8 @@ for (const viewport of [
     const parameter = page.getByLabel('monotone_constraints', { exact: true });
     await parameter.fill('[1,');
     await page.getByText('Parametri avanzati', { exact: true }).click();
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 1000, height: viewport.height });
+    await page.setViewportSize({ width: 1280, height: viewport.height });
     await page.setViewportSize(viewport);
     await page.getByText('Parametri avanzati', { exact: true }).click();
     await expect(parameter).toHaveValue('[1,');
@@ -283,8 +283,6 @@ for (const viewport of [
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await capture(page, info, 'experiment-expanded-light');
-    await page.evaluate(() => document.documentElement.classList.add('dark'));
     await capture(page, info, 'experiment-expanded-dark');
     await page.getByRole('button', { name: 'Torna al laboratorio' }).click();
   });
@@ -295,9 +293,9 @@ for (const count of [4, 5, 6]) {
     page,
   }, info) => {
     await fixture(page, count);
-    for (const width of [1920, 1280, 1000, 768, 390]) {
+    for (const width of [1920, 1280, 1000]) {
       await page.setViewportSize({ width, height: 1080 });
-      const capacity = width >= 1280 ? 3 : width >= 768 ? 2 : 1;
+      const capacity = width >= 1280 ? 3 : 2;
       await expect
         .poll(() =>
           page.locator('.laboratory-card').evaluateAll((cards) => {

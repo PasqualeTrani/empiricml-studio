@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { LaboratoryDetailView } from './LaboratoryDetailView';
-import { ProjectDetailView } from './ProjectDetailView';
 import { Laboratory, Project } from '../types/empiric';
 
 const lab = {
@@ -40,29 +39,6 @@ function renderDetail() {
   );
   return { refresh };
 }
-
-it('opens laboratory from clickable card in Machine Learning section and isolates delete button', () => {
-  const select = vi.fn();
-  const remove = vi.fn();
-  const view = render(
-    <ProjectDetailView
-      project={project}
-      initialSection="ml"
-      onBack={vi.fn()}
-      onSelectLab={select}
-      onOpenNewLab={vi.fn()}
-      onDeleteLab={remove}
-    />,
-  );
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Elimina laboratorio Validation' }),
-  );
-  expect(remove).toHaveBeenCalledWith('lab');
-  expect(select).not.toHaveBeenCalled();
-
-  fireEvent.click(view.container.querySelector('.laboratory-card')!);
-  expect(select).toHaveBeenCalledWith('lab');
-});
 
 it('traps focus, handles Escape and refreshes immutable test set association in LaboratoryDetailView', async () => {
   const fetch = vi.fn(async (path: string, options?: RequestInit) =>

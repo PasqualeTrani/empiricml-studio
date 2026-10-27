@@ -406,7 +406,7 @@ objects to configurations or loading untrusted model artifacts.
 | `make check`              | Quality, types, build, security and Compose checks          |
 
 Backend tests use a temporary filesystem. Browser tests publish port 3001 and
-remove only their isolated volume on completion; the review workspace stays empty.
+remove only their isolated volume on completion; the user workspace is preserved.
 On hosts with Playwright browser dependencies installed, `E2E_LOCAL_BROWSER=1 make test-e2e`
 runs Chromium locally while keeping the API, worker and data in the same isolated
 Compose project. Set `PLAYWRIGHT_BROWSERS_PATH` to a directory under `/tmp` when
@@ -415,6 +415,36 @@ that their sources and dependency versions match the working tree.
 For frontend development, `npm ci && npm run dev` starts Vite and proxies `/api`
 to port 8000. Production and user review use Docker Compose. Browser screenshots
 are emitted under `frontend/test-results/` during the isolated end-to-end suite.
+
+Browser regression coverage targets desktop mouse/trackpad and keyboard use,
+with windows at least 1000px wide. The matrix includes 1000x360 short windows,
+resizing with unfinished inputs, focus and keyboard navigation, overflow and
+footer reachability, canvas fitting, and canvas zoom at 50%, 100% and 200%.
+The 33 browser cases keep distinct functional workflows, including real backend
+training, binary classification, derived experiments, feature selection, and
+external test evaluation. Mobile/touch replicas are outside this test scope;
+responsive application behavior is unchanged. Screenshots use the single dark
+theme; the unit regression for normalizing an old light preference remains.
+
+`npm test` runs script unit tests and both Vitest projects: pure computation in
+Node (`bestScores`, `previewSchema`, `experimentComposition`) and DOM-dependent
+tests in jsdom with its browser setup. Editor fixtures advance the real preview
+hook's initialization debounce with fake timers and restore real timers in a
+`finally` block. Dedicated debounce and stale-response tests remain separate.
+Backend tests keep independent state; direct estimator/importance tests construct
+schema-validated protocols without unrelated API records. Invalid importance
+iterations share one completed experiment within one test, checking every input
+for a field-specific 422 response and no new jobs.
+
+For comparable suite timings, use the same dependencies, worker counts and warm
+build caches, run heavy suites sequentially, and record test duration separately
+from total command time. Application suites can be run independently with
+`npm test`, `npm run typecheck`,
+`docker compose --profile test run --build --rm backend-tests sh -c 'alembic upgrade head && pytest -q --durations=30'`,
+and `make test-e2e`. The desktop-suite optimization specifically deferred
+Commitizen, pre-commit and Qlty and did not start the user application on port
+3000; this is not a change to their existing commands or to the normal manual
+review workflow.
 
 Laboratory creation forms use three columns from 1280px, two from 768px and one
 on smaller screens. The experiment page places preprocessing above the predictor,

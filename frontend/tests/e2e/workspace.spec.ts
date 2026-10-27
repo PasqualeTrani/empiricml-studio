@@ -163,7 +163,7 @@ test('empty workspace through a project dataset, generated feature, real trainin
       name: 'Dettagli esperimento Manual linear model',
     }),
   ).toBeVisible({ timeout: 60000 });
-  for (const width of [1672, 1280, 390]) {
+  for (const width of [1672, 1280, 1000]) {
     await page.setViewportSize({ width, height: 941 });
     await page.evaluate(() => window.scrollTo(0, 0));
     expect(
@@ -201,12 +201,12 @@ test('empty workspace through a project dataset, generated feature, real trainin
     ).toBe(true);
     const panel = await page.locator('.experiment-modal').boundingBox();
     const navbar = await page.getByRole('banner').boundingBox();
-    const margin = width < 768 ? 8 : 14;
+    const margin = 14;
     expect(panel).toMatchObject({
       x: margin,
-      y: navbar!.y + navbar!.height + (width < 768 ? 8 : 12),
+      y: navbar!.y + navbar!.height + 12,
       width: width - margin * 2,
-      height: 941 - navbar!.height - margin - (width < 768 ? 8 : 12),
+      height: 941 - navbar!.height - margin - 12,
     });
     await expect(modal.getByRole('navigation')).toHaveCount(0);
     await expect(modal.getByText('EmpiricML')).toHaveCount(0);

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ExperimentEditorPage } from './ExperimentEditorPage';
 import { Catalog, EditorConfiguration, Laboratory } from '../types/empiric';
@@ -86,6 +86,22 @@ export const laboratory = {
   cvFolds: 2,
 } as Laboratory;
 
+// Exercise the real preview hook without waiting for its initialization debounce.
+export async function initializePreview(initialize: () => void) {
+  vi.useFakeTimers();
+  try {
+    initialize();
+    // Flush resource loading so the hook schedules its debounce before advancing.
+    await act(async () => {});
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(700);
+    });
+    screen.getByText('Anteprima pronta');
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 export async function openEditor(
   initialConfiguration?: EditorConfiguration,
   problem: Laboratory['problem'] = 'regression',
@@ -123,15 +139,16 @@ export async function openEditor(
   );
   const added = vi.fn(),
     close = vi.fn();
-  render(
-    <ExperimentEditorPage
-      laboratory={{ ...laboratory, problem }}
-      initialConfiguration={initialConfiguration}
-      onClose={close}
-      onAddExperiment={added}
-    />,
-  );
-  await screen.findByText('Anteprima pronta', {}, { timeout: 5000 });
+  await initializePreview(() => {
+    render(
+      <ExperimentEditorPage
+        laboratory={{ ...laboratory, problem }}
+        initialConfiguration={initialConfiguration}
+        onClose={close}
+        onAddExperiment={added}
+      />,
+    );
+  });
   return { calls, added, close };
 }
 export function choose(label: string, value: string) {

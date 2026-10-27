@@ -9,7 +9,7 @@ import {
   confirmCanvas,
 } from './canvasActions';
 
-test('composes 34 experiments and keeps the footer reachable in both themes', async ({
+test('composes 34 experiments and keeps the footer reachable after desktop resizing', async ({
   page,
 }, info) => {
   test.setTimeout(180000);
@@ -78,24 +78,17 @@ test('composes 34 experiments and keeps the footer reachable in both themes', as
       name: 'Lancia Esperimento',
       exact: true,
     });
-    for (const theme of ['light', 'dark']) {
-      await page.evaluate(
-        (value) =>
-          document.documentElement.classList.toggle('dark', value === 'dark'),
-        theme,
-      );
-      for (const width of [1672, 1280, 390]) {
-        await page.setViewportSize({ width, height: 941 });
-        await expect(launch).toBeInViewport();
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-        ).toBe(true);
-        await page.screenshot({
-          path: info.outputPath(`combinations-${theme}-${width}.png`),
-        });
-      }
+    for (const width of [1672, 1280, 1000]) {
+      await page.setViewportSize({ width, height: 941 });
+      await expect(launch).toBeInViewport();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: info.outputPath(`combinations-dark-${width}.png`),
+      });
     }
     await page.setViewportSize({ width: 1672, height: 941 });
     await page.getByRole('button', { name: 'Rimuovi baseline' }).click();

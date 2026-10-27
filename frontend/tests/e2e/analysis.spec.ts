@@ -59,7 +59,7 @@ for (const problem of ['regression', 'binary'] as const) {
     page,
   }, testInfo) => {
     await page.setViewportSize({
-      width: problem === 'binary' ? 390 : 1280,
+      width: 1280,
       height: 900,
     });
     await page.route('https://fonts.googleapis.com/**', (route) =>

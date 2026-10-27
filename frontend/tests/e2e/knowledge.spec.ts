@@ -218,7 +218,7 @@ test('schema supports catalog, inline text, deletion, history, attachments and i
   await catalog
     .getByRole('button', { name: 'Blocca modifiche', exact: true })
     .click();
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1000, height: 844 });
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

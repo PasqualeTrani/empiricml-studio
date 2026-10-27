@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.4.1 (2026-10-27)
+
+### Perf
+
+- **tests**: streamline desktop regression suite
+
 ## v2.4.0 (2026-10-26)
 
 ### Feat

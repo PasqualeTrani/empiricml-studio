@@ -1,7 +1,6 @@
 import { useExperimentPages } from '../hooks/useExperimentPages';
 import { ExperimentEditorPage } from './ExperimentEditorPage';
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -17,6 +16,7 @@ import {
   choose,
   editModel,
   confirm,
+  initializePreview,
 } from './canvasTestUtils';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
 import { Experiment, Laboratory, Project } from '../types/empiric';
@@ -198,21 +198,23 @@ it('prefills once, preserves edits across resource loading and polling, cancels 
       return { ok: true, status: 200, json: async () => data };
     }),
   );
-  const view = render(<PageFixture {...props} />);
-  fireEvent.click(select('Alpha'));
-  fireEvent.click(copyButton()!);
-  expect(
-    screen.getByRole('textbox', { name: 'Nome esperimento' }),
-  ).toHaveProperty('value', 'Alpha · Copia');
-  expect(screen.getByRole('textbox', { name: 'Descrizione' })).toHaveProperty(
-    'value',
-    configuration.description,
-  );
-  fireEvent.change(screen.getByRole('textbox', { name: 'Nome esperimento' }), {
-    target: { value: 'Edited copy' },
+  let view!: ReturnType<typeof render>;
+  await initializePreview(() => {
+    view = render(<PageFixture {...props} />);
+    fireEvent.click(select('Alpha'));
+    fireEvent.click(copyButton()!);
+    expect(
+      screen.getByRole('textbox', { name: 'Nome esperimento' }),
+    ).toHaveProperty('value', 'Alpha · Copia');
+    expect(screen.getByRole('textbox', { name: 'Descrizione' })).toHaveProperty(
+      'value',
+      configuration.description,
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nome esperimento' }), {
+      target: { value: 'Edited copy' },
+    });
+    resolveCatalog(catalog);
   });
-  await act(async () => resolveCatalog(catalog));
-  await screen.findByText('Anteprima pronta', {}, { timeout: 5000 });
   view.rerender(
     <PageFixture {...props} laboratory={structuredClone(laboratory)} />,
   );
@@ -231,8 +233,9 @@ it('prefills once, preserves edits across resource loading and polling, cancels 
   ).toEqual([]);
   fireEvent.click(screen.getByRole('button', { name: 'Torna al laboratorio' }));
   expect(copyButton()).toBeTruthy();
-  fireEvent.click(copyButton()!);
-  await screen.findByText('Anteprima pronta', {}, { timeout: 5000 });
+  await initializePreview(() => {
+    fireEvent.click(copyButton()!);
+  });
   expect(
     screen.getByRole('textbox', { name: 'Nome esperimento' }),
   ).toHaveProperty('value', 'Alpha · Copia');

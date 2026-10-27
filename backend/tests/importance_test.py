@@ -6,12 +6,13 @@ import numpy as np
 import polars as pl
 import pytest
 from empml.pipeline import Pipeline
+from sqlalchemy import select
 from studio.db import DATA_DIR, Record, session, update
 from studio.estimator import PipelineEstimator
 from studio.importance import summarize_importance
 from studio.importance_pipeline import ImportancePipeline, SavedImportancePipeline
 from studio.native_lab import create_lab
-from studio.schemas import PipelineInput
+from studio.schemas import LaboratoryInput, PipelineInput
 from studio.validation import ROW_ID
 from studio.worker import recover
 from workspace_test import client, enqueue, result, setup_lab
@@ -19,7 +20,16 @@ from workspace_test import empty_workspace as empty_workspace
 
 
 def generated_case(tmp_path):
-    _, _, lab, _ = setup_lab()
+    lab = LaboratoryInput(
+        name='Validation',
+        datasetId='in-memory',
+        targetVariable='y',
+        problem='regression',
+        validationMethod='KFold',
+        cvFolds=2,
+        metrics=['RMSE', 'MAE', 'MSE'],
+        permutations=20,
+    ).model_dump()
     features = [f'x{i}' for i in range(10)]
     rng = np.random.default_rng(42)
     frame = pl.DataFrame({name: rng.normal(size=80) for name in features})
@@ -176,15 +186,24 @@ def test_finite_fold_mean_preserves_negative_and_undefined_values():
     ]
 
 
-@pytest.mark.parametrize('iterations', [0, 101, 1.5, True])
-def test_invalid_analysis_iterations(iterations):
+def test_invalid_analysis_iterations():
     _, _, lab, config = setup_lab()
     job = result(enqueue(lab, config))
-    response = client.post(
-        f'/api/v1/laboratories/{lab["id"]}/feature-importances',
-        json={'experimentId': job['id'], 'nIters': iterations},
-    )
-    assert response.status_code == 422
+    assert job['status'] == 'completed', job['error']
+    with session() as db:
+        records_before = set(db.scalars(select(Record.id)))
+    for iterations in [0, 101, 1.5, True]:
+        response = client.post(
+            f'/api/v1/laboratories/{lab["id"]}/feature-importances',
+            json={'experimentId': job['id'], 'nIters': iterations},
+        )
+        context = f'nIters={iterations!r}: {response.text}'
+        assert response.status_code == 422, context
+        assert any(
+            error['loc'] == ['body', 'nIters'] for error in response.json()['detail']
+        ), context
+        with session() as db:
+            assert set(db.scalars(select(Record.id))) == records_before, context
 
 
 def test_analysis_requires_completed_experiment_in_same_laboratory():

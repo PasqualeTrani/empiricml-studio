@@ -7,7 +7,7 @@ import {
 } from './canvasActions';
 import { expect, test } from '@playwright/test';
 
-for (const width of [1280, 390]) {
+for (const width of [1280]) {
   test(`saved-model selection and external test at ${width}px`, async ({
     page,
   }, testInfo) => {

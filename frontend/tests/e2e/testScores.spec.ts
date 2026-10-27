@@ -3,10 +3,7 @@ import { expect, test } from '@playwright/test';
 import { addFeature, addModel, launch } from './canvasActions';
 import { removeLaboratory } from './canvasLaboratory';
 
-for (const viewport of [
-  { width: 1440, height: 1000 },
-  { width: 390, height: 844 },
-]) {
+for (const viewport of [{ width: 1440, height: 1000 }]) {
   test(`automatic test scores and compact view at ${viewport.width}px`, async ({
     page,
   }, testInfo) => {

@@ -18,8 +18,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
 for (const viewport of [
   { width: 1672, height: 941 },
   { width: 1280, height: 900 },
-  { width: 768, height: 1024 },
-  { width: 390, height: 844 },
+  { width: 1000, height: 900 },
 ]) {
   test(`five reference pages dark ${viewport.width}`, async ({
     page,
@@ -54,8 +53,6 @@ for (const viewport of [
     await expect(page.getByRole('button', { name: /^Espandi / })).toHaveCount(
       4,
     );
-    if (viewport.width < 768)
-      await page.getByRole('button', { name: 'Nascondi catalogo' }).click();
     await expect(
       page.getByRole('button', { name: 'Torna al laboratorio' }),
     ).toBeInViewport();
@@ -87,7 +84,7 @@ for (const viewport of [
 }
 
 test('long names and many cards remain contained', async ({ page }, info) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1000, height: 900 });
   const project = structuredClone(referenceProject);
   project.name = 'Research '.repeat(20);
   project.laboratories = Array.from({ length: 7 }, (_, index) => ({

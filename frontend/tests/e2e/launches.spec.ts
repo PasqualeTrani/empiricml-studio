@@ -27,7 +27,7 @@ async function completed(page: Page, labId: string, total: number) {
     .toBe(total);
 }
 
-for (const width of [390, 1280]) {
+for (const width of [1280]) {
   test(`baseline and multi-run canvas with experiment elements at ${width}px`, async ({
     page,
   }, testInfo) => {

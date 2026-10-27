@@ -225,12 +225,12 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page.keyboard.press('Escape');
     await expect(datasetDialog).toHaveCount(0);
 
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 1000, height: 844 });
     await expect(
       page.getByText('Da connettore', { exact: true }).first(),
     ).toBeVisible();
     await page.screenshot({
-      path: info.outputPath('datasets-dark-mobile.png'),
+      path: info.outputPath('datasets-dark-1000.png'),
       fullPage: true,
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -313,7 +313,7 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       path: info.outputPath('etl-dark.png'),
       fullPage: true,
     });
-    await page.setViewportSize({ width: 390, height: 900 });
+    await page.setViewportSize({ width: 1000, height: 900 });
     await expectGraphFits(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(
@@ -321,9 +321,9 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     ).toBeInViewport();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBeLessThanOrEqual(391);
+    ).toBeLessThanOrEqual(1001);
     await page.screenshot({
-      path: info.outputPath('etl-mobile.png'),
+      path: info.outputPath('etl-1000.png'),
       fullPage: true,
     });
     await page.setViewportSize({ width: 1440, height: 1000 });

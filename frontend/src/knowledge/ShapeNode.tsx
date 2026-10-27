@@ -1,5 +1,5 @@
+import { NodeResizer, type Node, type NodeProps } from '@xyflow/react';
 import { useEffect, useRef, useState } from 'react';
-import { NodeResizer, type NodeProps, type Node } from '@xyflow/react';
 import { useDiagram } from './DiagramContext';
 import { attachable, PORTS, textCapable } from './geometry';
 import type { Shape } from './types';
@@ -48,27 +48,8 @@ export function ShapeNode({ id, data, selected }: NodeProps<ShapeFlowNode>) {
   useEffect(() => {
     if (!diagram.interactive && editing) setEditing(false);
   }, [diagram.interactive, editing]);
-  useEffect(() => {
-    const node = root.current?.closest('.react-flow__node');
-    const keydown = (event: Event) => {
-      if (
-        (event as KeyboardEvent).key === 'Enter' &&
-        event.target === node &&
-        !editing
-      ) {
-        event.stopPropagation();
-        edit();
-      }
-    };
-    node?.addEventListener('keydown', keydown);
-    return () => node?.removeEventListener('keydown', keydown);
-  });
-  const textStyle = {
-    color: shape.kind === 'text' ? shape.color : undefined,
-    fontWeight: shape.bold ? 700 : 400,
-    fontStyle: shape.italic ? 'italic' : 'normal',
-    textDecoration: shape.strikethrough ? 'line-through' : 'none',
-  };
+  useShapeKeyboard(root, editing, edit);
+  const textStyle = shapeTextStyle(shape);
   return (
     <div
       ref={root}
@@ -129,4 +110,36 @@ export function ShapeNode({ id, data, selected }: NodeProps<ShapeFlowNode>) {
         ))}
     </div>
   );
+}
+
+function shapeTextStyle(shape: Shape) {
+  const textStyle = {
+    color: shape.kind === 'text' ? shape.color : undefined,
+    fontWeight: shape.bold ? 700 : 400,
+    fontStyle: shape.italic ? 'italic' : 'normal',
+    textDecoration: shape.strikethrough ? 'line-through' : 'none',
+  };
+  return textStyle;
+}
+
+function useShapeKeyboard(
+  root: import('react').RefObject<HTMLDivElement | null>,
+  editing: boolean,
+  edit: () => void,
+) {
+  useEffect(() => {
+    const node = root.current?.closest('.react-flow__node');
+    const keydown = (event: Event) => {
+      if (
+        (event as KeyboardEvent).key === 'Enter' &&
+        event.target === node &&
+        !editing
+      ) {
+        event.stopPropagation();
+        edit();
+      }
+    };
+    node?.addEventListener('keydown', keydown);
+    return () => node?.removeEventListener('keydown', keydown);
+  });
 }

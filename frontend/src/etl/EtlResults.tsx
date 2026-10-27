@@ -1,4 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
+import { DataPreviewTable } from '../components/DataPreviewTable';
 import { formatTimestamp } from '../components/formatTimestamp';
 import { formatEtlError, nodeDisplayName } from './etlGraphHelpers';
 import type { EtlJob, EtlNode, EtlPreview } from './types';
@@ -65,27 +66,11 @@ export function EtlResults({
       )}
       {preview && (
         <div className="table-scroll">
-          <table className="native-table" aria-label="Anteprima ETL">
-            <thead>
-              <tr>
-                {preview.columns.map((column) => (
-                  <th key={column.name}>
-                    {column.name}
-                    <small>{column.type}</small>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {preview.rows.map((row, index) => (
-                <tr key={index}>
-                  {preview.columns.map((column) => (
-                    <td key={column.name}>{String(row[column.name] ?? '—')}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <DataPreviewTable
+            columns={preview.columns}
+            rows={preview.rows}
+            label="Anteprima ETL"
+          />
           {preview.rows.length === 0 && <p>Schema valido, nessuna riga.</p>}
         </div>
       )}

@@ -49,7 +49,8 @@ export async function chooseLocalFolder(configuration: Record<string, string>) {
 export async function accessLocalFolder(configuration: Record<string, string>) {
   requirePickers();
   let handle = (await loadFolder(configuration.directoryId)) as
-    ReadableDirectory | undefined;
+    | ReadableDirectory
+    | undefined;
   if (!handle) {
     // Handles cannot be shared across computers or browser profiles.
     handle = await picker.showDirectoryPicker!({ mode: 'read' });

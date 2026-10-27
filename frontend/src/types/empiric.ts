@@ -50,10 +50,8 @@ export interface EditorSettings {
   parameter: string;
   values: unknown[];
 }
-export interface EditorConfiguration extends Omit<
-  Configuration,
-  'modelAlgorithm'
-> {
+export interface EditorConfiguration
+  extends Omit<Configuration, 'modelAlgorithm'> {
   modelAlgorithm: string | null;
   editor?: EditorSettings;
 }
@@ -141,16 +139,18 @@ export interface ManualAlgorithm {
   search?: HpoSettings;
 }
 export type AlgorithmConfiguration =
-  ManualAlgorithm | { id: string; kind: 'baseline' };
-export interface ExperimentComposition extends Pick<
-  Configuration,
-  | 'name'
-  | 'description'
-  | 'steps'
-  | 'features'
-  | 'earlyStopping'
-  | 'validationFraction'
-> {
+  | ManualAlgorithm
+  | { id: string; kind: 'baseline' };
+export interface ExperimentComposition
+  extends Pick<
+    Configuration,
+    | 'name'
+    | 'description'
+    | 'steps'
+    | 'features'
+    | 'earlyStopping'
+    | 'validationFraction'
+  > {
   algorithms: AlgorithmConfiguration[];
   targetTransforms: (string | null)[];
 }

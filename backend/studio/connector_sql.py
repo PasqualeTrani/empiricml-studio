@@ -48,8 +48,12 @@ def validate_query(query, kind, configuration):
             raise ValueError(
                 'Extract query cannot modify data, lock rows or write files'
             )
-        if isinstance(node, exp.Func):
-            name = node.name if isinstance(node, exp.Anonymous) else node.sql_name()
-            if name.lower() in UNSAFE_FUNCTIONS:
-                raise ValueError('Extract query contains a prohibited function')
+        validate_function(node)
     return query
+
+
+def validate_function(node):
+    if isinstance(node, exp.Func):
+        name = node.name if isinstance(node, exp.Anonymous) else node.sql_name()
+        if name.lower() in UNSAFE_FUNCTIONS:
+            raise ValueError('Extract query contains a prohibited function')

@@ -67,65 +67,7 @@ export function SourceFields({
                 />
               </label>
             )}
-            <label>
-              Formato
-              <select
-                value={String(values.format || 'csv')}
-                onChange={(event) => change('format', event.target.value)}
-              >
-                <option value="csv">CSV</option>
-                <option value="parquet">Parquet</option>
-                <option value="excel">Excel</option>
-              </select>
-            </label>
-            {values.format !== 'parquet' && (
-              <>
-                {values.format !== 'excel' && (
-                  <label>
-                    Separatore
-                    <input
-                      maxLength={1}
-                      value={String(values.separator ?? ',')}
-                      onChange={(event) =>
-                        change('separator', event.target.value)
-                      }
-                    />
-                  </label>
-                )}
-                <label>
-                  Righe iniziali da saltare
-                  <input
-                    type="number"
-                    min={0}
-                    value={Number(values.skipRows || 0)}
-                    onChange={(event) =>
-                      change('skipRows', Number(event.target.value))
-                    }
-                  />
-                </label>
-              </>
-            )}
-            {values.format === 'excel' && (
-              <label>
-                Foglio Excel
-                <input
-                  value={String(values.sheet || '')}
-                  onChange={(event) =>
-                    change('sheet', event.target.value || null)
-                  }
-                />
-              </label>
-            )}
-            {values.format !== 'parquet' && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={values.header !== false}
-                  onChange={(event) => change('header', event.target.checked)}
-                />{' '}
-                Prima riga di intestazione
-              </label>
-            )}
+            <FileFormatFields values={values} change={change} />
           </>
         ) : (
           <label>
@@ -139,6 +81,74 @@ export function SourceFields({
             />
           </label>
         ))}
+    </>
+  );
+}
+
+function FileFormatFields({
+  values,
+  change,
+}: {
+  values: Record<string, unknown>;
+  change: (key: string, value: unknown) => void;
+}) {
+  return (
+    <>
+      <label>
+        Formato
+        <select
+          value={String(values.format || 'csv')}
+          onChange={(event) => change('format', event.target.value)}
+        >
+          <option value="csv">CSV</option>
+          <option value="parquet">Parquet</option>
+          <option value="excel">Excel</option>
+        </select>
+      </label>
+      {values.format !== 'parquet' && (
+        <>
+          {values.format !== 'excel' && (
+            <label>
+              Separatore
+              <input
+                maxLength={1}
+                value={String(values.separator ?? ',')}
+                onChange={(event) => change('separator', event.target.value)}
+              />
+            </label>
+          )}
+          <label>
+            Righe iniziali da saltare
+            <input
+              type="number"
+              min={0}
+              value={Number(values.skipRows || 0)}
+              onChange={(event) =>
+                change('skipRows', Number(event.target.value))
+              }
+            />
+          </label>
+        </>
+      )}
+      {values.format === 'excel' && (
+        <label>
+          Foglio Excel
+          <input
+            value={String(values.sheet || '')}
+            onChange={(event) => change('sheet', event.target.value || null)}
+          />
+        </label>
+      )}
+      {values.format !== 'parquet' && (
+        <label>
+          <input
+            type="checkbox"
+            checked={values.header !== false}
+            onChange={(event) => change('header', event.target.checked)}
+          />{' '}
+          Prima riga di intestazione
+        </label>
+      )}
     </>
   );
 }

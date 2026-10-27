@@ -1,14 +1,18 @@
 """Visual ETL operation catalog; form metadata is also the parameter allowlist."""
 
 
-def field(name, label, kind='text', default=None, options=None):
+def field(name, label, kind='text', default=None):
     return {
         'name': name,
         'label': label,
         'type': kind,
         'default': default,
-        'options': options,
+        'options': None,
     }
+
+
+def select_field(name, label, default, options):
+    return {**field(name, label, 'select', default), 'options': options}
 
 
 COLUMNS = field('columns', 'Colonne (in ordine)', 'columns', [])
@@ -54,7 +58,7 @@ OPERATIONS = [
         'cast',
         'Converti tipo',
         'columns',
-        [COLUMNS, field('dtype', 'Tipo', 'select', 'String', TYPES)],
+        [COLUMNS, select_field('dtype', 'Tipo', 'String', TYPES)],
     ),
     (
         'filter',
@@ -90,12 +94,8 @@ OPERATIONS = [
         'missing',
         [
             COLUMNS,
-            field(
-                'strategy',
-                'Strategia',
-                'select',
-                'value',
-                ['value', 'forward', 'backward'],
+            select_field(
+                'strategy', 'Strategia', 'value', ['value', 'forward', 'backward']
             ),
             field('value', 'Valore', 'literal', 0),
             field('nan', 'Sostituisci anche NaN', 'boolean', False),
@@ -109,10 +109,9 @@ OPERATIONS = [
         [
             COLUMN,
             ALIAS,
-            field(
+            select_field(
                 'action',
                 'Operazione',
-                'select',
                 'lower',
                 ['lower', 'upper', 'trim', 'replace', 'extract', 'split', 'concat'],
             ),
@@ -129,10 +128,9 @@ OPERATIONS = [
         [
             COLUMN,
             ALIAS,
-            field(
+            select_field(
                 'action',
                 'Operazione',
-                'select',
                 'parse',
                 [
                     'parse',
@@ -151,10 +149,9 @@ OPERATIONS = [
             ),
             field('format', 'Formato di parsing', 'text', '%Y-%m-%d'),
             field('other', 'Seconda colonna', 'column'),
-            field(
+            select_field(
                 'unit',
                 'Unità differenza',
-                'select',
                 'days',
                 ['days', 'hours', 'minutes', 'seconds'],
             ),
@@ -188,7 +185,7 @@ OPERATIONS = [
         'rows',
         [
             COLUMNS,
-            field('keep', 'Mantieni', 'select', 'first', ['first', 'last', 'none']),
+            select_field('keep', 'Mantieni', 'first', ['first', 'last', 'none']),
             ORDER,
         ],
     ),
@@ -197,10 +194,9 @@ OPERATIONS = [
         'Join',
         'join',
         [
-            field(
+            select_field(
                 'how',
                 'Tipo',
-                'select',
                 'inner',
                 ['inner', 'left', 'right', 'full', 'semi', 'anti', 'cross', 'asof'],
             ),
@@ -213,7 +209,7 @@ OPERATIONS = [
         'union',
         'Accoda righe',
         'join',
-        [field('mode', 'Schema', 'select', 'vertical', ['vertical', 'diagonal'])],
+        [select_field('mode', 'Schema', 'vertical', ['vertical', 'diagonal'])],
     ),
     (
         'aggregate',
@@ -234,7 +230,7 @@ OPERATIONS = [
             field('on', 'Colonna pivot', 'column'),
             field('values', 'Valori', 'column'),
             field('onValues', 'Valori che definiscono le colonne', 'literals', []),
-            field('aggregate', 'Aggregazione', 'select', 'sum', AGGREGATES),
+            select_field('aggregate', 'Aggregazione', 'sum', AGGREGATES),
             ORDER,
         ],
     ),
@@ -257,10 +253,9 @@ OPERATIONS = [
         [
             COLUMN,
             ALIAS,
-            field(
+            select_field(
                 'action',
                 'Funzione',
-                'select',
                 'lag',
                 [
                     'lag',

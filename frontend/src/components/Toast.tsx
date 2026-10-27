@@ -1,5 +1,10 @@
+import {
+  CircleAlert as AlertCircle,
+  CircleCheck as CheckCircle2,
+  Info,
+  X,
+} from 'lucide-react';
 import { useEffect } from 'react';
-import { CircleCheck as CheckCircle2, CircleAlert as AlertCircle, X, Info } from 'lucide-react';
 
 export interface ToastMessage {
   id: string;

@@ -73,6 +73,10 @@ def validate_configuration(body, secrets):
         or not all(secrets.get(k) for k in ['accessKeyId', 'secretAccessKey'])
     ):
         raise ValueError('S3 bucket, access key ID and secret access key are required')
+    validate_local_source(body)
+
+
+def validate_local_source(body):
     if body.kind == 'local' and body.configuration.get('location') == 'browser':
         from studio.browser_inputs import validate_directory
 

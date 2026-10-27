@@ -1,8 +1,8 @@
-import { ColumnPicker } from './ColumnPicker';
 import type { Column } from '../types/empiric';
+import { ColumnPicker } from './ColumnPicker';
 import { ExpressionEditor } from './ExpressionEditor';
 import { LiteralField } from './LiteralField';
-import type { EtlField, Expression, EtlNodeSchema } from './types';
+import type { EtlField, EtlNodeSchema, Expression } from './types';
 
 export function OperationFields({
   fields,
@@ -85,6 +85,27 @@ function Field({
         onChange={onChange}
       />
     );
+  return (
+    <ValueField
+      field={field}
+      columns={columns}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+function ValueField({
+  field,
+  columns,
+  value,
+  onChange,
+}: {
+  field: EtlField;
+  columns: Column[];
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const id = `etl-field-${field.name}`;
   if (field.type === 'mapping' || field.type === 'aggregations')
     return (
       <RecordFields
@@ -271,14 +292,7 @@ function RecordFields({
       ))}
       <button
         type="button"
-        onClick={() =>
-          onChange([
-            ...value,
-            Object.fromEntries(
-              names.map((name) => [name, name === 'function' ? 'sum' : '']),
-            ),
-          ])
-        }
+        onClick={() => onChange([...value, emptyFieldRecord(names)])}
       >
         Aggiungi
       </button>
@@ -291,4 +305,10 @@ function RecordFields({
       ),
     );
   }
+}
+
+function emptyFieldRecord(names: string[]) {
+  return Object.fromEntries(
+    names.map((name) => [name, name === 'function' ? 'sum' : '']),
+  );
 }

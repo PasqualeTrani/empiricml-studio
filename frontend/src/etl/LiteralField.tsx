@@ -42,40 +42,7 @@ export function LiteralField({
           <option>true</option>
         </select>
       ) : type === 'list' ? (
-        <div>
-          {(value as unknown[]).map((item, index) => (
-            <div key={index}>
-              <LiteralField
-                value={item}
-                onChange={(next) =>
-                  onChange(
-                    (value as unknown[]).map((entry, position) =>
-                      position === index ? next : entry,
-                    ),
-                  )
-                }
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  onChange(
-                    (value as unknown[]).filter(
-                      (_, position) => position !== index,
-                    ),
-                  )
-                }
-              >
-                Rimuovi valore
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() => onChange([...(value as unknown[]), ''])}
-          >
-            Aggiungi valore
-          </button>
-        </div>
+        <LiteralList value={value as unknown[]} onChange={onChange} />
       ) : (
         type !== 'null' && (
           <input
@@ -93,6 +60,51 @@ export function LiteralField({
           />
         )
       )}
+    </div>
+  );
+}
+
+function LiteralList({
+  value,
+  onChange,
+}: {
+  value: unknown[];
+  onChange: (value: unknown) => void;
+}) {
+  return (
+    <div>
+      {(value as unknown[]).map((item, index) => (
+        <div key={index}>
+          <LiteralField
+            value={item}
+            onChange={(next) =>
+              onChange(
+                (value as unknown[]).map((entry, position) =>
+                  position === index ? next : entry,
+                ),
+              )
+            }
+          />
+          <button
+            type="button"
+            onClick={() =>
+              onChange(
+                (value as unknown[]).filter(
+                  (_, position) => position !== index,
+                ),
+              )
+            }
+          >
+            Rimuovi valore
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => onChange([...(value as unknown[]), ''])}
+      >
+        Aggiungi valore
+      </button>
     </div>
   );
 }

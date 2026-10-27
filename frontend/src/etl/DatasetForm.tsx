@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { api, post } from '../api';
 import { useModalFocus } from '../hooks/useModalFocus';
 import {
@@ -41,35 +41,17 @@ export function DatasetForm({
   const activeOperation = ['queued', 'running'].includes(
     initial?.operation?.status || '',
   );
-  const version = initial?.currentVersion;
 
-  async function handleRefresh() {
-    if (!initial || busy || activeOperation) return;
-    setBusy(true);
-    setError('');
-    try {
-      await refreshProjectDataset(initial, connectors);
-      onRefreshed?.();
-    } catch (failure) {
-      if (!cancelledPicker(failure)) setError(String(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleOpenEtl() {
-    if (!initial || busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      const etl = await api<Etl>(`/etls/${initial.source.etlId}`);
-      onOpenEtl?.(etl);
-    } catch (failure) {
-      setError(String(failure));
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { handleRefresh, handleOpenEtl } = datasetActions({
+    initial,
+    busy,
+    activeOperation,
+    connectors,
+    onRefreshed,
+    onOpenEtl,
+    setBusy,
+    setError,
+  });
 
   return (
     <div
@@ -92,27 +74,14 @@ export function DatasetForm({
             source,
           };
           try {
-            if (initial)
-              await api(`/project-datasets/${initial.id}`, {
-                method: 'PUT',
-                body: JSON.stringify(body),
-              });
-            else if (
-              isBrowserConnector(
-                connectors.find((c) => c.id === source.connectorId),
-              )
-            ) {
-              if (!localFile)
-                throw new Error(
-                  'Scegli un file dalla cartella del connettore.',
-                );
-              await sendLocalFile(
-                `/projects/${projectId}/datasets/local`,
-                'configuration',
-                body,
-                await localFile.getFile(),
-              );
-            } else await post(`/projects/${projectId}/datasets`, body);
+            await saveDataset({
+              initial,
+              connectors,
+              source,
+              localFile,
+              projectId,
+              body,
+            });
             onSaved();
           } catch (failure) {
             setError(String(failure));
@@ -183,46 +152,7 @@ export function DatasetForm({
               {error}
             </p>
           )}
-          {initial && (
-            <div className="pt-4 border-t border-ink-700 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-200">
-                  Anteprima (prime 20 righe)
-                </h3>
-                {version && (
-                  <span className="text-xs text-slate-400">
-                    {version.rows} righe · {version.columns.length} colonne
-                  </span>
-                )}
-              </div>
-              {version ? (
-                <div className="dataset-preview-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        {version.columns.map((c) => (
-                          <th key={c.name}>{c.name}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {version.preview.map((row, i) => (
-                        <tr key={i}>
-                          {version.columns.map((c) => (
-                            <td key={c.name}>{String(row[c.name] ?? 'null')}</td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="text-xs text-slate-500">
-                  Nessuna versione pronta.
-                </p>
-              )}
-            </div>
-          )}
+          <DatasetPreview initial={initial} />
         </div>
         <footer className="flex items-center justify-end gap-2 px-6 py-4 border-t border-ink-700 bg-ink-900/50 rounded-b-xl">
           <button
@@ -260,4 +190,137 @@ export function DatasetForm({
       </form>
     </div>
   );
+}
+
+function DatasetPreview({ initial }: { initial?: ProjectDataset }) {
+  const version = initial?.currentVersion;
+  return (
+    <>
+      {initial && (
+        <div className="pt-4 border-t border-ink-700 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-slate-200">
+              Anteprima (prime 20 righe)
+            </h3>
+            {version && (
+              <span className="text-xs text-slate-400">
+                {version.rows} righe · {version.columns.length} colonne
+              </span>
+            )}
+          </div>
+          {version ? (
+            <div className="dataset-preview-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    {version.columns.map((c) => (
+                      <th key={c.name}>{c.name}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {version.preview.map((row, i) => (
+                    <tr key={i}>
+                      {version.columns.map((c) => (
+                        <td key={c.name}>{String(row[c.name] ?? 'null')}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-xs text-slate-500">Nessuna versione pronta.</p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+async function saveDataset({
+  initial,
+  connectors,
+  source,
+  localFile,
+  projectId,
+  body,
+}: {
+  initial?: ProjectDataset;
+  connectors: Connector[];
+  source: Record<string, unknown>;
+  localFile: FileSystemFileHandle | null;
+  projectId: string;
+  body: {
+    name: FormDataEntryValue | null;
+    description: FormDataEntryValue | null;
+    source: Record<string, unknown>;
+  };
+}) {
+  if (initial)
+    await api(`/project-datasets/${initial.id}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  else if (
+    isBrowserConnector(connectors.find((c) => c.id === source.connectorId))
+  ) {
+    if (!localFile)
+      throw new Error('Scegli un file dalla cartella del connettore.');
+    await sendLocalFile(
+      `/projects/${projectId}/datasets/local`,
+      'configuration',
+      body,
+      await localFile.getFile(),
+    );
+  } else await post(`/projects/${projectId}/datasets`, body);
+}
+
+function datasetActions({
+  initial,
+  busy,
+  activeOperation,
+  connectors,
+  onRefreshed,
+  onOpenEtl,
+  setBusy,
+  setError,
+}: {
+  initial?: ProjectDataset;
+  busy: boolean;
+  activeOperation: boolean;
+  connectors: Connector[];
+  onRefreshed?: () => void;
+  onOpenEtl?: (etl: Etl) => void;
+  setBusy: (value: boolean) => void;
+  setError: (value: string) => void;
+}) {
+  async function handleRefresh() {
+    if (!initial || busy || activeOperation) return;
+    setBusy(true);
+    setError('');
+    try {
+      await refreshProjectDataset(initial, connectors);
+      onRefreshed?.();
+    } catch (failure) {
+      if (!cancelledPicker(failure)) setError(String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleOpenEtl() {
+    if (!initial || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const etl = await api<Etl>(`/etls/${initial.source.etlId}`);
+      onOpenEtl?.(etl);
+    } catch (failure) {
+      setError(String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { handleRefresh, handleOpenEtl };
 }

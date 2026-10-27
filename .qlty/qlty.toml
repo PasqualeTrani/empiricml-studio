@@ -1,0 +1,103 @@
+config_version = "0"
+cli_version = "0.662.0"
+exclude_patterns = [
+  "**/node_modules/**", "**/dist/**", "**/build/**", "**/coverage/**",
+  "**/.git/**", "**/.codex/**", "**/.agents/**", "**/.aws/**",
+  "**/.qlty/**",
+  "**/.venv/**", "**/venv/**", "**/__pycache__/**", "**/.pytest_cache/**",
+  "**/.ruff_cache/**", "**/.mypy_cache/**", "**/generated/**",
+]
+test_patterns = ["**/tests/**", "**/*.test.*", "**/test_*.py", "**/*_test.py"]
+
+[[source]]
+name = "default"
+default = true
+
+[[plugin]]
+name = "eslint"
+version = "9.39.4"
+mode = "block"
+extra_packages = [
+  "@eslint/js@9.39.4",
+  "typescript@5.9.3",
+  "typescript-eslint@8.57.1",
+  "eslint-plugin-react@7.37.5",
+  "eslint-plugin-react-hooks@5.2.0",
+  "eslint-config-prettier@10.1.8",
+  "globals@16.5.0",
+]
+
+[[plugin]]
+name = "prettier"
+version = "3.6.2"
+mode = "block"
+
+[[plugin]]
+name = "stylelint"
+version = "16.26.0"
+mode = "block"
+extra_packages = ["stylelint-config-recommended@16.0.0"]
+
+[[plugin]]
+name = "markdownlint"
+version = "0.46.0"
+mode = "block"
+
+[[plugin]]
+name = "ruff"
+version = "0.15.6"
+mode = "block"
+
+[[plugin]]
+name = "bandit"
+version = "1.9.4"
+mode = "block"
+
+[[plugin]]
+name = "trivy"
+version = "0.69.2"
+drivers = ["fs-vuln"]
+mode = "block"
+
+# JSON belongs to the official pre-commit hooks.
+[plugins.definitions.prettier]
+file_types = ["css", "html", "javascript", "markdown", "tsx", "typescript", "yaml"]
+
+[plugins.definitions.bandit.drivers.lint]
+script = "bandit --severity-level high --format json --output ${tmpfile} ${target}"
+success_codes = [0, 1]
+error_codes = [2]
+
+# Re-scan against the current vulnerability database on every push.
+[plugins.definitions.trivy.drivers.fs-vuln]
+cache_results = false
+
+[smells]
+mode = "block"
+
+[smells.function_complexity]
+enabled = true
+threshold = 15
+[smells.file_complexity]
+enabled = true
+threshold = 50
+[smells.nested_control_flow]
+enabled = true
+threshold = 5
+[smells.boolean_logic]
+enabled = true
+threshold = 5
+[smells.function_parameters]
+enabled = true
+threshold = 5
+[smells.return_statements]
+enabled = true
+threshold = 6
+[smells.identical_code]
+enabled = true
+threshold = 12
+[smells.similar_code]
+enabled = true
+threshold = 12
+[smells.duplication]
+nodes_threshold = 50

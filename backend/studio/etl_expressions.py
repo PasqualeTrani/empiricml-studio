@@ -33,6 +33,10 @@ def expression(value, depth=0):
         return pl.lit(value['literal'])
     if set(value) != {'op', 'args'} or not isinstance(value['args'], list):
         raise ValueError('expression: select a column, literal or operation')
+    return operation(value, depth)
+
+
+def operation(value, depth):
     op = value['op']
     args = [expression(arg, depth + 1) for arg in value['args']]
     if op in BINARY and len(args) == 2:
@@ -43,6 +47,11 @@ def expression(value, depth=0):
         return args[0].is_null()
     if op == 'between' and len(args) == 3:
         return args[0].is_between(args[1], args[2])
+    return conditional_operation(value, args)
+
+
+def conditional_operation(value, args):
+    op = value['op']
     if op == 'in' and len(args) == 2:
         return args[0].is_in(args[1])
     if op == 'when' and len(args) == 3:

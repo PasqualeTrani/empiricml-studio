@@ -12,7 +12,7 @@ from studio.browser_inputs import cleanup_input, input_path
 from studio.connector_secrets import safe_error
 from studio.connectors import connector, extract, scan_file
 from studio.dataset_paths import dataset_path
-from studio.db import DATA_DIR, Record, insert, now, session, update
+from studio.db import DATA_DIR, Record, insert_record, now, session, update
 from studio.etl_graph import compile_graph
 from studio.etl_schemas import FileExtract
 from studio.serialization import json_safe
@@ -157,8 +157,14 @@ def process_etl(job, kind):
                 if not dataset_path(result).is_file():
                     raise ValueError('Output file is missing')
                 dataset_id = job['output']['projectDatasetId']
-                result = insert(
-                    db, 'dataset', result, dataset_id, job['output']['versionId']
+                result = insert_record(
+                    db,
+                    Record(
+                        id=job['output']['versionId'],
+                        kind='dataset',
+                        data=result,
+                        parent_id=dataset_id,
+                    ),
                 )
                 update(db.get(Record, dataset_id), currentVersionId=result['id'])
                 if kind == 'etl-run':

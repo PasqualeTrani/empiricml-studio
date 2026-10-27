@@ -15,7 +15,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 // Link the directory: Antigravity atomically replaces settings.json on save.
 export function setupAntigravity(repository, userHome) {
   const target = realpathSync(join(repository, '.agents', 'antigravity-cli'));
-  const settings = JSON.parse(readFileSync(join(target, 'settings.json'), 'utf8'));
+  const settings = JSON.parse(
+    readFileSync(join(target, 'settings.json'), 'utf8'),
+  );
   if (!settings || Array.isArray(settings) || typeof settings !== 'object') {
     throw new Error('The repository settings must be a JSON object.');
   }
@@ -23,10 +25,11 @@ export function setupAntigravity(repository, userHome) {
   const profile = join(parent, 'antigravity-cli');
   const existing = lstatSync(profile, { throwIfNoEntry: false });
   if (existing?.isSymbolicLink()) {
-    if (realpathSync(profile) === target) return { profile, target, backup: null };
+    if (realpathSync(profile) === target)
+      return { profile, target, backup: null };
     throw new Error(
       `A different profile is already linked at ${profile}. ` +
-      "Keep it intact and choose which repository should own this user's profile.",
+        "Keep it intact and choose which repository should own this user's profile.",
     );
   }
   if (existing && !existing.isDirectory()) {
@@ -65,7 +68,8 @@ if (
     console.log(
       `Active profile: ${result.profile}\nRepository profile: ${result.target}`,
     );
-    if (result.backup) console.log(`Previous profile preserved at: ${result.backup}`);
+    if (result.backup)
+      console.log(`Previous profile preserved at: ${result.backup}`);
     console.log(
       'Run agy from the repository. Sign in and approve folder trust if prompted.',
     );

@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
+import { FlaskConical } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
+import { Project } from '../types/empiric';
 import { EmptyState } from './EmptyState';
 import { WorkspaceStats } from './WorkspaceStats';
-import { Project } from '../types/empiric';
-import { FlaskConical } from 'lucide-react';
 
 describe('EmptyState', () => {
   it('renders icon, title, description and actions', () => {
@@ -20,9 +20,10 @@ describe('EmptyState', () => {
     expect(screen.getByRole('status').textContent).toContain(
       'Nessun progetto registrato',
     );
-    expect(screen.getByRole('button', { name: '+ Crea il primo Progetto' }))
-      .toBeTruthy;
-    expect(screen.getByRole('button', { name: 'Azzera ricerca' })).toBeTruthy;
+    expect(
+      screen.getByRole('button', { name: '+ Crea il primo Progetto' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Azzera ricerca' })).toBeTruthy();
   });
 
   it('renders without actions', () => {

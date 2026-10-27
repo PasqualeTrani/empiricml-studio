@@ -1,4 +1,5 @@
-import { GitBranch, Table2, Trash2 } from 'lucide-react';
+import { GitBranch, Table2 } from 'lucide-react';
+import { CardDeleteButton } from '../components/CardDeleteButton';
 import { ConnectionIcon } from '../components/ConnectionIcon';
 import { StatusBadge } from '../components/StatusBadge';
 import { formatTimestamp } from '../components/formatTimestamp';
@@ -31,6 +32,12 @@ function connectionRows(conn: Connector): [string, string][] {
       ['Descrizione', conn.description || '—'],
     ];
   }
+  return databaseConnectionRows(conn);
+}
+
+function databaseConnectionRows(conn: Connector): [string, string][] {
+  const cfg = conn.configuration;
+  const secrets = conn.configuredSecrets.length ? 'Configurate' : 'Default';
   if (conn.kind === 'bigquery') {
     return [
       ['Progetto', cfg.project || '—'],
@@ -104,18 +111,12 @@ export function ConnectionCard({
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <StatusBadge status={status} />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
+          <CardDeleteButton
+            onDelete={onDelete}
             className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-error p-1 rounded-md hover:bg-error/10 transition"
             aria-label={`Elimina connettore ${connector.name}`}
             title="Elimina connessione"
-          >
-            <Trash2 size={14} />
-          </button>
+          />
         </div>
       </div>
       <MetaRows rows={connectionRows(connector)} />
@@ -187,19 +188,13 @@ export function DatasetCard({
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <StatusBadge status={status} />
-          <button
-            type="button"
+          <CardDeleteButton
+            onDelete={onDelete}
             disabled={active}
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
             className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-error p-1 rounded-md hover:bg-error/10 transition disabled:opacity-30"
             aria-label={`Elimina dataset ${dataset.name}`}
             title="Elimina dataset"
-          >
-            <Trash2 size={14} />
-          </button>
+          />
         </div>
       </div>
       <MetaRows rows={rows} />
@@ -266,18 +261,12 @@ export function EtlCard({
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <StatusBadge status={etl.latestDatasetId ? 'active' : 'draft'} />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
+          <CardDeleteButton
+            onDelete={onDelete}
             className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-error p-1 rounded-md hover:bg-error/10 transition"
             aria-label={`Elimina ETL ${etl.name}`}
             title="Elimina ETL"
-          >
-            <Trash2 size={14} />
-          </button>
+          />
         </div>
       </div>
       <MetaRows rows={rows} />

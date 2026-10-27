@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   ArrowUpDown,
   BarChart3,
@@ -12,6 +11,7 @@ import {
   Plus,
   Table2,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { EtlOperation } from './types';
 
 export const ETL_DRAG_MIME = 'application/x-empiric-etl-operation';
@@ -130,7 +130,11 @@ export function EtlCatalog({
           {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
         </button>
       </header>
-      <div id="etl-catalog-body" className="etl-catalog-body" hidden={collapsed}>
+      <div
+        id="etl-catalog-body"
+        className="etl-catalog-body"
+        hidden={collapsed}
+      >
         <p className="etl-catalog-hint">
           Trascina un nodo sul canvas oppure clicca per aggiungerlo.
         </p>

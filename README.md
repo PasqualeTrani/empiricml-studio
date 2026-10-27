@@ -410,7 +410,11 @@ remove only their isolated volume on completion; the user workspace is preserved
 On hosts with Playwright browser dependencies installed, `E2E_LOCAL_BROWSER=1 make test-e2e`
 runs Chromium locally while keeping the API, worker and data in the same isolated
 Compose project. Set `PLAYWRIGHT_BROWSERS_PATH` to a directory under `/tmp` when
-Docker storage is limited. `E2E_SKIP_BUILD=1` reuses images only after verifying
+Docker storage is limited. Before the first local run, install Chromium and its
+host libraries with `npx playwright install --with-deps chromium`, using the same
+`PLAYWRIGHT_BROWSERS_PATH` as the test command. Downloading the browser alone
+does not install shared libraries such as libatk.
+`E2E_SKIP_BUILD=1` reuses images only after verifying
 that their sources and dependency versions match the working tree.
 For frontend development, `npm ci && npm run dev` starts Vite and proxies `/api`
 to port 8000. Production and user review use Docker Compose. Browser screenshots
@@ -597,28 +601,30 @@ and provide hover/focus feedback with reduced-motion support.
 
 ## Install quality tools
 
-Install the Python tools in isolated environments:
+Run from the repository with Node.js, Python, pipx, Git, curl and tar available
+(Linux or macOS, x64/arm64):
 
 ```sh
-pipx install commitizen==4.19.2
-pipx install pre-commit==4.6.2
-pipx ensurepath
+make install-tools
 ```
 
-Install Qlty **0.651.0** with the [official installer](https://docs.qlty.sh/cli/quickstart):
+`scripts/tool-versions.json` pins Commitizen **4.19.3**, pre-commit **4.7.0** and
+Qlty **0.662.0**. The installer checks actual versions, keeps matching installs,
+and replaces mismatched versions. Python tools use isolated pipx environments
+under `~/.local/share/pipx`, overriding system-wide pipx defaults. Qlty comes from
+the [official release](https://github.com/qltysh/qlty/releases/tag/v0.662.0), with
+its SHA-256 checksum verified before installation under `~/.qlty/bin`.
+Existing symlinked tool homes are preserved in sibling `.backup-*` directories
+before persistent directories are created. Installations survive `/tmp` cleanup.
 
-```sh
-curl -fsSL https://qlty.sh -o /tmp/install-qlty.sh
-QLTY_VERSION=0.651.0 sh /tmp/install-qlty.sh
-qlty --version
-qlty install
-npm run hooks:install
-```
-
-Restart your shell after changing PATH. Qlty installs pinned plugins in isolated
-environments. ESLint uses TypeScript 5.9.3 there; the app compiler remains unchanged.
-The backend runs on Python 3.12. Ruff
-formats single quotes to match the official Python quote fixer.
+Commands are exposed in `~/.local/bin`; pipx configures this path for future
+shells. For an already-open shell, run `export PATH="$HOME/.local/bin:$PATH"`.
+The command also installs pinned Qlty plugins and all three hook stages, including
+their environments. It can be rerun after interruption or a pin change. Downloads
+and rebuildable caches may use `/tmp`; installed tools and plugins stay persistent.
+ESLint uses TypeScript 5.9.3 in its isolated environment; the app compiler remains
+unchanged. The backend runs on Python 3.12. Ruff formats single quotes to match
+the official Python quote fixer.
 
 Hook installation uses pre-commit migration mode. Existing Git LFS hooks are
 preserved; pre-push becomes `pre-push.legacy`. Keep Git LFS installed and do not
@@ -644,11 +650,11 @@ mkdir -p "$PRE_COMMIT_HOME" "$BUILDX_CONFIG" "$npm_config_cache" "$TMPDIR"
 `BUILDX_CONFIG` relocates client state only; builds still need free Docker storage.
 `npm_config_cache` keeps hook plugin downloads off the workspace disk. A dedicated
 `TMPDIR` avoids permission failures when `/tmp/qlty` belongs to another user.
-Qlty 0.651.0 stores logs, caches and temporary files beneath its user home.
+Qlty 0.662.0 stores logs, caches and temporary files beneath its user home.
 `PRE_COMMIT_HOME` does not fix Qlty's read-only home or a dangling cache symlink.
 
 The following disposable container runs the unchanged toolchain tests using the
-installed Qlty 0.651.0, pre-commit 4.6.2 and Commitizen 4.19.2. It uses the
+installed Qlty 0.662.0, pre-commit 4.7.0 and Commitizen 4.19.3. It uses the
 Codespaces pipx and Python installation paths; adjust these mounts if your
 installation differs. The repository and installed tools are read-only, while
 the container's home and temporary directories are backed by writable `/tmp`.
@@ -702,6 +708,7 @@ and tool-cache directories separate from served assets.
 
 | Command                   | Purpose                                                         |
 | ------------------------- | --------------------------------------------------------------- |
+| `make install-tools`      | Install pinned CLI tools, Qlty plugins and Git hooks            |
 | `npm test`                | Scanner unit tests and Vitest/React Testing Library regressions |
 | `npm run test:toolchain`  | Isolated release, hook, and Python/duplication fixture tests    |
 | `npm run typecheck`       | Application TypeScript checks                                   |

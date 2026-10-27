@@ -1,43 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
 import { useModalFocus } from '../hooks/useModalFocus';
+import {
+  ConnectionSecrets,
+  ConnectionSettings,
+  defaultConfiguration,
+} from './ConnectionSettings';
 import {
   accessLocalFolder,
   cancelledPicker,
   isBrowserConnector,
 } from './localFiles';
-import { LocalFolderPicker } from './LocalFolderPicker';
-import { SourceBrowser } from './SourceBrowser';
 import type { Connector, ConnectorCatalog, EtlJob } from './types';
-
-const labels: Record<string, string> = {
-  host: 'Host',
-  port: 'Porta',
-  service: 'Nome servizio',
-  directory: 'Cartella sorgente',
-  dialect: 'Dialetto SQL',
-  path: 'Database SQLite del progetto',
-  project: 'Progetto cloud',
-  location: 'Località',
-  serviceAccount: 'JSON account di servizio',
-  account: 'Account',
-  user: 'Utente',
-  warehouse: 'Warehouse',
-  database: 'Database',
-  schema: 'Schema',
-  role: 'Ruolo',
-  password: 'Password',
-  privateKey: 'Chiave privata PEM',
-  hostname: 'Hostname',
-  httpPath: 'Percorso HTTP',
-  token: 'Token',
-  region: 'Regione',
-  bucket: 'Bucket',
-  prefix: 'Prefisso consentito',
-  accessKeyId: 'Access key ID',
-  secretAccessKey: 'Secret access key',
-};
 
 export function ConnectorForm({
   projectId,
@@ -68,65 +43,23 @@ export function ConnectorForm({
   };
   useModalFocus(true, close, focus);
 
-  useEffect(() => {
-    if (!test || !['queued', 'running'].includes(test.status)) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      void api<EtlJob>(`/jobs/${test.id}`, { signal: controller.signal })
-        .then((next) => {
-          setTest(next);
-          if (initial && next.status === 'completed') {
-            onTested?.(initial.id, 'active');
-          } else if (initial && next.status === 'failed') {
-            onTested?.(initial.id, 'error');
-          }
-        })
-        .catch((failure) => {
-          if (!controller.signal.aborted) setError(String(failure));
-        });
-    }, 1000);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [test, initial, onTested]);
+  useConnectionTestPolling({ test, setTest, initial, onTested, setError });
 
   const entry = catalog.find((item) => item.kind === kind);
-  const fields = entry?.fields.filter(
-    (name) =>
-      kind !== 'sql' ||
-      !['database', 'service'].includes(name) ||
-      name === (configuration.dialect === 'oracle' ? 'service' : 'database'),
-  );
   const testing = !!test && ['queued', 'running'].includes(test.status);
 
-  async function verifyConnection() {
-    if (!initial || busy || testing) return;
-    setBusy(true);
-    setError('');
-    try {
-      if (isBrowserConnector({ ...initial, kind, configuration })) {
-        await accessLocalFolder(configuration);
-        setTest({
-          id: initial.id,
-          status: 'completed',
-          error: null,
-          createdAt: new Date().toISOString(),
-          result: { message: 'Accesso alla cartella del PC verificato' },
-        });
-        onTested?.(initial.id, 'active');
-      } else {
-        setTest(await post<EtlJob>(`/connectors/${initial.id}/tests`, {}));
-      }
-    } catch (failure) {
-      if (!cancelledPicker(failure)) {
-        setError(String(failure));
-        onTested?.(initial.id, 'error');
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
+  const verifyConnection = () =>
+    verifySavedConnection({
+      initial,
+      busy,
+      testing,
+      kind,
+      configuration,
+      setBusy,
+      setError,
+      setTest,
+      onTested,
+    });
 
   return (
     <div
@@ -137,38 +70,19 @@ export function ConnectorForm({
     >
       <form
         className="editor-panel canvas-dialog etl-form relative w-full max-w-xl card border-ink-600 shadow-2xl animate-slide-up max-h-[90vh] flex flex-col"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          if (busy) return;
-          setBusy(true);
-          setError('');
-          const data = new FormData(event.currentTarget);
-          if (kind === 'local' && configuration.location !== 'browser') {
-            setError('Seleziona una cartella sul tuo PC.');
-            setBusy(false);
-            return;
-          }
-          const body = {
-            name: data.get('name'),
-            description: data.get('description'),
+        onSubmit={(event) =>
+          void submitConnector(event, {
+            busy,
+            setBusy,
+            setError,
             kind,
             configuration,
             secrets,
-          };
-          try {
-            if (initial)
-              await api(`/connectors/${initial.id}`, {
-                method: 'PUT',
-                body: JSON.stringify(body),
-              });
-            else await post(`/projects/${projectId}/connectors`, body);
-            onSaved();
-          } catch (failure) {
-            setError(String(failure));
-          } finally {
-            setBusy(false);
-          }
-        }}
+            initial,
+            projectId,
+            onSaved,
+          })
+        }
       >
         <header className="flex items-start justify-between px-6 py-4 border-b border-ink-700">
           <div>
@@ -230,92 +144,18 @@ export function ConnectorForm({
                 ))}
               </select>
             </label>
-            {fields?.map((name) =>
-              kind === 'local' && name === 'directory' ? (
-                <LocalFolderPicker
-                  key={name}
-                  configuration={configuration}
-                  onChange={setConfiguration}
-                />
-              ) : ['path', 'directory'].includes(name) ? (
-                <div key={name} className="etl-field">
-                  <span>{labels[name]}</span>
-                  <SourceBrowser
-                    value={configuration[name] || ''}
-                    files={name === 'path'}
-                    onChange={(value) =>
-                      setConfiguration({ ...configuration, [name]: value })
-                    }
-                  />
-                </div>
-              ) : (
-                <label
-                  key={name}
-                  className="block text-sm font-medium text-slate-300"
-                >
-                  {labels[name] || name}
-                  {name === 'dialect' ? (
-                    <select
-                      value={configuration[name] || ''}
-                      className="input mt-1.5"
-                      onChange={(event) =>
-                        setConfiguration({
-                          ...configuration,
-                          [name]: event.target.value,
-                          port: ports[event.target.value] || '',
-                        })
-                      }
-                    >
-                      <option value="">Scegli dialetto</option>
-                      {[
-                        ['postgres', 'PostgreSQL'],
-                        ['mysql', 'MySQL'],
-                        ['tsql', 'SQL Server'],
-                        ['oracle', 'Oracle'],
-                      ].map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      value={configuration[name] || ''}
-                      className="input mt-1.5"
-                      onChange={(event) =>
-                        setConfiguration({
-                          ...configuration,
-                          [name]: event.target.value,
-                        })
-                      }
-                    />
-                  )}
-                </label>
-              ),
-            )}
-            {entry?.secrets.map((name) => (
-              <label
-                key={name}
-                className="block text-sm font-medium text-slate-300"
-              >
-                {labels[name] || name}
-                {initial?.configuredSecrets.includes(name) && ' · configurato'}
-                <input
-                  type="password"
-                  autoComplete="new-password"
-                  value={secrets[name] || ''}
-                  className="input mt-1.5"
-                  placeholder={
-                    initial?.configuredSecrets.includes(name)
-                      ? 'Lascia invariato per conservare'
-                      : ''
-                  }
-                  onChange={(event) =>
-                    setSecrets({ ...secrets, [name]: event.target.value })
-                  }
-                />
-              </label>
-            ))}
+            <ConnectionSettings
+              kind={kind}
+              configuration={configuration}
+              setConfiguration={setConfiguration}
+              entry={entry}
+            />
+            <ConnectionSecrets
+              initial={initial}
+              entry={entry}
+              secrets={secrets}
+              setSecrets={setSecrets}
+            />
           </fieldset>
           <p className="text-xs text-slate-400">
             Le query e i file da leggere si scelgono nei Dataset. Usa
@@ -364,15 +204,138 @@ export function ConnectorForm({
   );
 }
 
-const ports: Record<string, string> = {
-  postgresql: '5432',
-  postgres: '5432',
-  mysql: '3306',
-  sqlserver: '1433',
-  tsql: '1433',
-  oracle: '1521',
-  redshift: '5439',
-};
-function defaultConfiguration(kind: string): Record<string, string> {
-  return ports[kind] ? { port: ports[kind] } : {};
+function useConnectionTestPolling({
+  test,
+  setTest,
+  initial,
+  onTested,
+  setError,
+}: Pick<
+  ConnectionTestContext,
+  'initial' | 'setTest' | 'onTested' | 'setError'
+> & { test: EtlJob | null }) {
+  useEffect(() => {
+    if (!test || !['queued', 'running'].includes(test.status)) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void api<EtlJob>(`/jobs/${test.id}`, { signal: controller.signal })
+        .then((next) => {
+          setTest(next);
+          if (initial && next.status === 'completed') {
+            onTested?.(initial.id, 'active');
+          } else if (initial && next.status === 'failed') {
+            onTested?.(initial.id, 'error');
+          }
+        })
+        .catch((failure) => {
+          if (!controller.signal.aborted) setError(String(failure));
+        });
+    }, 1000);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [test, initial, onTested, setTest, setError]);
+}
+
+interface ConnectionTestContext {
+  initial?: Connector;
+  busy: boolean;
+  testing: boolean;
+  kind: string;
+  configuration: Record<string, string>;
+  setBusy: (value: boolean) => void;
+  setError: (value: string) => void;
+  setTest: (value: EtlJob) => void;
+  onTested?: (id: string, status: 'active' | 'error') => void;
+}
+async function verifySavedConnection({
+  initial,
+  busy,
+  testing,
+  kind,
+  configuration,
+  setBusy,
+  setError,
+  setTest,
+  onTested,
+}: ConnectionTestContext) {
+  if (!initial || busy || testing) return;
+  setBusy(true);
+  setError('');
+  try {
+    if (isBrowserConnector({ ...initial, kind, configuration })) {
+      await accessLocalFolder(configuration);
+      setTest({
+        id: initial.id,
+        status: 'completed',
+        error: null,
+        createdAt: new Date().toISOString(),
+        result: { message: 'Accesso alla cartella del PC verificato' },
+      });
+      onTested?.(initial.id, 'active');
+    } else {
+      setTest(await post<EtlJob>(`/connectors/${initial.id}/tests`, {}));
+    }
+  } catch (failure) {
+    if (!cancelledPicker(failure)) {
+      setError(String(failure));
+      onTested?.(initial.id, 'error');
+    }
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function submitConnector(
+  event: import('react').FormEvent<HTMLFormElement>,
+  {
+    busy,
+    setBusy,
+    setError,
+    kind,
+    configuration,
+    secrets,
+    initial,
+    projectId,
+    onSaved,
+  }: Pick<
+    ConnectionTestContext,
+    'busy' | 'setBusy' | 'setError' | 'kind' | 'configuration' | 'initial'
+  > & {
+    secrets: Record<string, string>;
+    projectId: string;
+    onSaved: () => void;
+  },
+) {
+  event.preventDefault();
+  if (busy) return;
+  setBusy(true);
+  setError('');
+  const data = new FormData(event.currentTarget);
+  if (kind === 'local' && configuration.location !== 'browser') {
+    setError('Seleziona una cartella sul tuo PC.');
+    setBusy(false);
+    return;
+  }
+  const body = {
+    name: data.get('name'),
+    description: data.get('description'),
+    kind,
+    configuration,
+    secrets,
+  };
+  try {
+    if (initial)
+      await api(`/connectors/${initial.id}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      });
+    else await post(`/projects/${projectId}/connectors`, body);
+    onSaved();
+  } catch (failure) {
+    setError(String(failure));
+  } finally {
+    setBusy(false);
+  }
 }

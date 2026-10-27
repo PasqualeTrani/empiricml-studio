@@ -64,9 +64,7 @@ for (const width of [1280]) {
         json: { detail: 'Active jobs prevent deletion' },
       });
     });
-    await page
-      .getByRole('button', { name: 'Elimina definitivamente' })
-      .click();
+    await page.getByRole('button', { name: 'Elimina definitivamente' }).click();
     await expect(
       page.getByRole('button', { name: 'Elimina definitivamente' }),
     ).toBeDisabled();

@@ -71,11 +71,7 @@ def process_one():
         return True
     try:
         if kind == 'feature-selection':
-            result = (
-                run_selection(job_values)
-                if job_values.get('analysisMode') == 'saved-folds'
-                else select_features(dataset, lab, job_values)
-            )
+            result = select_job_features(dataset, lab, job_values)
         elif kind == 'test-evaluation':
             result = evaluate_test(dataset, test_dataset, lab, job_values)
         elif kind == 'feature-importance':
@@ -84,18 +80,7 @@ def process_one():
             result = preview(dataset, lab, config)
         else:
             result = train_experiment(dataset, lab, job_values, test_dataset)
-        with session() as db:
-            native_id = None
-            if kind == 'experiment':
-                result, native_id, lab_values = result
-                update(db.get(Record, lab['id']), **lab_values)
-            update(
-                db.get(Record, identifier),
-                nativeExperimentId=native_id,
-                status='completed',
-                result=result,
-                finishedAt=now(),
-            )
+        complete_job(identifier, kind, lab, result)
     except Exception as error:
         logger.exception('Job %s failed', identifier)
         with session() as db:
@@ -124,6 +109,27 @@ def main():
             if not process_one():
                 time.sleep(1)
             (DATA_DIR / f'{name}.heartbeat').touch()
+
+
+def complete_job(identifier, kind, lab, result):
+    with session() as db:
+        native_id = None
+        if kind == 'experiment':
+            result, native_id, lab_values = result
+            update(db.get(Record, lab['id']), **lab_values)
+        update(
+            db.get(Record, identifier),
+            nativeExperimentId=native_id,
+            status='completed',
+            result=result,
+            finishedAt=now(),
+        )
+
+
+def select_job_features(dataset, lab, job_values):
+    if job_values.get('analysisMode') == 'saved-folds':
+        return run_selection(job_values)
+    return select_features(dataset, lab, job_values)
 
 
 if __name__ == '__main__':

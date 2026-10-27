@@ -143,16 +143,8 @@ def snapshot_inputs(db, project_id, definition, target):
             raise ValueError(f'Node {node_id}: needs configuration')
         node_inputs(node, incoming[node_id])
         if node['operation'] == 'extract':
-            if set(node['parameters']) != {'datasetId'}:
-                raise ValueError('Extract requires only datasetId')
-            dataset_id = node['parameters']['datasetId']
-            dataset = require(db, dataset_id, 'project-dataset')
-            if dataset.parent_id != project_id:
-                raise ValueError('Dataset belongs to another project')
-            version_id = dataset.data.get('currentVersionId')
-            if not version_id:
-                raise ValueError('Dataset has no ready version')
-            snapshots[dataset_id] = deepcopy(require(db, version_id, 'dataset').data)
+            dataset_id, snapshot = snapshot_dataset(db, project_id, node)
+            snapshots[dataset_id] = snapshot
         else:
             validate_node(node)
     return snapshots
@@ -204,3 +196,16 @@ def submit_test(db, identifier):
             identifier,
         )
     )
+
+
+def snapshot_dataset(db, project_id, node):
+    if set(node['parameters']) != {'datasetId'}:
+        raise ValueError('Extract requires only datasetId')
+    dataset_id = node['parameters']['datasetId']
+    dataset = require(db, dataset_id, 'project-dataset')
+    if dataset.parent_id != project_id:
+        raise ValueError('Dataset belongs to another project')
+    version_id = dataset.data.get('currentVersionId')
+    if not version_id:
+        raise ValueError('Dataset has no ready version')
+    return dataset_id, deepcopy(require(db, version_id, 'dataset').data)

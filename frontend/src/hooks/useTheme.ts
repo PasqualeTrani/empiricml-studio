@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 const THEME_STORAGE_KEY = 'empiricml_studio_theme';
 export function useTheme() {
-  const theme: 'dark' = 'dark';
+  const theme = 'dark' as const;
 
   useEffect(() => {
     document.documentElement.classList.add('dark');

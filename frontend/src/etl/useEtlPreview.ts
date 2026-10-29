@@ -39,6 +39,7 @@ export function useEtlPreview(
   id: string,
   definition: EtlDefinition,
   versions: string,
+  notebookId?: string,
 ) {
   const signature = JSON.stringify([schemaDefinition(definition), versions]);
   const current = useRef(signature);
@@ -60,7 +61,13 @@ export function useEtlPreview(
       sequence === generation.current && current.current === signature;
     setState({ signature, nodeId, phase: 'submitting' });
     try {
-      const job = await post<EtlJob>(`/etls/${id}/previews`, { etl, nodeId });
+      const job = await submitPreview({
+        id,
+        notebookId,
+        definition,
+        etl,
+        nodeId,
+      });
       if (isCurrent()) setState(received(job, signature, nodeId));
       return true;
     } catch (error) {
@@ -113,4 +120,23 @@ function usePreviewJob(
       controller.abort();
     };
   }, [active, current, generation, setState]);
+}
+
+function submitPreview({
+  id,
+  notebookId,
+  definition,
+  etl,
+  nodeId,
+}: {
+  id: string;
+  notebookId?: string;
+  definition: EtlDefinition;
+  etl: unknown;
+  nodeId: string;
+}) {
+  return post<EtlJob>(
+    notebookId ? `/diagrams/${notebookId}/previews` : `/etls/${id}/previews`,
+    notebookId ? { definition, nodeId } : { etl, nodeId },
+  );
 }

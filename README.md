@@ -423,7 +423,7 @@ are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 Browser regression coverage targets desktop mouse/trackpad and keyboard use,
 with windows at least 1000px wide. The matrix includes 1000x360 short windows,
 resizing with unfinished inputs, focus and keyboard navigation, overflow and
-footer reachability, normal pipeline scrolling, and Schema canvas navigation.
+footer reachability, normal pipeline scrolling, and Notebook canvas navigation.
 The browser cases keep distinct functional workflows, including real backend
 training, binary classification, derived experiments, feature selection, and
 external test evaluation. Mobile/touch replicas are outside this test scope;
@@ -861,11 +861,11 @@ jobs protect ancestors from deletion; completed histories cascade with the sourc
 Restarts interrupt running jobs and preserve queued jobs; failures publish no
 partial results. No SQL migration or rewriting of historical records is required.
 
-## Knowledge: Docs and Schema
+## Knowledge: Docs, Notebook and Dashboard
 
-Each project has independent Docs and Schema collections. Open a card to edit it
+Each project has independent Docs and Notebook collections. Open a card to edit it
 below the shared navbar, and return to the collection to restore the selected tab.
-Notebook remains a placeholder. Resource deletion uses a confirmation dialog;
+Dashboard remains a placeholder. Resource deletion uses a confirmation dialog;
 deleting a project also deletes its documents and diagrams.
 
 Docs uses a visual Markdown editor with headings, bold, italic, strikethrough,
@@ -884,7 +884,7 @@ Markdown delimiters while preserving supported formatting. Undo/redo applies to
 the current editing session. The sheet fills available width. The mode button
 shows a pencil while editing and a lock while reading; its tooltip describes the switch.
 
-Schema has three exclusive toolbar modes: lock blocks all edits and navigation;
+Notebook has three exclusive toolbar modes: lock blocks all edits and navigation;
 hand allows pan, zoom and fit but no edits, insertion, deletion or undo/redo;
 select allows editing and navigation. Choosing a tool activates it directly.
 In select mode, Shift/Ctrl/Cmd-click selects mixed shapes/connections; dragging
@@ -914,6 +914,48 @@ explicitly reload the server version. Resource revisions are checked atomically
 in SQLite. Dedicated collection/detail endpoints keep document bodies and
 versioned diagram JSON out of workspace polling. Technical canvas nodes are not
 persisted.
+
+### Static Notebook charts
+
+The trend button opens a large dialog with **Prepara i dati** and
+**Configura il grafico**. Data preparation shares the ordinary ETL catalog,
+canvas, node dialogs, schema analysis and five-row node previews. It accepts
+an Extract-only graph and never saves an ETL or publishes a Dataset. Chart
+execution uses the complete output, independently of the node preview.
+
+Five chart types are available: Trend (numeric or temporal X), side-by-side
+Bars (categorical X), Scatter (numeric X/Y), equal-width Histogram (1–100 bins,
+default 20), and Table/Pivot (ordered columns, 50 rows per page). Trend, Bars
+and Scatter support multiple measures and optional series grouping. They do
+not aggregate: duplicate categories in a bar series require explicit ETL
+aggregation. Prepare pivots in the ETL. Missing and nonfinite observations
+are reported; lines preserve missing-value gaps and empty results have an
+explicit empty state. SVG charts expose values through hover and arrow keys.
+
+Generate a preview and confirm **Inserisci nel Notebook** to insert or replace
+a chart as one undoable operation. Double-click or **Modifica grafico** reopens
+the dialog. **Rigenera** explicitly snapshots current Dataset versions at job
+submission. Source changes never update a saved chart automatically. Closing,
+cancelling, errors and obsolete responses leave the previous canvas unchanged.
+
+Notebook uses the existing `diagrams` identifiers and endpoints. Version-1
+canvases remain readable without migration on opening; inserting a chart uses
+version 2. Chart elements retain lightweight immutable resource references.
+Notebook-owned `notebook-chart` records hold only the rendering snapshot, ETL
+and chart configuration, source version IDs and generation timestamp; they load
+through dedicated endpoints, outside workspace polling. Old snapshots remain
+until Notebook deletion, supporting undo and concurrent editing. Copying a
+Notebook duplicates all referenced resources, including locally unsaved edits.
+Charts survive source deletion; new runs still require valid project-owned
+sources. Deleting a Notebook deletes its resources and jobs.
+
+Notebook schema and node-preview jobs belong to the preview worker; full chart
+runs use the main worker. They share ETL subprocess supervision, timeout,
+interruption recovery and active-source deletion protection. Each snapshot is
+limited to 10,000 total points, 20 series, 50,000 table cells and 2 MiB including
+configuration. Histogram limits apply to its aggregated bins. Exceeding a limit
+fails explicitly and asks for ETL filters or aggregation; there is no sampling,
+silent truncation, automatic refresh or cross-filtering.
 
 ### Persistent laboratory Best and execution controls
 

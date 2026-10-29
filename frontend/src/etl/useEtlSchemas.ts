@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
+import { awaitJob, type JobResult } from './awaitJob';
 import type { EtlDefinition, EtlSchemas } from './types';
 
 export function schemaDefinition(definition: EtlDefinition) {
@@ -43,6 +44,7 @@ export function useEtlSchemas(
   id: string,
   definition: EtlDefinition,
   versions: string,
+  notebookId?: string,
 ) {
   const signature = JSON.stringify(schemaDefinition(definition));
   const keys = fingerprints(definition, versions);
@@ -60,11 +62,7 @@ export function useEtlSchemas(
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      void api<EtlSchemas>(`/etls/${id}/schemas`, {
-        method: 'POST',
-        body: signature,
-        signal: controller.signal,
-      })
+      void requestSchemas(id, notebookId, signature, controller.signal)
         .then((data) => {
           if (
             !controller.signal.aborted &&
@@ -85,7 +83,7 @@ export function useEtlSchemas(
       controller.abort();
     };
     // The serialized graph excludes labels and canvas geometry.
-  }, [id, signature, versions]);
+  }, [id, signature, versions, notebookId]);
   const nodes = Object.fromEntries(
     Object.entries(response?.data.nodes || {}).filter(
       ([nodeId]) => keys[nodeId] === response?.keys[nodeId],
@@ -98,4 +96,21 @@ export function useEtlSchemas(
         ? failure.message
         : '',
   };
+}
+
+async function requestSchemas(
+  id: string,
+  notebookId: string | undefined,
+  body: string,
+  signal: AbortSignal,
+) {
+  const path = notebookId
+    ? `/diagrams/${notebookId}/schemas`
+    : `/etls/${id}/schemas`;
+  const response = await api<EtlSchemas | JobResult<EtlSchemas>>(path, {
+    method: 'POST',
+    body,
+    signal,
+  });
+  return 'status' in response ? awaitJob(response, signal) : response;
 }

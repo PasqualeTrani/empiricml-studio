@@ -5,11 +5,19 @@ import shutil
 from fastapi import HTTPException
 from studio.dataset_paths import dataset_path
 from studio.db import DATA_DIR, update
+from studio.etls import ETL_JOBS
 from studio.records import records
 
 
 def protect_etl_dependencies(db, children):
     deleting = {record.id for record in children}
+    if any(
+        record.kind == 'notebook-chart' and record.parent_id not in deleting
+        for record in children
+    ):
+        raise HTTPException(
+            409, 'Chart resources are retained until their Notebook is deleted'
+        )
     for dataset in records(db, 'project-dataset'):
         if dataset.id not in deleting and (
             {
@@ -46,7 +54,7 @@ def protect_etl_references(db, deleting):
 
 
 def protect_active_jobs(db, deleting):
-    for kind in ['etl-run', 'etl-preview', 'dataset-refresh', 'connector-test']:
+    for kind in ETL_JOBS:
         for job in records(db, kind):
             if job.id not in deleting and job.data['status'] in {'queued', 'running'}:
                 references = (

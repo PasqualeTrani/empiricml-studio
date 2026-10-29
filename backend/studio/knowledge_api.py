@@ -1,8 +1,9 @@
 """Dedicated Knowledge endpoints; bodies never enter workspace polling."""
 
 from fastapi import APIRouter, UploadFile
-from studio import knowledge
+from studio import knowledge, notebook_jobs
 from studio.db import session
+from studio.etl_schemas import EtlDefinition
 from studio.knowledge_schemas import (
     DiagramInput,
     DiagramUpdate,
@@ -10,6 +11,7 @@ from studio.knowledge_schemas import (
     DocumentUpdate,
 )
 from studio.markdown_upload import MAX_MARKDOWN_BYTES, markdown_document
+from studio.notebook_schemas import ChartSubmission, NotebookPreview
 from studio.records import require
 
 router = APIRouter(prefix='/api/v1')
@@ -71,3 +73,33 @@ async def upload_document(project_id: str, file: UploadFile):
             return knowledge.create(db, project_id, 'document', body)
     finally:
         await file.close()
+
+
+@router.post('/diagrams/{identifier}/schemas', status_code=202)
+def notebook_schemas(identifier: str, body: EtlDefinition):
+    with session() as db:
+        return notebook_jobs.submit(db, identifier, body, 'notebook-schemas')
+
+
+@router.post('/diagrams/{identifier}/previews', status_code=202)
+def notebook_preview(identifier: str, body: NotebookPreview):
+    with session() as db:
+        return notebook_jobs.submit(db, identifier, body, 'notebook-preview')
+
+
+@router.post('/diagrams/{identifier}/charts', status_code=202)
+def notebook_chart(identifier: str, body: ChartSubmission):
+    with session() as db:
+        return notebook_jobs.submit(db, identifier, body, 'notebook-run')
+
+
+@router.get('/diagrams/{identifier}/charts/{asset_id}')
+def notebook_asset(identifier: str, asset_id: str):
+    with session() as db:
+        return notebook_jobs.asset(db, identifier, asset_id)
+
+
+@router.post('/diagrams/{identifier}/copies', status_code=201)
+def notebook_copy(identifier: str, body: DiagramInput):
+    with session() as db:
+        return notebook_jobs.copy_notebook(db, identifier, body)

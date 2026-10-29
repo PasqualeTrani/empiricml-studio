@@ -12,7 +12,7 @@ from studio.browser_inputs import cleanup_input, input_path
 from studio.connector_secrets import safe_error
 from studio.connectors import connector, extract, scan_file
 from studio.dataset_paths import dataset_path
-from studio.db import DATA_DIR, Record, insert_record, now, session, update
+from studio.db import DATA_DIR, Record, insert, insert_record, now, session, update
 from studio.etl_graph import compile_graph
 from studio.etl_schemas import FileExtract
 from studio.serialization import json_safe
@@ -27,11 +27,11 @@ def execute(job, kind):
                 f'Connection test failed ({type(error).__name__}); verify settings and credentials'
             ) from None
     config = job['configuration']
-    if kind == 'etl-schemas':
+    if kind in {'etl-schemas', 'notebook-schemas'}:
         from studio.etl_analysis import analyze_graph
 
         return analyze_graph(config['definition'], job['datasets'], job['issues'])
-    target = job.get('nodeId') if kind == 'etl-preview' else None
+    target = job.get('nodeId') if kind in {'etl-preview', 'notebook-preview'} else None
     if kind == 'dataset-refresh':
         source = config['source']
         if job.get('localInput'):
@@ -46,13 +46,22 @@ def execute(job, kind):
         frame, disconnected = compile_graph(
             config['definition'], job['datasets'], target
         )
-    if kind == 'etl-preview':
+    if kind == 'notebook-run':
+        from studio.notebook_charts import generate_chart
+
+        return generate_chart(frame, job)
+    if kind in {'etl-preview', 'notebook-preview'}:
         result = frame.limit(5).collect()
         return {
             'columns': columns(result.schema),
             'rows': json_safe(result.to_dicts()),
             'disconnected': disconnected,
         }
+    return materialize_output(frame, job, kind)
+
+
+def materialize_output(frame, job, kind):
+    config = job['configuration']
     path = DATA_DIR / job['output']['path']
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.partial')
@@ -126,7 +135,7 @@ def controlled_execute(job, kind):
                 DATA_DIR
                 / (
                     'preview-worker.heartbeat'
-                    if kind == 'etl-preview'
+                    if kind in {'etl-preview', 'notebook-preview', 'notebook-schemas'}
                     else 'worker.heartbeat'
                 )
             ).touch()
@@ -153,6 +162,10 @@ def process_etl(job, kind):
     try:
         result = controlled_execute(job, kind)
         with session() as db:
+            if kind == 'notebook-run':
+                owner = db.get(Record, job['id']).parent_id
+                resource = insert(db, 'notebook-chart', result, owner)
+                result = {'snapshotId': resource['id']}
             if kind in {'etl-run', 'dataset-refresh'}:
                 if not dataset_path(result).is_file():
                     raise ValueError('Output file is missing')

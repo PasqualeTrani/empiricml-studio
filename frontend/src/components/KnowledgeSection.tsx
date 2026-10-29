@@ -18,7 +18,7 @@ function useKnowledgeSection({
   onOpen,
   refreshKey = 0,
 }: KnowledgeSectionProps) {
-  const [tab, setTab] = useState<Collection | 'notebook'>('documents');
+  const [tab, setTab] = useState<Collection | 'dashboard'>('documents');
   const [items, setItems] = useState<Summary[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ function useKnowledgeSection({
     if (loadedCollection.current !== collectionKey) setLoading(true);
     loadedCollection.current = collectionKey;
     setError('');
-    if (tab === 'notebook') return;
+    if (tab === 'dashboard') return;
     api<Summary[]>(`/projects/${projectId}/${tab}`)
       .then((result) => {
         if (active) {
@@ -99,8 +99,8 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
           {(
             [
               ['documents', 'Docs'],
-              ['diagrams', 'Schema'],
-              ['notebook', 'Notebook'],
+              ['diagrams', 'Notebook'],
+              ['dashboard', 'Dashboard'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -115,17 +115,17 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
         </div>
         <KnowledgeActions state={state} />
       </div>
-      {tab !== 'notebook' && (
+      {tab !== 'dashboard' && (
         <h2 className="text-xl font-semibold mb-5">
-          {tab === 'documents' ? 'Docs' : 'Schema'}
+          {tab === 'documents' ? 'Docs' : 'Notebook'}
         </h2>
       )}
       {error && <p role="alert">{error}</p>}
       <KnowledgeCollection state={state} />
       <ConfirmDeleteModal
         isOpen={!!deleting}
-        title={tab === 'documents' ? 'Elimina documento' : 'Elimina schema'}
-        itemType={tab === 'documents' ? 'documento' : 'schema'}
+        title={tab === 'documents' ? 'Elimina documento' : 'Elimina notebook'}
+        itemType={tab === 'documents' ? 'documento' : 'notebook'}
         itemName={deleting?.title || ''}
         onCancel={() => setDeleting(null)}
         onConfirm={async () => {
@@ -152,7 +152,7 @@ function KnowledgeActions({
   const { tab, file, perform, projectId, busy } = state;
   return (
     <>
-      {tab !== 'notebook' && (
+      {tab !== 'dashboard' && (
         <div className="flex gap-2">
           {tab === 'documents' && (
             <>
@@ -193,7 +193,9 @@ function KnowledgeActions({
                 () =>
                   post<Resource>(`/projects/${projectId}/${tab}`, {
                     title:
-                      tab === 'documents' ? 'Nuovo documento' : 'Nuovo schema',
+                      tab === 'documents'
+                        ? 'Nuovo documento'
+                        : 'Nuovo notebook',
                   }),
                 event.currentTarget,
               )
@@ -204,7 +206,7 @@ function KnowledgeActions({
               className="new-experiment-plus"
               aria-hidden="true"
             />
-            {tab === 'documents' ? 'Nuovo documento' : 'Nuovo schema'}
+            {tab === 'documents' ? 'Nuovo documento' : 'Nuovo notebook'}
           </button>
         </div>
       )}
@@ -223,12 +225,12 @@ function KnowledgeCollection({
   const { tab, loading, items, busy, perform, setDeleting } = state;
   return (
     <>
-      {tab === 'notebook' ? (
+      {tab === 'dashboard' ? (
         <div className="card p-16 text-center">
-          <h2>Notebook</h2>
-          <p>I notebook arriveranno presto.</p>
+          <h2>Dashboard</h2>
+          <p>Le dashboard arriveranno presto.</p>
           <button disabled className="btn-secondary mt-6">
-            Nuovo notebook
+            Nuova dashboard
           </button>
         </div>
       ) : loading ? (
@@ -237,7 +239,7 @@ function KnowledgeCollection({
         <div className="knowledge-grid">
           {items.length === 0 && (
             <p>
-              Nessun {tab === 'documents' ? 'documento' : 'schema'}. Crea il
+              Nessun {tab === 'documents' ? 'documento' : 'notebook'}. Crea il
               primo per iniziare.
             </p>
           )}
@@ -259,7 +261,7 @@ function KnowledgeCollection({
               </button>
               <button
                 className="card-delete"
-                aria-label={`Elimina ${tab === 'documents' ? 'documento' : 'schema'} ${item.title}`}
+                aria-label={`Elimina ${tab === 'documents' ? 'documento' : 'notebook'} ${item.title}`}
                 onClick={() => setDeleting(item)}
               >
                 <Trash2 size={16} />

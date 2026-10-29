@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { Connection, Definition, Shape } from './types';
 export const DiagramContext = createContext<{
+  notebookId?: string;
+  editChart?: (shape: Shape) => void;
   definition: Definition;
   interactive: boolean;
   shape: (id: string, update: Partial<Shape>) => void;

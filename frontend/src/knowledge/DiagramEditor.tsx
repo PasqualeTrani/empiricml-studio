@@ -1,3 +1,6 @@
+import { ChartBuilder } from './ChartBuilder';
+import { ChartNode } from './ChartNode';
+import { useNotebookCharts } from './useNotebookCharts';
 import {
   Background,
   Controls,
@@ -25,10 +28,12 @@ function AnchorNode() {
     </>
   );
 }
-const nodeTypes = { shape: ShapeNode, anchor: AnchorNode };
+const nodeTypes = { chart: ChartNode, shape: ShapeNode, anchor: AnchorNode };
 const edgeTypes = { connection: ConnectionEdge };
 
 export default function DiagramEditor(props: {
+  notebookId?: string;
+  projectId?: string;
   initial: Definition;
   onChange: (definition: Definition) => void;
 }) {
@@ -40,13 +45,18 @@ export default function DiagramEditor(props: {
 }
 
 function Canvas({
+  notebookId,
+  projectId,
   initial,
   onChange,
 }: {
+  notebookId?: string;
+  projectId?: string;
   initial: Definition;
   onChange: (definition: Definition) => void;
 }) {
   const state = useDiagramCanvas({ initial, onChange });
+  const charts = useNotebookCharts(state);
   const {
     history,
     selected,
@@ -69,6 +79,8 @@ function Canvas({
   return (
     <DiagramContext.Provider
       value={{
+        notebookId,
+        editChart: (shape) => charts.setChart({ shape }),
         definition: history.value,
         interactive,
         shape,
@@ -82,7 +94,7 @@ function Canvas({
         className={`diagram-canvas ${tool === 'hand' ? 'diagram-hand-mode' : ''} ${locked ? 'diagram-locked' : ''}`}
         tabIndex={0}
         role="region"
-        aria-label="Canvas schema"
+        aria-label="Canvas Notebook"
         onKeyDown={(event) => handleDiagramKey(event, state)}
         onDragOver={(event) => {
           if (!interactive) return;
@@ -141,6 +153,7 @@ function Canvas({
         </ReactFlow>
         <DiagramHistory history={history} interactive={interactive} />
         <DiagramCatalog
+          addChart={notebookId ? () => charts.setChart({}) : undefined}
           color={color}
           setColor={(next) => changeDiagramColor(next, state)}
           locked={locked}
@@ -160,6 +173,15 @@ function Canvas({
           updateConnection={connection}
         />
       </div>
+      {charts.chart && notebookId && projectId && (
+        <ChartBuilder
+          notebookId={notebookId}
+          projectId={projectId}
+          snapshotId={charts.chart.shape?.snapshotId}
+          onClose={() => charts.setChart(null)}
+          onConfirm={charts.insertChart}
+        />
+      )}
     </DiagramContext.Provider>
   );
 }

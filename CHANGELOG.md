@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.6.0 (2026-10-29)
+
+### Feat
+
+- add static Notebook charts with shared ETL preparation
+
 ## v2.5.0 (2026-10-27)
 
 ### Feat

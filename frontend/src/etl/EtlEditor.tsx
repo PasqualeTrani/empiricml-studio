@@ -1,17 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { api } from '../api';
-import { EtlCatalog } from './EtlCatalog';
-import { EtlDiagram } from './EtlDiagram';
+import { useRef, useState } from 'react';
 import { EtlResults } from './EtlResults';
-import { NodePanel } from './NodePanel';
+import { EtlWorkspace } from './EtlWorkspace';
+import { useEtlSources } from './useEtlSources';
 import './etl.css';
-import {
-  allNodesReachOutput,
-  hasRequiredInputs,
-  nextNodeLabel,
-  nodeDisplayName,
-  resolveOutputNode,
-} from './etlGraphHelpers';
+import { allNodesReachOutput, nodeDisplayName } from './etlGraphHelpers';
 import type { Etl, EtlNode, EtlOperation, ProjectDataset } from './types';
 import { useEtlEditor } from './useEtlEditor';
 import { useEtlSchemas } from './useEtlSchemas';
@@ -37,7 +29,6 @@ export function EtlEditor({
   const [selected, setSelected] = useState(
     () => initial.definition.output || initial.definition.nodes[0]?.id || '',
   );
-  const [editingNode, setEditingNode] = useState<EtlNode | null>(null);
 
   useEtlSources(initial.projectId, { setCatalog, setDatasets, setError });
 
@@ -45,22 +36,6 @@ export function EtlEditor({
   const active = editor.runs.some((run) =>
     ['queued', 'running'].includes(run.status),
   );
-
-  function addNode(
-    operationName: string,
-    customPosition?: { x: number; y: number },
-  ) {
-    const entry = catalog.find((item) => item.operation === operationName);
-    if (!entry) return;
-    const added = createEtlNode(entry, etl.definition.nodes, customPosition);
-    confirmNode(added);
-  }
-
-  function confirmNode(savedNode: EtlNode) {
-    setEtl(withSavedNode(etl, savedNode));
-    setSelected(savedNode.id);
-    setEditingNode(null);
-  }
 
   return (
     <div className="etl-editor">
@@ -106,47 +81,23 @@ export function EtlEditor({
       </div>
       {schemas.error && <p role="alert">{schemas.error}</p>}
       {editor.error && <p role="alert">{editor.error}</p>}
-      <div className="etl-workspace" inert={editor.busy}>
-        <EtlCatalog catalog={catalog} onAdd={(op) => addNode(op)} />
-        <section className="etl-canvas-section">
+      <div inert={editor.busy}>
+        <EtlWorkspace
+          definition={etl.definition}
+          catalog={catalog}
+          datasets={datasets}
+          schemas={schemas.nodes}
+          selected={selected}
+          onSelect={setSelected}
+          previewNodeId={editor.preview?.nodeId}
+          onChange={(definition) => setEtl({ ...etl, definition })}
+        >
           <header className="etl-actions">
             <h2>Diagramma ETL</h2>
             <EtlPipelineSummary definition={etl.definition} />
           </header>
-          <EtlDiagram
-            schemas={schemas.nodes}
-            datasets={datasets}
-            definition={etl.definition}
-            catalog={catalog}
-            selected={selected}
-            previewNodeId={editor.preview?.nodeId}
-            onSelect={setSelected}
-            onAddOperation={addNode}
-            onEditNode={(id) => {
-              const target = etl.definition.nodes.find(
-                (item) => item.id === id,
-              );
-              if (target) setEditingNode(target);
-            }}
-            onChange={(definition) => {
-              setEtl({ ...etl, definition });
-              retainEtlSelection(definition, selected, setSelected);
-            }}
-          />
-        </section>
+        </EtlWorkspace>
       </div>
-      {editingNode && (
-        <NodePanel
-          key={editingNode.id}
-          connected={hasRequiredInputs(editingNode, etl.definition.edges)}
-          schema={schemas.nodes[editingNode.id]}
-          node={editingNode}
-          catalog={catalog}
-          datasets={datasets}
-          onClose={() => setEditingNode(null)}
-          onConfirm={confirmNode}
-        />
-      )}
       <div ref={resultsRef}>
         <EtlResults
           loading={editor.previewLoading}
@@ -175,72 +126,6 @@ export function EtlEditor({
       />
     </div>
   );
-}
-
-function useEtlSources(
-  projectId: string,
-  {
-    setCatalog,
-    setDatasets,
-    setError,
-  }: {
-    setCatalog: (items: EtlOperation[]) => void;
-    setDatasets: (items: ProjectDataset[]) => void;
-    setError: (message: string) => void;
-  },
-) {
-  useEffect(() => {
-    const controller = new AbortController();
-    const options = { signal: controller.signal };
-    void Promise.all([
-      api<EtlOperation[]>('/etl-catalog', options),
-      api<ProjectDataset[]>(`/projects/${projectId}/datasets`, options),
-    ])
-      .then(([c, sources]) => {
-        setCatalog(c);
-        setDatasets(sources);
-      })
-      .catch((failure) => {
-        if (!controller.signal.aborted) setError(String(failure));
-      });
-    const timer = setInterval(() => {
-      void api<ProjectDataset[]>(`/projects/${projectId}/datasets`, options)
-        .then(setDatasets)
-        .catch((failure) => {
-          if (!controller.signal.aborted) setError(String(failure));
-        });
-    }, 1500);
-    return () => {
-      clearInterval(timer);
-      controller.abort();
-    };
-  }, [projectId, setError, setCatalog, setDatasets]);
-}
-
-function createEtlNode(
-  entry: EtlOperation,
-  nodes: EtlNode[],
-  customPosition?: { x: number; y: number },
-) {
-  const added: EtlNode = {
-    configured: false,
-    id: crypto.randomUUID(),
-    operation: entry.operation,
-    label: nextNodeLabel(nodes, entry),
-    parameters: Object.fromEntries(
-      entry.fields.map((field) => [field.name, structuredClone(field.default)]),
-    ),
-    position: customPosition
-      ? {
-          x: Math.round(customPosition.x),
-          y: Math.round(customPosition.y),
-        }
-      : {
-          x: (nodes.length % 4) * 260,
-          y: Math.floor(nodes.length / 4) * 160,
-        },
-  };
-  return added;
 }
 
 function EtlEditorFooter({
@@ -300,27 +185,6 @@ function EtlEditorFooter({
   );
 }
 
-function withSavedNode(etl: Etl, savedNode: EtlNode): Etl {
-  const exists = etl.definition.nodes.some((item) => item.id === savedNode.id);
-  const nextNodes = exists
-    ? etl.definition.nodes.map((item) =>
-        item.id === savedNode.id ? savedNode : item,
-      )
-    : [...etl.definition.nodes, savedNode];
-  return {
-    ...etl,
-    definition: {
-      ...etl.definition,
-      nodes: nextNodes,
-      output: resolveOutputNode(
-        nextNodes,
-        etl.definition.edges,
-        etl.definition.output,
-      ),
-    },
-  };
-}
-
 function EtlPipelineSummary({ definition }: { definition: Etl['definition'] }) {
   const outputNode = definition.nodes.find(
     (item) => item.id === definition.output,
@@ -339,14 +203,4 @@ function EtlPipelineSummary({ definition }: { definition: Etl['definition'] }) {
         : 'nessun dataset in uscita'}
     </span>
   );
-}
-
-function retainEtlSelection(
-  definition: Etl['definition'],
-  selected: string,
-  setSelected: (id: string) => void,
-) {
-  if (selected && !definition.nodes.some((item) => item.id === selected)) {
-    setSelected(definition.output || '');
-  }
 }

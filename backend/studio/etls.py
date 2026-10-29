@@ -13,7 +13,12 @@ from studio.etl_graph import graph_order, node_inputs
 from studio.etl_validation import validate_node
 from studio.records import records, require
 
-ETL_JOBS = {'etl-run', 'etl-preview', 'connector-test', 'dataset-refresh'}
+NOTEBOOK_PREVIEWS = {'notebook-preview', 'notebook-schemas'}
+ETL_JOBS = (
+    NOTEBOOK_PREVIEWS
+    | {'notebook-run'}
+    | {'etl-run', 'etl-preview', 'connector-test', 'dataset-refresh'}
+)
 
 
 def filename(name):

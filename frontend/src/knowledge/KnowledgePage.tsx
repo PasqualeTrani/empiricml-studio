@@ -68,7 +68,7 @@ function ResourcePage({
   return (
     <section
       className="knowledge-page"
-      aria-label={'markdown' in value ? 'Editor documento' : 'Editor schema'}
+      aria-label={'markdown' in value ? 'Editor documento' : 'Editor Notebook'}
     >
       <header className="knowledge-page-header">
         <button
@@ -156,7 +156,7 @@ function ResourcePage({
             <>
               <input
                 autoFocus
-                aria-label="Titolo schema"
+                aria-label="Titolo Notebook"
                 maxLength={240}
                 value={value.title}
                 onChange={(event) =>
@@ -165,6 +165,8 @@ function ResourcePage({
                 className="knowledge-title diagram-title"
               />
               <DiagramEditor
+                notebookId={value.id}
+                projectId={value.projectId}
                 initial={value.definition}
                 onChange={(definition) => save.edit({ ...value, definition })}
               />
@@ -179,10 +181,15 @@ function ResourcePage({
 async function resolveResource(value: Resource, copy: boolean) {
   const collection = collectionOf(value);
   const next = copy
-    ? await post<Resource>(`/projects/${value.projectId}/${collection}`, {
-        ...payload(value),
-        title: `${value.title.slice(0, 230)} · Copia`,
-      })
+    ? await post<Resource>(
+        collection === 'diagrams'
+          ? `/diagrams/${value.id}/copies`
+          : `/projects/${value.projectId}/${collection}`,
+        {
+          ...payload(value),
+          title: `${value.title.slice(0, 230)} · Copia`,
+        },
+      )
     : await api<Resource>(`/${collection}/${value.id}`);
   return next;
 }

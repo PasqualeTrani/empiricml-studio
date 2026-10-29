@@ -152,7 +152,7 @@ function ValueField({
     />
   );
 }
-function OrderedColumns({
+export function OrderedColumns({
   columns,
   value,
   onChange,

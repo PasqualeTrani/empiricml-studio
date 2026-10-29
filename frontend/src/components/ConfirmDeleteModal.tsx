@@ -14,6 +14,7 @@ interface Props {
     | 'Dataset'
     | 'esperimento'
     | 'documento'
+    | 'notebook'
     | 'schema';
   warningMessage?: string;
   onConfirm: () => void | Promise<void>;

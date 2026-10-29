@@ -12,14 +12,17 @@ export function flowNodes(
     ...definition.shapes.map((shape) => ({
       ...previous.find((node) => node.id === shape.id),
       id: shape.id,
-      type: 'shape',
+      type: shape.kind === 'chart' ? 'chart' : 'shape',
       position: { x: shape.x, y: shape.y },
       width: shape.width,
       height: shape.height,
       style: { width: shape.width, height: shape.height },
       data: { shape },
       selected: selected.has(shape.id),
-      ariaLabel: `${CATALOG.find((item) => item.kind === shape.kind)?.label}: ${shape.text}`,
+      ariaLabel:
+        shape.kind === 'chart'
+          ? `Grafico: ${shape.text}`
+          : `${CATALOG.find((item) => item.kind === shape.kind)?.label}: ${shape.text}`,
     })),
     ...definition.connections.flatMap((edge) =>
       (['start', 'end'] as const).map((part) => ({

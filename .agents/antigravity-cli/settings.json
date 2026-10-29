@@ -25,7 +25,10 @@
       "command(node scripts/e2e.mjs)",
       "command(find /workspaces/empiricml-studio -maxdepth 3 -not -path '*/.*' -not -path '*/node_modules*' -not -path '*/.venv*')",
       "command(find /workspaces/empiricml-studio/frontend/src/knowledge /workspaces/empiricml-studio/frontend/tests -type f)",
-      "command(git show)"
+      "command(git show)",
+      "command(ls)",
+      "command(find frontend/src studio -maxdepth 3 -type f)",
+      "command(find backend -maxdepth 3 -type f)"
     ]
   },
   "trustedWorkspaces": [

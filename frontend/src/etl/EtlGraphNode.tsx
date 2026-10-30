@@ -1,4 +1,5 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
+import { OperationIcon } from './OperationIcon';
 import { AlertCircle } from 'lucide-react';
 import { type MouseEvent as ReactMouseEvent } from 'react';
 import { PERIMETER_HANDLES, type PerimeterHandle } from './etlGraphHelpers';
@@ -7,6 +8,10 @@ type GraphNodeData = {
   label: string;
   issue?: string;
   category: string;
+  operation: string;
+  incomplete: boolean;
+  onFocus: (id: string) => void;
+  onBlur: (id: string) => void;
   onHover: (id: string) => void;
   onLeave: (id: string) => void;
   onEdit: (id: string) => void;
@@ -29,10 +34,10 @@ const HANDLE_POSITIONS: Record<PerimeterHandle, Position> = {
 function DiagramNode({ id, data }: NodeProps<GraphNode>) {
   return (
     <div
-      className={`etl-diagram-node etl-category-${data.category} ${data.issue ? 'etl-node-incomplete' : ''}`}
+      className={`etl-diagram-node etl-category-${data.category} ${data.incomplete ? 'etl-node-incomplete' : data.issue ? 'etl-node-invalid' : ''}`}
       tabIndex={0}
-      onFocus={() => data.onHover(id)}
-      onBlur={() => data.onLeave(id)}
+      onFocus={() => data.onFocus(id)}
+      onBlur={() => data.onBlur(id)}
       onKeyDown={(event) => {
         if (event.key === 'Enter') {
           event.stopPropagation();
@@ -56,6 +61,7 @@ function DiagramNode({ id, data }: NodeProps<GraphNode>) {
           className={`etl-handle etl-handle-${handle}`}
         />
       ))}
+      <OperationIcon operation={data.operation} size={64} />
       <strong className="etl-diagram-node-title">
         {data.issue && <AlertCircle size={16} aria-label={data.issue} />}
         <span>{data.label}</span>

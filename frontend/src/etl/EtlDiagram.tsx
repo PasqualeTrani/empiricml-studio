@@ -139,6 +139,7 @@ function FitOnAdd({ count }: { count: number }) {
   const { fitView } = useReactFlow();
   const initialized = useNodesInitialized();
   const width = useStore((state) => state.width);
+  const height = useStore((state) => state.height);
   useEffect(() => {
     if (initialized && count)
       void fitView({
@@ -147,6 +148,6 @@ function FitOnAdd({ count }: { count: number }) {
           ? 0
           : 150,
       });
-  }, [initialized, count, width, fitView]);
+  }, [initialized, count, width, height, fitView]);
   return null;
 }

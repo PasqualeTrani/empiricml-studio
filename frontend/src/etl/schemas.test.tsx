@@ -118,12 +118,15 @@ it('preserves exact names and makes unavailable selections replaceable', () => {
   const view = render(
     <ColumnPicker columns={columns} value="removed" onChange={change} />,
   );
+  expect(screen.queryByRole('searchbox')).toBeNull();
+  fireEvent.click(screen.getByRole('combobox'));
   expect(
     screen.getByRole('option', { name: 'removed · Non disponibile' }),
   ).toBeTruthy();
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: ' x ' } });
   expect(screen.queryByRole('option', { name: 'other' })).toBeNull();
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: ' x ' } });
+  fireEvent.click(screen.getByRole('option', { name: 'x' }));
+  expect(screen.queryByRole('searchbox')).toBeNull();
   expect(change).toHaveBeenCalledWith(' x ');
   view.rerender(
     <ColumnPicker columns={columns} value=" x " onChange={change} />,
@@ -131,7 +134,8 @@ it('preserves exact names and makes unavailable selections replaceable', () => {
   expect(screen.getByRole('combobox').getAttribute('aria-invalid')).toBe(
     'false',
   );
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('combobox'));
+  fireEvent.click(screen.getByRole('option', { name: 'Seleziona colonna' }));
   expect(change).toHaveBeenLastCalledWith('');
 });
 

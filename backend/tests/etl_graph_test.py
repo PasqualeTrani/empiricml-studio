@@ -439,3 +439,22 @@ def test_boolean_text_cast_has_explicit_strict_values():
             [pl.DataFrame({'value': ['unknown']}).lazy()],
             {'columns': ['value'], 'dtype': 'Boolean'},
         ).collect()
+
+
+def test_catalog_refresh_preserves_operation_contracts():
+    from studio.etl_catalog import etl_catalog, parameters
+
+    catalog = {item['operation']: item for item in etl_catalog()}
+    assert len(catalog) == 21
+    assert {
+        key: catalog[key]['label'] for key in ('extract', 'select', 'date', 'union')
+    } == {
+        'extract': 'Estrai',
+        'select': 'Seleziona colonne',
+        'date': 'Trasforma datetime',
+        'union': 'Append',
+    }
+    assert parameters('select', {'columns': [' x ', 'id']}) == {
+        'columns': [' x ', 'id']
+    }
+    assert parameters('union', {}) == {'mode': 'vertical'}

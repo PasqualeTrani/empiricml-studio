@@ -9,6 +9,7 @@ export function EtlNodeDetails({
     ReturnType<typeof useEtlDiagram>,
     | 'contextMenu'
     | 'hoveredNodeId'
+    | 'focusedNodeId'
     | 'definition'
     | 'catalog'
     | 'datasets'
@@ -20,6 +21,7 @@ export function EtlNodeDetails({
   const {
     contextMenu,
     hoveredNodeId,
+    focusedNodeId,
     definition,
     catalog,
     datasets,
@@ -27,9 +29,10 @@ export function EtlNodeDetails({
     previewNodeId,
     schemas,
   } = state;
+  const detailsNodeId = focusedNodeId || hoveredNodeId;
   const hoveredNode =
-    !contextMenu && hoveredNodeId
-      ? definition.nodes.find((item) => item.id === hoveredNodeId)
+    !contextMenu && detailsNodeId
+      ? definition.nodes.find((item) => item.id === detailsNodeId)
       : undefined;
   const hoveredOperation = hoveredNode
     ? catalog.find((item) => item.operation === hoveredNode.operation)
@@ -43,7 +46,7 @@ export function EtlNodeDetails({
       {hoveredNode && (
         <NodeTooltip
           position={hoveredNode.position}
-          nodeWidth={geometry[hoveredNode.id]?.width || 180}
+          nodeWidth={geometry[hoveredNode.id]?.width || 140}
           label={`Dettagli ${hoveredNode.label || hoveredOperation?.label || hoveredNode.operation}`}
         >
           <div className="etl-node-tooltip-header">

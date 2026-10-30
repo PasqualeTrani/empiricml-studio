@@ -81,9 +81,9 @@ export function EtlWorkspace({
   return (
     <ReactFlowProvider>
       <div className="etl-workspace">
-        <EtlCatalog catalog={catalog} onAdd={add} />
         <section className="etl-canvas-section">
           {children}
+          <EtlCatalog catalog={catalog} onAdd={add} />
           <EtlDiagram
             definition={definition}
             catalog={catalog}

@@ -14,6 +14,8 @@ Before creating any plan, check the [EmpiricML repository](https://github.com/Pa
 
 # Technical Decisions and Rationale
 
+Project Data separates resource polling and workflow state in `useProjectData.ts`, form/deletion rendering in `ProjectDataDialogs.tsx`, and tabs/cards/empty states in `ProjectData.tsx`. Keep dialog components mounted across polling updates and preserve awaited deletion refreshes versus unawaited form refreshes.
+
 Browser regression coverage is desktop-only: mouse/trackpad and keyboard, widths from 1000px, short windows, resize persistence, focus/overflow/footer/canvas fitting, and Notebook canvas zoom; the experiment pipeline uses normal scrolling. Keep distinct real-backend flows and dark-theme normalization; do not reintroduce mobile/touch or duplicate light/dark replicas. This test scope does not remove responsive application behavior.
 
 `npm test` includes separate Node and jsdom Vitest projects. Keep pure computations in Node without DOM setup. Editor test initialization advances the real preview debounce under fake timers, restored in `finally`; preserve dedicated debounce/cancellation/stale-response coverage. Direct estimator/importance tests use schema-validated protocols without unused API setup. Never share mutable state between independent tests. Compare suite timings sequentially with equivalent build caches and record preparation separately.

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.6.1 (2026-10-30)
+
+### Refactor
+
+- separate Project Data state and dialogs
+
 ## v2.6.0 (2026-10-29)
 
 ### Feat

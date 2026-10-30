@@ -3,6 +3,9 @@ import { resolveEdgeHandles } from './etlGraphHelpers';
 
 import type { GraphNode } from './EtlGraphNode';
 import type { useEtlDiagram } from './useEtlDiagram';
+
+type DiagramState = ReturnType<typeof useEtlDiagram>;
+
 export function buildEtlNodes({
   definition,
   catalog,
@@ -11,13 +14,14 @@ export function buildEtlNodes({
   selectedEdge,
   schemas,
   setHoveredNodeId,
+  onFocusNode,
   setContextMenu,
   onEditNode,
   setSelectedEdge,
   onSelect,
   menuPosition,
 }: Pick<
-  ReturnType<typeof useEtlDiagram>,
+  DiagramState,
   | 'definition'
   | 'catalog'
   | 'geometry'
@@ -30,7 +34,7 @@ export function buildEtlNodes({
   | 'setSelectedEdge'
   | 'onSelect'
   | 'menuPosition'
->): GraphNode[] {
+> & { onFocusNode: (id: string | null) => void }): GraphNode[] {
   const nodes: GraphNode[] = definition.nodes.map((node) => {
     const entry = catalog.find((item) => item.operation === node.operation);
     return {
@@ -40,6 +44,8 @@ export function buildEtlNodes({
       position: node.position,
       selected: selected === node.id && !selectedEdge,
       data: {
+        operation: node.operation,
+        incomplete: node.configured === false,
         label: node.label || entry?.label || node.operation,
         category: entry?.category || 'source',
         issue:
@@ -48,6 +54,8 @@ export function buildEtlNodes({
             : schemas[node.id]?.issue
               ? 'Configurazione non valida'
               : undefined,
+        onFocus: onFocusNode,
+        onBlur: () => onFocusNode(null),
         onHover: (id) => setHoveredNodeId(id),
         onLeave: (id) =>
           setHoveredNodeId((current) => (current === id ? null : current)),
@@ -74,10 +82,7 @@ export function buildEtlEdges({
   definition,
   edgeHandles,
   selectedEdge,
-}: Pick<
-  ReturnType<typeof useEtlDiagram>,
-  'definition' | 'edgeHandles' | 'selectedEdge'
->) {
+}: Pick<DiagramState, 'definition' | 'edgeHandles' | 'selectedEdge'>) {
   const edges = definition.edges.map((edge) => {
     const sourceNode = definition.nodes.find((item) => item.id === edge.source);
     const targetNode = definition.nodes.find((item) => item.id === edge.target);

@@ -53,6 +53,7 @@ export function useEtlDiagram({
   >({});
   const [flow, setFlow] = useState<ReactFlowInstance<GraphNode> | null>(null);
   const [selectedEdge, setSelectedEdge] = useState('');
+  const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<{
     kind: 'node' | 'edge';
@@ -88,6 +89,7 @@ export function useEtlDiagram({
       }),
     );
     if (hoveredNodeId === nodeId) setHoveredNodeId(null);
+    if (focusedNodeId === nodeId) setFocusedNodeId(null);
   }
 
   function removeEdge(edgeId: string) {
@@ -117,6 +119,7 @@ export function useEtlDiagram({
     selectedEdge,
     schemas,
     setHoveredNodeId,
+    onFocusNode: setFocusedNodeId,
     setContextMenu,
     onEditNode,
     setSelectedEdge,
@@ -154,7 +157,9 @@ export function useEtlDiagram({
     selectedEdge,
     setSelectedEdge,
     hoveredNodeId,
+    focusedNodeId,
     setHoveredNodeId,
+    setFocusedNodeId,
     contextMenu,
     setContextMenu,
     menuPosition,

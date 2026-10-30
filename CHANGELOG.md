@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.7.0 (2026-10-30)
+
+### Feat
+
+- refresh ETL toolbar and column selection
+
 ## v2.6.1 (2026-10-30)
 
 ### Refactor

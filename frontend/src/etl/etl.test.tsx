@@ -242,6 +242,10 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
   expect(container.querySelector('.react-flow__attribution')).toBeNull();
   const cards = container.querySelectorAll('.etl-diagram-node');
   expect(cards).toHaveLength(2);
+  expect(cards[0].querySelector('img')?.getAttribute('src')).toContain(
+    'extract.svg',
+  );
+  expect(cards[1].querySelector('img')?.getAttribute('width')).toBe('64');
   expect(cards[0].textContent).toBe('Orders Feed');
   expect(cards[1].textContent).toBe('Active Orders');
   expect(screen.queryByRole('tooltip')).toBeNull();
@@ -256,6 +260,17 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
   expect(tooltip.textContent).toContain('x > 10');
   fireEvent.mouseLeave(cards[1]);
   expect(screen.queryByRole('tooltip')).toBeNull();
+
+  fireEvent.focus(cards[1]);
+  fireEvent.mouseEnter(cards[0]);
+  expect(
+    screen.getByRole('tooltip', { name: 'Dettagli Active Orders' }),
+  ).toBeTruthy();
+  fireEvent.blur(cards[1]);
+  expect(
+    screen.getByRole('tooltip', { name: 'Dettagli Orders Feed' }),
+  ).toBeTruthy();
+  fireEvent.mouseLeave(cards[0]);
 
   fireEvent.doubleClick(cards[1]);
   expect(onEditNode).toHaveBeenCalledWith('n2');
@@ -442,7 +457,7 @@ it('renders human-readable node names instead of UUIDs in preview results and fo
   );
 });
 
-it('filters and collapses the lateral EtlCatalog and supports drag-and-drop and click addition', () => {
+it('shows every operation in the toolbar and supports drag-and-drop and click addition', () => {
   const catalog: EtlOperation[] = [
     { operation: 'extract', label: 'Extract', category: 'source', fields: [] },
     { operation: 'join', label: 'Join', category: 'join', fields: [] },
@@ -455,8 +470,8 @@ it('filters and collapses the lateral EtlCatalog and supports drag-and-drop and 
   ];
   const onAdd = vi.fn();
   render(<EtlCatalog catalog={catalog} onAdd={onAdd} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Join e unione' }));
-  expect(screen.queryByRole('button', { name: 'Aggiungi Extract' })).toBeNull();
+  expect(screen.getAllByRole('button')).toHaveLength(3);
+  expect(screen.queryByRole('searchbox')).toBeNull();
   const joinBtn = screen.getByRole('button', { name: 'Aggiungi Join' });
   const setData = vi.fn();
   fireEvent.dragStart(joinBtn.closest('[draggable="true"]')!, {
@@ -465,12 +480,6 @@ it('filters and collapses the lateral EtlCatalog and supports drag-and-drop and 
   expect(setData).toHaveBeenCalledWith(ETL_DRAG_MIME, 'join');
   fireEvent.click(joinBtn);
   expect(onAdd).toHaveBeenCalledWith('join');
-  fireEvent.click(screen.getByRole('button', { name: 'Nascondi catalogo' }));
-  expect(
-    screen
-      .getByRole('button', { name: 'Mostra catalogo' })
-      .getAttribute('aria-expanded'),
-  ).toBe('false');
 });
 
 it('keeps a captured run definition and saves the current draft', async () => {

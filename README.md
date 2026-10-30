@@ -527,9 +527,15 @@ still require substantial computation. Each ETL owns one output Dataset, named f
 the ETL on its first execution. Subsequent runs add versions to that same Dataset.
 Outputs can feed other ETLs in the project.
 
-The visual transformation catalog, graph editing and incomplete drafts remain
-available. Adding a node places it on the canvas with `configured: false` and a
-configuration indicator. Connect ordinary nodes once, joins through left and right
+ETL and Notebook preparation share a centered, wrapping toolbar with all 21
+operations. Each button shows an external SVG with a name tooltip on hover/focus;
+click, Enter/Space or drag adds a selected, unconfigured node. Icons enlarge on
+hover/focus without shifting neighboring controls, and respect reduced motion.
+The toolbar reserves space above the diagram. Canvas nodes show a 64px SVG and
+the saved label underneath, with eight stable connection handles, selection and
+incomplete/invalid indicators. Double-click or Enter opens configuration; context
+menus and Delete/Backspace remove selected elements. Graph editing and incomplete
+drafts remain available. New nodes use `configured: false`. Connect ordinary nodes once, joins through left and right
 inputs, and unions to at least two inputs; double-click to configure. Extract is a
 source and needs no input. Confirmation marks the node configured; legacy nodes
 without this flag remain configured. Parameters, connections and schemas still
@@ -541,8 +547,14 @@ execution's Polars transformations and `collect_schema()` in a supervised proces
 with `ETL_TIMEOUT_SECONDS`, without collecting rows, saving drafts or creating jobs.
 Invalid branches do not discard valid schemas. Column selectors use the incoming
 schema, distinguish join sides, preserve exact names and ordered selections, and
-keep unavailable choices removable. Changes to parameters, connections or source
-versions trigger analysis after 300 ms; labels and positions do not. Obsolete
+keep unavailable choices removable. A closed selector shows only its selection;
+opening it reveals search and a bounded, scrollable list inside the modal. Arrow
+keys and Enter choose a column, Tab moves on, and Escape closes the picker before
+the modal. Enter in search never submits the form. Plus/Trash controls add and
+remove ordered columns, renames and aggregations; reorder controls remain.
+Catalog display names are Estrai, Seleziona colonne, Trasforma datetime and Append;
+Internal operation IDs, parameters and existing saved labels remain unchanged.
+Changes to parameters, connections or source versions trigger analysis after 300 ms; labels and positions do not. Obsolete
 responses are ignored. Schema success does not guarantee that runtime values can
 be converted or processed successfully.
 

@@ -1,17 +1,21 @@
+import { verifyEtlToolbar } from './etlToolbar';
 import { localPickerFixture } from './localPickerFixture';
 import { expect, test, type Page } from '@playwright/test';
 import { addFeature, addModel, launch } from './canvasActions';
 
 async function addExtract(page: Page, label: string, datasetId: string) {
-  await page
-    .getByRole('button', { name: 'Aggiungi Extract', exact: true })
-    .click();
+  const add = page.getByRole('button', {
+    name: 'Aggiungi Estrai',
+    exact: true,
+  });
+  await add.focus();
+  await page.keyboard.press(label === 'Orders' ? 'Enter' : 'Space');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page
     .locator('.etl-diagram-node')
-    .filter({ hasText: /^Extract$/ })
+    .filter({ hasText: /^Estrai$/ })
     .dblclick();
-  const dialog = page.getByRole('dialog', { name: 'Extract' });
+  const dialog = page.getByRole('dialog', { name: 'Estrai' });
   await dialog.getByLabel('Etichetta nodo').fill(label);
   await dialog
     .getByRole('combobox', { name: 'Dataset', exact: true })
@@ -241,6 +245,18 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expect(page.getByLabel('Nodo selezionato')).toHaveCount(0);
     await expect(page.locator('.react-flow__attribution')).toHaveCount(0);
     await expect(page.locator('.etl-node-panel')).toHaveCount(0);
+    await verifyEtlToolbar(page, page.locator('.etl-workspace'));
+    await page
+      .getByRole('button', { name: 'Aggiungi Append', exact: true })
+      .dragTo(page.locator('.etl-diagram'), {
+        targetPosition: { x: 160, y: 80 },
+      });
+    await expect(
+      page.locator('.react-flow__node.selected .etl-node-incomplete'),
+    ).toHaveCount(1);
+    await page.locator('.etl-diagram-node').focus();
+    await page.keyboard.press('Delete');
+    await expect(page.locator('.etl-diagram-node')).toHaveCount(0);
     await addExtract(page, 'Orders', dataset.id);
     await addExtract(page, 'Additional values', dataset.id);
     await page
@@ -263,17 +279,49 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expect(joinDialog).not.toContainText('ID:');
     await expect(joinDialog.getByText('Suffisso omonime')).toHaveCount(0);
     await expect(joinDialog.getByText('Cardinalità attesa')).toHaveCount(0);
+    await page.setViewportSize({ width: 1000, height: 520 });
     for (const key of ['Chiavi sinistre', 'Chiavi destre']) {
       const field = joinDialog
         .locator('.etl-field')
         .filter({ has: page.getByText(key, { exact: true }) });
       await field.getByRole('button', { name: 'Aggiungi colonna' }).click();
-      await field.getByLabel('Colonna 1', { exact: true }).selectOption('id');
+      await field
+        .getByRole('combobox', { name: 'Colonna 1', exact: true })
+        .click();
+      const search = field.getByRole('searchbox');
+      await expect(search).toBeFocused();
+      await search.fill('no matches');
+      await expect(field.getByRole('status')).toHaveText(
+        'Nessuna colonna trovata.',
+      );
+      await search.press('Escape');
+      await expect(joinDialog).toBeVisible();
+      const picker = field.getByRole('combobox', {
+        name: 'Colonna 1',
+        exact: true,
+      });
+      await expect(picker).toBeFocused();
+      await picker.press('ArrowDown');
+      await search.fill('id');
+      await expect(
+        field.getByRole('option', { name: 'id', exact: true }),
+      ).toBeVisible();
+      await search.press('ArrowDown');
+      await search.press('Enter');
+      await expect(picker).toHaveText('id');
+      await expect(joinDialog).toBeVisible();
+      await picker.click();
+      await search.press('Tab');
+      await expect(search).toHaveCount(0);
+      await expect(
+        joinDialog.getByRole('button', { name: 'Conferma' }),
+      ).toBeInViewport();
     }
     await joinDialog
       .getByRole('button', { name: 'Conferma', exact: true })
       .click();
     await expect(joinDialog).toHaveCount(0);
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await expectGraphFits(page);
     await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(24);
     await joinCard.hover();
@@ -314,6 +362,15 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       fullPage: true,
     });
     await page.setViewportSize({ width: 1000, height: 900 });
+    await verifyEtlToolbar(page, page.locator('.etl-workspace'));
+    const toolbarRows = await page
+      .locator('.etl-catalog-button')
+      .evaluateAll(
+        (buttons) =>
+          new Set(buttons.map((button) => button.getBoundingClientRect().top))
+            .size,
+      );
+    expect(toolbarRows).toBeGreaterThan(1);
     await expectGraphFits(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(

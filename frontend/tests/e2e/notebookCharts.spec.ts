@@ -1,3 +1,4 @@
+import { verifyEtlToolbar } from './etlToolbar';
 import { expect, test, type Page, type Locator } from '@playwright/test';
 
 async function waitJob(page: Page, id: string) {
@@ -62,6 +63,10 @@ async function seed(page: Page) {
   return { project, dataset, source };
 }
 async function prepare(page: Page, datasetId: string) {
+  const notebookViewport = page.locator(
+    '.diagram-canvas .react-flow__viewport',
+  );
+  const originalViewport = await notebookViewport.getAttribute('style');
   await page
     .getByRole('button', { name: 'Aggiungi grafico', exact: true })
     .click();
@@ -69,11 +74,16 @@ async function prepare(page: Page, datasetId: string) {
     name: 'Grafico Notebook',
     exact: true,
   });
+  await verifyEtlToolbar(page, builder);
   await builder
-    .getByRole('button', { name: 'Aggiungi Extract', exact: true })
+    .getByRole('button', { name: 'Aggiungi Estrai', exact: true })
     .click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(
+    builder.locator('.react-flow__node.selected .etl-node-incomplete'),
+  ).toHaveCount(1);
   await builder.locator('.etl-diagram-node').dblclick();
-  const node = page.getByRole('dialog', { name: 'Extract', exact: true });
+  const node = page.getByRole('dialog', { name: 'Estrai', exact: true });
   await expect(node).toBeVisible();
   await node
     .getByRole('combobox', { name: 'Dataset', exact: true })
@@ -87,6 +97,7 @@ async function prepare(page: Page, datasetId: string) {
   await expect(builder.getByText('5 righe di 4 colonne')).toBeVisible({
     timeout: 20000,
   });
+  await expect(notebookViewport).toHaveAttribute('style', originalViewport!);
   await builder.getByRole('tab', { name: 'Configura il grafico' }).click();
   return builder;
 }
@@ -96,7 +107,9 @@ async function addColumn(group: Locator, value: string, index: number) {
     .click();
   await group
     .getByRole('combobox', { name: `Colonna ${index}`, exact: true })
-    .selectOption(value);
+    .click();
+  await group.getByRole('searchbox').fill(value);
+  await group.getByRole('option', { name: value, exact: true }).click();
 }
 
 for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table']) {

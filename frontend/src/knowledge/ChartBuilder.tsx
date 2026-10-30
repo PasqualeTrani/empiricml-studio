@@ -121,7 +121,7 @@ function ChartPreparation({
           <div>
             <p>
               Prepara i dati senza salvare un ETL o creare un Dataset. È
-              sufficiente anche il solo Extract.
+              sufficiente anche il solo nodo Estrai.
             </p>
             <EtlWorkspace
               definition={definition}

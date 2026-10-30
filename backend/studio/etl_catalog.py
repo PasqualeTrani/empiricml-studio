@@ -45,8 +45,8 @@ TYPES = [
     'Time',
 ]
 OPERATIONS = [
-    ('extract', 'Extract', 'source', []),
-    ('select', 'Seleziona / riordina colonne', 'columns', [COLUMNS]),
+    ('extract', 'Estrai', 'source', []),
+    ('select', 'Seleziona colonne', 'columns', [COLUMNS]),
     ('drop', 'Elimina colonne', 'columns', [COLUMNS]),
     (
         'rename',
@@ -123,7 +123,7 @@ OPERATIONS = [
     ),
     (
         'date',
-        'Trasforma data / ora',
+        'Trasforma datetime',
         'date',
         [
             COLUMN,
@@ -207,7 +207,7 @@ OPERATIONS = [
     ),
     (
         'union',
-        'Accoda righe',
+        'Append',
         'join',
         [select_field('mode', 'Schema', 'vertical', ['vertical', 'diagonal'])],
     ),

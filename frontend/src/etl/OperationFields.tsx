@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
 import type { Column } from '../types/empiric';
 import { ColumnPicker } from './ColumnPicker';
 import { ExpressionEditor } from './ExpressionEditor';
@@ -204,16 +206,22 @@ export function OrderedColumns({
           <button
             type="button"
             aria-label={`Rimuovi colonna ${index + 1}`}
+            title={`Rimuovi colonna ${index + 1}`}
             onClick={() =>
               onChange(value.filter((_, position) => index !== position))
             }
           >
-            ×
+            <Trash2 size={16} aria-hidden="true" />
           </button>
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...value, ''])}>
-        Aggiungi colonna
+      <button
+        type="button"
+        aria-label="Aggiungi colonna"
+        title="Aggiungi colonna"
+        onClick={() => onChange([...value, ''])}
+      >
+        <Plus size={16} aria-hidden="true" />
       </button>
     </div>
   );
@@ -229,6 +237,8 @@ function RecordFields({
   value: Record<string, string>[];
   onChange: (value: Record<string, string>[]) => void;
 }) {
+  const recordId = useId();
+  const recordLabel = type === 'mapping' ? 'rinomina' : 'aggregazione';
   const names =
     type === 'mapping' ? ['from', 'to'] : ['column', 'function', 'alias'];
   const labels: Record<string, string> = {
@@ -243,10 +253,13 @@ function RecordFields({
       {value.map((row, index) => (
         <fieldset key={index}>
           {names.map((name) => (
-            <label key={name}>
-              {labels[name]}
+            <div className="etl-record-field" key={name}>
+              <label htmlFor={`${recordId}-${index}-${name}`}>
+                {labels[name]}
+              </label>
               {['from', 'column'].includes(name) ? (
                 <ColumnPicker
+                  id={`${recordId}-${index}-${name}`}
                   label={labels[name]}
                   columns={columns}
                   value={row[name] || ''}
@@ -254,6 +267,7 @@ function RecordFields({
                 />
               ) : name === 'function' ? (
                 <select
+                  id={`${recordId}-${index}-${name}`}
                   value={row[name]}
                   onChange={(event) => change(name, event.target.value, index)}
                 >
@@ -274,27 +288,32 @@ function RecordFields({
                 </select>
               ) : (
                 <input
+                  id={`${recordId}-${index}-${name}`}
                   value={row[name] || ''}
                   onChange={(event) => change(name, event.target.value, index)}
                 />
               )}
-            </label>
+            </div>
           ))}
           <button
             type="button"
+            aria-label={`Rimuovi ${recordLabel} ${index + 1}`}
+            title={`Rimuovi ${recordLabel} ${index + 1}`}
             onClick={() =>
               onChange(value.filter((_, position) => position !== index))
             }
           >
-            Rimuovi
+            <Trash2 size={16} aria-hidden="true" />
           </button>
         </fieldset>
       ))}
       <button
         type="button"
+        aria-label={`Aggiungi ${recordLabel}`}
+        title={`Aggiungi ${recordLabel}`}
         onClick={() => onChange([...value, emptyFieldRecord(names)])}
       >
-        Aggiungi
+        <Plus size={16} aria-hidden="true" />
       </button>
     </div>
   );

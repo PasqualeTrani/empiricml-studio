@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.8.0 (2026-10-31)
+
+### Feat
+
+- add guided ETL and Notebook dataflows
+
 ## v2.7.0 (2026-10-30)
 
 ### Feat

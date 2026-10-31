@@ -1,6 +1,13 @@
+import { supportsGuidedFlows } from './guidedCompatibility';
+import { dragTarget } from './dataflowReorder';
 import { type ReactFlowInstance } from '@xyflow/react';
 import { useRef, useState, type DragEvent } from 'react';
-import { withResolvedOutput } from './etlGraphHelpers';
+import { layoutDataflows } from './dataflowLayout';
+import {
+  flowNames,
+  reorderTransform,
+  transformSegment,
+} from './guidedDataflows';
 import type {
   EtlDefinition,
   EtlNodeSchema,
@@ -12,9 +19,11 @@ import type { Edge } from '@xyflow/react';
 import { dropEtlOperation } from './etlFlowChanges';
 import { buildEtlEdges, buildEtlNodes } from './etlFlowNodes';
 import type { GraphNode } from './EtlGraphNode';
-import { useEtlDeleteKeyboard } from './useEtlDeleteKeyboard';
 export interface EtlDiagramProps {
   definition: EtlDefinition;
+  vertical?: boolean;
+  readOnly?: boolean;
+  onRemoveNode?: (id: string) => void;
   schemas?: Record<string, EtlNodeSchema>;
   catalog: EtlOperation[];
   datasets: ProjectDataset[];
@@ -30,7 +39,10 @@ export interface EtlDiagramProps {
 }
 
 export function useEtlDiagram({
-  definition,
+  definition: savedDefinition,
+  vertical = false,
+  readOnly = !supportsGuidedFlows(savedDefinition),
+  onRemoveNode,
   schemas = {},
   catalog,
   datasets,
@@ -45,92 +57,72 @@ export function useEtlDiagram({
   const [geometry, setGeometry] = useState<
     Record<string, { width: number; height: number }>
   >({});
-  const [edgeHandles, setEdgeHandles] = useState<
-    Record<
-      string,
-      { sourceHandle?: string | null; targetHandle?: string | null }
-    >
+  const [positions, setPositions] = useState<
+    Record<string, { x: number; y: number }>
   >({});
+  const definition = readOnly
+    ? savedDefinition
+    : layoutDataflows(savedDefinition, vertical, geometry);
+  const names = readOnly ? {} : flowNames(savedDefinition);
   const [flow, setFlow] = useState<ReactFlowInstance<GraphNode> | null>(null);
-  const [selectedEdge, setSelectedEdge] = useState('');
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<{
-    kind: 'node' | 'edge';
+    kind: 'node';
     id: string;
     x: number;
     y: number;
   } | null>(null);
 
   function menuPosition(event: { clientX: number; clientY: number }) {
-    const rect = containerRef.current?.getBoundingClientRect();
-    if (!rect) return { x: 16, y: 16 };
-    return {
-      x: Math.max(
-        8,
-        Math.min(event.clientX - rect.left, Math.max(8, rect.width - 180)),
-      ),
-      y: Math.max(
-        8,
-        Math.min(event.clientY - rect.top, Math.max(8, rect.height - 56)),
-      ),
-    };
-  }
-
-  function removeNode(nodeId: string) {
-    onChange(
-      withResolvedOutput({
-        ...definition,
-        nodes: definition.nodes.filter((item) => item.id !== nodeId),
-        edges: definition.edges.filter(
-          (edge) => edge.source !== nodeId && edge.target !== nodeId,
-        ),
-        output: definition.output === nodeId ? null : definition.output,
-      }),
+    return contextMenuPosition(
+      event,
+      containerRef.current?.getBoundingClientRect(),
     );
-    if (hoveredNodeId === nodeId) setHoveredNodeId(null);
-    if (focusedNodeId === nodeId) setFocusedNodeId(null);
   }
 
-  function removeEdge(edgeId: string) {
-    onChange(
-      withResolvedOutput({
-        ...definition,
-        edges: definition.edges.filter((edge) => edge.id !== edgeId),
-      }),
-    );
-    if (selectedEdge === edgeId) setSelectedEdge('');
+  function removeNode(id: string) {
+    if (!readOnly) onRemoveNode?.(id);
+    setHoveredNodeId(null);
+    setFocusedNodeId(null);
   }
-
-  useEtlDeleteKeyboard({
-    selected,
-    selectedEdge,
-    definition,
-    removeNode,
-    removeEdge,
-    setContextMenu,
-  });
+  function moveNode(id: string, direction: number) {
+    if (readOnly) return;
+    const segment = transformSegment(savedDefinition, id);
+    const target = segment[segment.indexOf(id) + direction];
+    if (target) onChange(reorderTransform(savedDefinition, id, target));
+  }
+  function finishDrag(node: GraphNode) {
+    setPositions({});
+    if (readOnly) return;
+    const target = dragTarget(definition, node, vertical);
+    if (target) onChange(reorderTransform(savedDefinition, node.id, target.id));
+  }
 
   const nodes: GraphNode[] = buildEtlNodes({
     definition,
     catalog,
     geometry,
     selected,
-    selectedEdge,
     schemas,
     setHoveredNodeId,
-    onFocusNode: setFocusedNodeId,
+    onFocusNode: (id) => {
+      setFocusedNodeId(id);
+      if (id) onSelect(id);
+    },
+    readOnly,
+    names,
+    positions,
     setContextMenu,
     onEditNode,
-    setSelectedEdge,
     onSelect,
     menuPosition,
   });
 
   const edges: Edge[] = buildEtlEdges({
     definition,
-    edgeHandles,
-    selectedEdge,
+    vertical,
+    readOnly,
   });
 
   const handleDrop = (event: DragEvent<HTMLDivElement>): void =>
@@ -138,6 +130,7 @@ export function useEtlDiagram({
 
   return {
     definition,
+    savedDefinition,
     schemas,
     catalog,
     datasets,
@@ -150,12 +143,10 @@ export function useEtlDiagram({
     containerRef,
     geometry,
     setGeometry,
-    edgeHandles,
-    setEdgeHandles,
+    vertical,
+    readOnly,
     flow,
     setFlow,
-    selectedEdge,
-    setSelectedEdge,
     hoveredNodeId,
     focusedNodeId,
     setHoveredNodeId,
@@ -164,9 +155,30 @@ export function useEtlDiagram({
     setContextMenu,
     menuPosition,
     removeNode,
-    removeEdge,
+    moveNode,
+    finishDrag,
+    setPositions,
+    positions,
+    names,
     nodes,
     edges,
     handleDrop,
+  };
+}
+
+function contextMenuPosition(
+  event: { clientX: number; clientY: number },
+  rect?: DOMRect,
+) {
+  if (!rect) return { x: 16, y: 16 };
+  return {
+    x: Math.max(
+      8,
+      Math.min(event.clientX - rect.left, Math.max(8, rect.width - 180)),
+    ),
+    y: Math.max(
+      8,
+      Math.min(event.clientY - rect.top, Math.max(8, rect.height - 140)),
+    ),
   };
 }

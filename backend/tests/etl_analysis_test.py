@@ -201,3 +201,49 @@ def test_schema_subprocess_import_does_not_load_machine_learning_stack():
         check=False,
     )
     assert result.returncode == 0, result.stderr
+
+
+def test_reordered_steps_keep_parameters_and_report_invalid_input(datasets):
+    definition = {
+        'nodes': [
+            node('source', 'extract', {'datasetId': 'dataset'}),
+            node('rename', 'rename', {'mapping': [{'from': 'x', 'to': 'value'}]}),
+            node('select', 'select', {'columns': ['value']}),
+        ],
+        'edges': [edge('source', 'rename'), edge('rename', 'select')],
+        'output': 'select',
+    }
+    assert analyze_graph(definition, datasets)['nodes']['select']['issue'] is None
+    definition['edges'] = [edge('source', 'select'), edge('select', 'rename')]
+    definition['output'] = 'rename'
+    result = analyze_graph(definition, datasets)['nodes']
+    assert result['select']['issue']
+    assert result['select']['output'] is None
+    assert result['select']['inputs'][0]['columns'] == result['source']['output']
+    assert definition['nodes'][2]['parameters'] == {'columns': ['value']}
+
+
+def test_preview_ancestry_before_and_after_merge_excludes_independent_flows(datasets):
+    definition = {
+        'nodes': [
+            node('left', 'extract', {'datasetId': 'dataset'}),
+            node('right', 'extract', {'datasetId': 'dataset'}),
+            node('independent', 'extract', {'datasetId': 'unavailable'}),
+            node('merge', 'union'),
+            node('later', 'select', {'columns': ['missing']}),
+        ],
+        'edges': [
+            edge('left', 'merge'),
+            edge('right', 'merge'),
+            edge('merge', 'later'),
+        ],
+        'output': None,
+    }
+    result, excluded = compile_graph(definition, datasets, 'left')
+    assert result.collect().height == 2
+    assert set(excluded) == {'right', 'independent', 'merge', 'later'}
+    result, excluded = compile_graph(definition, datasets, 'merge')
+    assert result.collect().height == 4
+    assert set(excluded) == {'independent', 'later'}
+    with pytest.raises(ValueError, match='output'):
+        compile_graph(definition, datasets)

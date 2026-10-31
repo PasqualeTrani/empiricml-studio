@@ -162,7 +162,6 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.etl-pipeline-summary,
 .etl-results-meta {
   font-size: 0.8rem;
   color: var(--text-secondary);
@@ -275,58 +274,40 @@
   color: var(--accent-primary);
 }
 .etl-diagram .react-flow__handle.etl-handle {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent-primary);
-  border: 2px solid var(--bg-surface);
-  right: auto;
-  bottom: auto;
-  transform: translate(-50%, -50%);
-  transition: transform 0.12s ease;
+  opacity: 0;
+  pointer-events: none;
 }
-.etl-diagram .react-flow__handle.etl-handle:hover {
-  transform: translate(-50%, -50%) scale(1.35);
+.etl-dataflow-group {
+  width: 140px;
+  text-align: center;
 }
-.etl-diagram .react-flow__handle.etl-handle-top {
-  top: 0;
-  left: 50%;
+.etl-flow-name {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
 }
-.etl-diagram .react-flow__handle.etl-handle-top-right {
-  top: 0;
-  left: 100%;
+.etl-catalog-fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
 }
-.etl-diagram .react-flow__handle.etl-handle-right {
-  top: 50%;
-  left: 100%;
+.etl-actions .etl-orientation {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex: 0 1 auto;
+  margin-left: auto;
+  font-size: 0.8rem;
 }
-.etl-diagram .react-flow__handle.etl-handle-bottom-right {
-  top: 100%;
-  left: 100%;
-}
-.etl-diagram .react-flow__handle.etl-handle-bottom {
-  top: 100%;
-  left: 50%;
-}
-.etl-diagram .react-flow__handle.etl-handle-bottom-left {
-  top: 100%;
-  left: 0;
-}
-.etl-diagram .react-flow__handle.etl-handle-left {
-  top: 50%;
-  left: 0;
-}
-.etl-diagram .react-flow__handle.etl-handle-top-left {
-  top: 0;
-  left: 0;
+.etl-orientation input {
+  width: auto;
 }
 .etl-diagram .react-flow__edge-path {
   stroke: var(--accent-primary);
   stroke-width: 2;
-}
-.etl-diagram .react-flow__edge.selected .react-flow__edge-path {
-  stroke: var(--focus-ring);
-  stroke-width: 3.5;
 }
 .etl-diagram .react-flow__controls-button {
   padding: 5px;

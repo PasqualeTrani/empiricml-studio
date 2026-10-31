@@ -27,7 +27,7 @@ export function EtlResults({
   const disconnectedLabels = (preview?.disconnected || []).map((id) =>
     nodeDisplayName(
       nodes.find((item) => item.id === id),
-      'Nodo scollegato',
+      'Nodo escluso',
     ),
   );
 
@@ -62,7 +62,7 @@ export function EtlResults({
         <p>Seleziona un nodo sul canvas e premi Anteprima.</p>
       )}
       {!!disconnectedLabels.length && (
-        <p>Nodi scollegati: {disconnectedLabels.join(', ')}</p>
+        <p>Nodi esclusi dall’anteprima: {disconnectedLabels.join(', ')}</p>
       )}
       {preview && (
         <div className="table-scroll">

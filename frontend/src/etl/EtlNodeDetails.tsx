@@ -1,3 +1,4 @@
+import { formatEtlError } from './etlGraphHelpers';
 import { nodeDetails } from './nodeSummary';
 import { NodeTooltip } from './NodeTooltip';
 
@@ -63,7 +64,10 @@ export function EtlNodeDetails({
             node={hoveredNode}
             output={definition.output}
             previewNodeId={previewNodeId}
-            issue={schemas[hoveredNode.id]?.issue}
+            issue={formatEtlError(
+              schemas[hoveredNode.id]?.issue || '',
+              definition.nodes,
+            )}
           />
           <dl className="etl-node-tooltip-list">
             {hoveredDetails.map((item) => (
@@ -111,7 +115,7 @@ function NodeStatus({
         <p>
           {node.configured === false
             ? 'Da configurare'
-            : 'Configurazione non valida'}
+            : `Configurazione non valida: ${issue}`}
         </p>
       )}
     </>

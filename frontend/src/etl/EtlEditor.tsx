@@ -3,7 +3,7 @@ import { EtlResults } from './EtlResults';
 import { EtlWorkspace } from './EtlWorkspace';
 import { useEtlSources } from './useEtlSources';
 import './etl.css';
-import { allNodesReachOutput, nodeDisplayName } from './etlGraphHelpers';
+import { allNodesReachOutput, formatEtlError } from './etlGraphHelpers';
 import type { Etl, EtlNode, EtlOperation, ProjectDataset } from './types';
 import { useEtlEditor } from './useEtlEditor';
 import { useEtlSchemas } from './useEtlSchemas';
@@ -79,7 +79,11 @@ export function EtlEditor({
           />
         </label>
       </div>
-      {schemas.error && <p role="alert">{schemas.error}</p>}
+      {schemas.error && (
+        <p role="alert">
+          {formatEtlError(schemas.error, etl.definition.nodes)}
+        </p>
+      )}
       {editor.error && <p role="alert">{editor.error}</p>}
       <div inert={editor.busy}>
         <EtlWorkspace
@@ -92,10 +96,7 @@ export function EtlEditor({
           previewNodeId={editor.preview?.nodeId}
           onChange={(definition) => setEtl({ ...etl, definition })}
         >
-          <header className="etl-actions">
-            <h2>Diagramma ETL</h2>
-            <EtlPipelineSummary definition={etl.definition} />
-          </header>
+          <h2>Diagramma ETL</h2>
         </EtlWorkspace>
       </div>
       <div ref={resultsRef}>
@@ -182,25 +183,5 @@ function EtlEditorFooter({
         Esegui ETL
       </button>
     </footer>
-  );
-}
-
-function EtlPipelineSummary({ definition }: { definition: Etl['definition'] }) {
-  const outputNode = definition.nodes.find(
-    (item) => item.id === definition.output,
-  );
-  const sourceCount = definition.nodes.filter(
-    (item) => item.operation === 'extract',
-  ).length;
-  const transformCount = definition.nodes.length - sourceCount;
-  return (
-    <span className="etl-pipeline-summary">
-      {sourceCount} {sourceCount === 1 ? 'sorgente dati' : 'sorgenti dati'} →{' '}
-      {transformCount}{' '}
-      {transformCount === 1 ? 'trasformazione' : 'trasformazioni'} →{' '}
-      {outputNode
-        ? `1 dataset generato (${nodeDisplayName(outputNode)})`
-        : 'nessun dataset in uscita'}
-    </span>
   );
 }

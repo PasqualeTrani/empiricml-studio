@@ -117,40 +117,38 @@ function ChartPreparation({
             {formatEtlError(error || schemas.error, definition.nodes)}
           </p>
         )}
-        {tab === 'data' && (
-          <div>
-            <p>
-              Prepara i dati senza salvare un ETL o creare un Dataset. È
-              sufficiente anche il solo nodo Estrai.
-            </p>
-            <EtlWorkspace
-              definition={definition}
-              onChange={setDefinition}
-              catalog={catalog}
-              datasets={datasets}
-              schemas={schemas.nodes}
-              selected={selected}
-              onSelect={setSelected}
-              previewNodeId={preview.preview?.nodeId}
-            />
-            <button
-              type="button"
-              disabled={preview.loading || !schemas.nodes[selected]?.output}
-              onClick={() => void preview.submit(null, selected)}
-            >
-              Anteprima nodo
-            </button>
-            <EtlResults
-              loading={preview.loading}
-              error={preview.error}
-              preview={preview.preview?.data}
-              stale={false}
-              runs={[]}
-              nodes={definition.nodes}
-              previewNodeId={selected}
-            />
-          </div>
-        )}
+        <div hidden={tab !== 'data'}>
+          <p>
+            Prepara i dati senza salvare un ETL o creare un Dataset. È
+            sufficiente anche il solo nodo Estrai.
+          </p>
+          <EtlWorkspace
+            definition={definition}
+            onChange={setDefinition}
+            catalog={catalog}
+            datasets={datasets}
+            schemas={schemas.nodes}
+            selected={selected}
+            onSelect={setSelected}
+            previewNodeId={preview.preview?.nodeId}
+          />
+          <button
+            type="button"
+            disabled={preview.loading || !schemas.nodes[selected]?.output}
+            onClick={() => void preview.submit(null, selected)}
+          >
+            Anteprima nodo
+          </button>
+          <EtlResults
+            loading={preview.loading}
+            error={preview.error}
+            preview={preview.preview?.data}
+            stale={!!preview.preview && preview.preview.nodeId !== selected}
+            runs={[]}
+            nodes={definition.nodes}
+            previewNodeId={preview.preview?.nodeId || selected}
+          />
+        </div>
         <div hidden={tab !== 'chart'} className="chart-configuration">
           <ChartFields value={chart} onChange={setChart} columns={output} />
           <div className="chart-preview">

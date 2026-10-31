@@ -1,7 +1,6 @@
 import { applyNodeChanges } from '@xyflow/react';
 import { type DragEvent } from 'react';
 import { ETL_DRAG_MIME } from './EtlCatalog';
-import { connectNodes, withResolvedOutput } from './etlGraphHelpers';
 
 import type { NodeChange } from '@xyflow/react';
 import type { GraphNode } from './EtlGraphNode';
@@ -10,37 +9,19 @@ export function changeEtlNodes(
   changes: NodeChange<GraphNode>[],
   {
     setGeometry,
+    setPositions,
     nodes,
-    definition,
-    onChange,
   }: Pick<
     ReturnType<typeof useEtlDiagram>,
-    'setGeometry' | 'nodes' | 'definition' | 'onChange'
+    'setGeometry' | 'setPositions' | 'nodes'
   >,
 ) {
-  // React Flow needs measured dimensions and empty change batches to finish fitView.
-  // Keep this transient geometry out of the persisted graph.
+  // Keep measurements and dragging local; only a completed reorder changes the graph.
   setGeometry((current) => measureEtlNodes(changes, current));
   const updated = applyNodeChanges(changes, nodes);
-  if (
-    changes.some(
-      (change) => change.type === 'position' || change.type === 'remove',
-    )
-  ) {
-    const ids = new Set(updated.map((node) => node.id));
-    onChange(
-      withResolvedOutput({
-        ...definition,
-        nodes: definition.nodes
-          .filter((node) => ids.has(node.id))
-          .map((node) => ({
-            ...node,
-            position: updated.find((item) => item.id === node.id)!.position,
-          })),
-        edges: definition.edges.filter(
-          (edge) => ids.has(edge.source) && ids.has(edge.target),
-        ),
-      }),
+  if (changes.some((change) => change.type === 'position' && change.dragging)) {
+    setPositions(
+      Object.fromEntries(updated.map((node) => [node.id, node.position])),
     );
   }
 }
@@ -55,37 +36,6 @@ function measureEtlNodes(
     if (change.type === 'remove') delete next[change.id];
   }
   return next;
-}
-
-export function connectEtlNodes(
-  connection: import('@xyflow/react').Connection,
-  {
-    definition,
-    setEdgeHandles,
-    onChange,
-  }: Pick<
-    ReturnType<typeof useEtlDiagram>,
-    'definition' | 'setEdgeHandles' | 'onChange'
-  >,
-) {
-  if (!connection.source || !connection.target) return;
-  const next = connectNodes(definition, connection.source, connection.target);
-  const created = next.edges.find(
-    (edge) =>
-      edge.source === connection.source &&
-      edge.target === connection.target &&
-      !definition.edges.some((old) => old.id === edge.id),
-  );
-  if (created) {
-    setEdgeHandles((current) => ({
-      ...current,
-      [created.id]: {
-        sourceHandle: connection.sourceHandle,
-        targetHandle: connection.targetHandle,
-      },
-    }));
-  }
-  onChange(next);
 }
 
 export function dropEtlOperation(

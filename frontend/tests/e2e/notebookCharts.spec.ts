@@ -78,11 +78,7 @@ async function prepare(page: Page, datasetId: string) {
   await builder
     .getByRole('button', { name: 'Aggiungi Estrai', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).toHaveCount(1);
-  await expect(
-    builder.locator('.react-flow__node.selected .etl-node-incomplete'),
-  ).toHaveCount(1);
-  await builder.locator('.etl-diagram-node').dblclick();
+  await expect(page.getByRole('dialog')).toHaveCount(2);
   const node = page.getByRole('dialog', { name: 'Estrai', exact: true });
   await expect(node).toBeVisible();
   await node
@@ -98,6 +94,15 @@ async function prepare(page: Page, datasetId: string) {
     timeout: 20000,
   });
   await expect(notebookViewport).toHaveAttribute('style', originalViewport!);
+  await builder
+    .getByRole('checkbox', { name: 'Disposizione verticale' })
+    .check();
+  await builder.getByRole('tab', { name: 'Configura il grafico' }).click();
+  await builder.getByRole('tab', { name: 'Prepara i dati' }).click();
+  await expect(
+    builder.getByRole('checkbox', { name: 'Disposizione verticale' }),
+  ).toBeChecked();
+  await expect(builder.getByText('5 righe di 4 colonne')).toBeVisible();
   await builder.getByRole('tab', { name: 'Configura il grafico' }).click();
   return builder;
 }

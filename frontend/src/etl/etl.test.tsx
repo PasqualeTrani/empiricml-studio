@@ -15,15 +15,7 @@ import { DatasetForm } from './DatasetForm';
 import { NodePanel } from './NodePanel';
 import { OperationFields } from './OperationFields';
 import { datasetChoices } from './datasetChoices';
-import {
-  PERIMETER_HANDLES,
-  connectNodes,
-  formatEtlError,
-  nextNodeLabel,
-  resolveEdgeHandles,
-  resolveOutputNode,
-  swapJoinInputs,
-} from './etlGraphHelpers';
+import { formatEtlError } from './etlGraphHelpers';
 import { nodeDetails } from './nodeSummary';
 import { useEtlEditor } from './useEtlEditor';
 import type { Etl, EtlDefinition, EtlOperation, ProjectDataset } from './types';
@@ -227,6 +219,7 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
   const onChange = vi.fn();
   const onSelect = vi.fn();
   const onEditNode = vi.fn();
+  const onRemoveNode = vi.fn();
   const { container } = render(
     <EtlDiagram
       definition={definition}
@@ -237,6 +230,7 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
       onSelect={onSelect}
       onChange={onChange}
       onEditNode={onEditNode}
+      onRemoveNode={onRemoveNode}
     />,
   );
   expect(container.querySelector('.react-flow__attribution')).toBeNull();
@@ -277,131 +271,10 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
 
   fireEvent.contextMenu(cards[0], { clientX: 40, clientY: 40 });
   fireEvent.click(screen.getByRole('menuitem', { name: 'Elimina nodo' }));
-  expect(onChange).toHaveBeenCalledWith(
-    expect.objectContaining({
-      nodes: [expect.objectContaining({ id: 'n2' })],
-      edges: [],
-      output: 'n2',
-    }),
-  );
-
-  onChange.mockClear();
-  fireEvent.keyDown(window, { key: 'Delete' });
-  expect(onChange).toHaveBeenCalledWith(
-    expect.objectContaining({
-      nodes: [expect.objectContaining({ id: 'n1' })],
-      edges: [],
-      output: 'n1',
-    }),
-  );
-});
-
-it('automatically resolves output to the terminal sink node and assigns join ports cleanly', () => {
-  const nodes = [
-    {
-      id: 'n1',
-      operation: 'extract',
-      label: 'Extract',
-      parameters: {},
-      position: { x: 0, y: 0 },
-    },
-    {
-      id: 'n2',
-      operation: 'extract',
-      label: nextNodeLabel(
-        [
-          {
-            id: 'n1',
-            operation: 'extract',
-            label: 'Extract',
-            parameters: {},
-            position: { x: 0, y: 0 },
-          },
-        ],
-        { operation: 'extract', label: 'Extract' },
-      ),
-      parameters: {},
-      position: { x: 0, y: 160 },
-    },
-    {
-      id: 'n3',
-      operation: 'join',
-      label: 'Join',
-      parameters: {},
-      position: { x: 260, y: 80 },
-    },
-    {
-      id: 'n4',
-      operation: 'filter',
-      label: 'Filtra righe',
-      parameters: {},
-      position: { x: 520, y: 80 },
-    },
-  ];
-  expect(nodes[1].label).toBe('Extract 2');
-  let def: EtlDefinition = {
-    version: 2,
-    nodes: nodes.slice(0, 3),
-    edges: [],
-    output: null,
-  };
-  expect(resolveOutputNode(def.nodes, def.edges, def.output)).toBe('n3');
-  def = connectNodes(def, 'n1', 'n3');
-  def = connectNodes(def, 'n2', 'n3');
-  expect(def.edges.map((edge) => edge.port)).toEqual(['left', 'right']);
-  expect(def.output).toBe('n3');
-  const swapped = swapJoinInputs(def, 'n3');
-  expect(swapped.edges.map((edge) => edge.port)).toEqual(['right', 'left']);
-  const withFilter = connectNodes({ ...def, nodes }, 'n3', 'n4');
-  expect(withFilter.output).toBe('n4');
-});
-
-it('resolves all 8 perimeter handles (4 sides and 4 corners) geometrically and preserves explicit choices', () => {
-  expect(PERIMETER_HANDLES).toEqual([
-    'top',
-    'top-right',
-    'right',
-    'bottom-right',
-    'bottom',
-    'bottom-left',
-    'left',
-    'top-left',
-  ]);
-  const origin = {
-    id: 'a',
-    operation: 'extract',
-    label: 'A',
-    parameters: {},
-    position: { x: 100, y: 100 },
-  };
-  expect(
-    resolveEdgeHandles(origin, {
-      ...origin,
-      id: 'b',
-      position: { x: 300, y: 100 },
-    }),
-  ).toEqual({ sourceHandle: 'right', targetHandle: 'left' });
-  expect(
-    resolveEdgeHandles(origin, {
-      ...origin,
-      id: 'b',
-      position: { x: 300, y: 300 },
-    }),
-  ).toEqual({ sourceHandle: 'bottom-right', targetHandle: 'top-left' });
-  expect(
-    resolveEdgeHandles(origin, {
-      ...origin,
-      id: 'b',
-      position: { x: 100, y: 300 },
-    }),
-  ).toEqual({ sourceHandle: 'bottom', targetHandle: 'top' });
-  expect(
-    resolveEdgeHandles(
-      origin,
-      { ...origin, id: 'b', position: { x: 300, y: 100 } },
-      { sourceHandle: 'top-right', targetHandle: 'bottom-left' },
-    ),
-  ).toEqual({ sourceHandle: 'top-right', targetHandle: 'bottom-left' });
+  expect(onRemoveNode).toHaveBeenCalledWith('n1');
+  fireEvent.keyDown(cards[1], { key: 'Delete' });
+  expect(onRemoveNode).toHaveBeenCalledWith('n2');
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 it('renders human-readable node names instead of UUIDs in preview results and formatted errors', () => {
@@ -450,7 +323,9 @@ it('renders human-readable node names instead of UUIDs in preview results and fo
   );
   expect(container.textContent).not.toContain('raw-uuid-abc123');
   expect(container.textContent).not.toContain('raw-uuid-def456');
-  expect(container.textContent).toContain('Nodi scollegati: Active Orders');
+  expect(container.textContent).toContain(
+    'Nodi esclusi dall’anteprima: Active Orders',
+  );
   expect(container.textContent).toContain('(Sales Feed)');
   expect(container.textContent).toContain(
     'Nodo "Sales Feed": connector missing',
@@ -706,5 +581,34 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
     expect(onOpenEtl).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'etl-1' }),
     ),
+  );
+});
+
+it('opens and saves a legacy definition without normalizing output or positions', async () => {
+  const legacy: Etl = {
+    ...initial,
+    definition: {
+      version: 2,
+      nodes: ['source', 'other'].map((id) => ({
+        id,
+        label: id,
+        operation: 'extract',
+        parameters: {},
+        position: { x: 81, y: -25 },
+      })),
+      edges: [],
+      output: 'source',
+    },
+  };
+  const fetch = vi.fn(async () => response([]));
+  vi.stubGlobal('fetch', fetch);
+  const { result } = renderHook(() => useEtlEditor(legacy));
+  expect(result.current.etl.definition).toEqual(legacy.definition);
+  expect(result.current.dirty).toBe(false);
+  await act(() => result.current.submit('save', 'source'));
+  const request = fetch.mock.calls as unknown as [string, RequestInit][];
+  const saved = request.find(([, options]) => options?.method === 'PUT');
+  expect(JSON.parse(String(saved?.[1].body)).definition).toEqual(
+    legacy.definition,
   );
 });

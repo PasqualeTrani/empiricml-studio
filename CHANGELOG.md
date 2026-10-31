@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.9.0 (2026-10-31)
+
+### Feat
+
+- add ETL canvas annotations and reorder previews
+
 ## v2.8.0 (2026-10-31)
 
 ### Feat

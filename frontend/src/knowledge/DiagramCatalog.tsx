@@ -197,8 +197,12 @@ export function DiagramCatalog({
   updateShape,
   updateConnection,
   addChart,
+  inspector,
+  label = 'Elementi Notebook',
 }: {
   addChart?: () => void;
+  inspector?: ReactNode;
+  label?: string;
   color: Color;
   setColor: (color: Color) => void;
   locked: boolean;
@@ -212,10 +216,7 @@ export function DiagramCatalog({
   updateConnection: (id: string, update: Partial<Connection>) => void;
 }) {
   return (
-    <aside
-      className="diagram-toolbar nodrag nopan nowheel"
-      aria-label="Elementi Notebook"
-    >
+    <aside className="diagram-toolbar nodrag nopan nowheel" aria-label={label}>
       <div className="diagram-toolbar-bar">
         <button
           type="button"
@@ -288,6 +289,7 @@ export function DiagramCatalog({
           aria-label="Menu elemento"
           className="diagram-inspector"
         >
+          {inspector}
           <h2>Colore</h2>
           <div className="diagram-colors">
             {COLORS.map((value, index) => (

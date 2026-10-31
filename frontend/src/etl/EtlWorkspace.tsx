@@ -1,4 +1,5 @@
 import { supportsGuidedFlows } from './guidedCompatibility';
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { EtlCatalog } from './EtlCatalog';
@@ -31,6 +32,7 @@ export function EtlWorkspace({
   onSelect,
   previewNodeId,
   children,
+  annotations = true,
 }: {
   definition: EtlDefinition;
   onChange: (definition: EtlDefinition) => void;
@@ -41,7 +43,9 @@ export function EtlWorkspace({
   onSelect: (id: string) => void;
   previewNodeId?: string;
   children?: React.ReactNode;
+  annotations?: boolean;
 }) {
+  const [annotationMode, setAnnotationMode] = useState(false);
   const [vertical, setVertical] = useState(false);
   const compatible = supportsGuidedFlows(definition);
   const flows = compatible ? availableFlows(definition) : [];
@@ -51,8 +55,8 @@ export function EtlWorkspace({
   function change(next: EtlDefinition) {
     if (!compatible) return;
     onChange(withGuidedOutput(next));
-    if (!next.nodes.some((node) => node.id === selected))
-      onSelect(next.output || '');
+    if (selected && !next.nodes.some((node) => node.id === selected))
+      onSelect('');
   }
   function confirm(node: EtlNode) {
     if (!editing) return;
@@ -66,15 +70,19 @@ export function EtlWorkspace({
         <section className="etl-canvas-section">
           <header className="etl-actions">
             {children}
-            <label className="etl-orientation">
-              <input
-                type="checkbox"
-                checked={vertical}
-                disabled={!compatible}
-                onChange={(event) => setVertical(event.target.checked)}
-              />
+            <button
+              type="button"
+              role="switch"
+              aria-checked={vertical}
+              className="etl-orientation"
+              disabled={!compatible}
+              onClick={() => setVertical(!vertical)}
+            >
+              <span className="etl-switch-track" aria-hidden="true">
+                <span />
+              </span>
               Disposizione verticale
-            </label>
+            </button>
           </header>
           {!compatible && (
             <p role="status">
@@ -83,9 +91,28 @@ export function EtlWorkspace({
               originali conservati.
             </p>
           )}
-          <fieldset disabled={!compatible} className="etl-catalog-fieldset">
-            <EtlCatalog catalog={catalog} onAdd={insertion.add} />
-          </fieldset>
+          <div className="etl-tools-row">
+            {!annotationMode && (
+              <fieldset disabled={!compatible} className="etl-catalog-fieldset">
+                <EtlCatalog catalog={catalog} onAdd={insertion.add} />
+              </fieldset>
+            )}
+            {annotations && (
+              <button
+                type="button"
+                className="etl-annotation-toggle"
+                aria-label="Annotazioni"
+                aria-pressed={annotationMode}
+                disabled={!compatible}
+                onClick={() => setAnnotationMode(!annotationMode)}
+                title={
+                  annotationMode ? 'Torna alle trasformazioni' : 'Annotazioni'
+                }
+              >
+                <Pencil size={24} />
+              </button>
+            )}
+          </div>
           {flows.length > 1 && (
             <p role="status">
               Unisci i dataflow prima di eseguire l’ETL completo. Puoi salvare
@@ -93,6 +120,7 @@ export function EtlWorkspace({
             </p>
           )}
           <EtlDiagram
+            annotationMode={annotationMode}
             definition={definition}
             catalog={catalog}
             datasets={datasets}
@@ -102,10 +130,17 @@ export function EtlWorkspace({
             previewNodeId={previewNodeId}
             vertical={vertical}
             readOnly={!compatible}
-            onRemoveNode={deletion.remove}
-            onAddOperation={compatible ? insertion.add : undefined}
+            onRemoveNode={annotationMode ? undefined : deletion.remove}
+            onAddOperation={
+              compatible && !annotationMode ? insertion.add : undefined
+            }
             onChange={change}
-            onEditNode={compatible ? insertion.edit : undefined}
+            onAnnotationsChange={(annotations) => {
+              if (compatible) onChange({ ...definition, annotations });
+            }}
+            onEditNode={
+              compatible && !annotationMode ? insertion.edit : undefined
+            }
           />
         </section>
       </div>

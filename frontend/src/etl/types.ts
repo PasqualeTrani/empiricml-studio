@@ -35,6 +35,7 @@ export interface EtlDefinition {
   nodes: EtlNode[];
   edges: EtlEdge[];
   output: string | null;
+  annotations?: import('./annotationGeometry').EtlAnnotations | null;
 }
 export interface Etl {
   id: string;

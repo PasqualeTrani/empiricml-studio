@@ -1,11 +1,10 @@
+import { AnchorNode } from './AnchorNode';
 import { ChartBuilder } from './ChartBuilder';
 import { ChartNode } from './ChartNode';
 import { useNotebookCharts } from './useNotebookCharts';
 import {
   Background,
   Controls,
-  Handle,
-  Position,
   ReactFlow,
   ReactFlowProvider,
   type EdgeChange,
@@ -20,14 +19,6 @@ import { ShapeNode } from './ShapeNode';
 import { type Color, type Definition } from './types';
 import { useDiagramCanvas } from './useDiagramCanvas';
 
-function AnchorNode() {
-  return (
-    <>
-      <Handle type="source" position={Position.Top} />
-      <Handle type="target" position={Position.Top} />
-    </>
-  );
-}
 const nodeTypes = { chart: ChartNode, shape: ShapeNode, anchor: AnchorNode };
 const edgeTypes = { connection: ConnectionEdge };
 

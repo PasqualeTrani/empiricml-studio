@@ -1,13 +1,11 @@
+import type { EtlAnnotations } from './annotationGeometry';
 import { supportsGuidedFlows } from './guidedCompatibility';
-import { dragTarget } from './dataflowReorder';
+import { segmentEdges } from './dataflowReorder';
+import { useEtlReorder } from './useEtlReorder';
 import { type ReactFlowInstance } from '@xyflow/react';
 import { useRef, useState, type DragEvent } from 'react';
 import { layoutDataflows } from './dataflowLayout';
-import {
-  flowNames,
-  reorderTransform,
-  transformSegment,
-} from './guidedDataflows';
+import { flowNames } from './guidedDataflows';
 import type {
   EtlDefinition,
   EtlNodeSchema,
@@ -21,6 +19,7 @@ import { buildEtlEdges, buildEtlNodes } from './etlFlowNodes';
 import type { GraphNode } from './EtlGraphNode';
 export interface EtlDiagramProps {
   definition: EtlDefinition;
+  annotationMode?: boolean;
   vertical?: boolean;
   readOnly?: boolean;
   onRemoveNode?: (id: string) => void;
@@ -31,6 +30,7 @@ export interface EtlDiagramProps {
   previewNodeId?: string;
   onSelect: (id: string) => void;
   onChange: (definition: EtlDefinition) => void;
+  onAnnotationsChange?: (annotations: EtlAnnotations) => void;
   onAddOperation?: (
     operation: string,
     position?: { x: number; y: number },
@@ -41,6 +41,7 @@ export interface EtlDiagramProps {
 export function useEtlDiagram({
   definition: savedDefinition,
   vertical = false,
+  annotationMode = false,
   readOnly = !supportsGuidedFlows(savedDefinition),
   onRemoveNode,
   schemas = {},
@@ -50,9 +51,12 @@ export function useEtlDiagram({
   previewNodeId,
   onSelect,
   onChange,
+  onAnnotationsChange = (annotations) =>
+    onChange({ ...savedDefinition, annotations }),
   onAddOperation,
   onEditNode,
 }: EtlDiagramProps) {
+  const graphReadOnly = readOnly || annotationMode;
   const containerRef = useRef<HTMLDivElement>(null);
   const [geometry, setGeometry] = useState<
     Record<string, { width: number; height: number }>
@@ -64,7 +68,7 @@ export function useEtlDiagram({
     ? savedDefinition
     : layoutDataflows(savedDefinition, vertical, geometry);
   const names = readOnly ? {} : flowNames(savedDefinition);
-  const [flow, setFlow] = useState<ReactFlowInstance<GraphNode> | null>(null);
+  const [flow, setFlow] = useState<ReactFlowInstance | null>(null);
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<{
@@ -86,18 +90,14 @@ export function useEtlDiagram({
     setHoveredNodeId(null);
     setFocusedNodeId(null);
   }
-  function moveNode(id: string, direction: number) {
-    if (readOnly) return;
-    const segment = transformSegment(savedDefinition, id);
-    const target = segment[segment.indexOf(id) + direction];
-    if (target) onChange(reorderTransform(savedDefinition, id, target));
-  }
-  function finishDrag(node: GraphNode) {
-    setPositions({});
-    if (readOnly) return;
-    const target = dragTarget(definition, node, vertical);
-    if (target) onChange(reorderTransform(savedDefinition, node.id, target.id));
-  }
+  const reorder = useEtlReorder({
+    definition,
+    savedDefinition,
+    vertical,
+    readOnly: graphReadOnly,
+    onChange,
+    setPositions,
+  });
 
   const nodes: GraphNode[] = buildEtlNodes({
     definition,
@@ -106,11 +106,11 @@ export function useEtlDiagram({
     selected,
     schemas,
     setHoveredNodeId,
-    onFocusNode: (id) => {
-      setFocusedNodeId(id);
+    onFocusNode: (id, keyboard = true) => {
+      setFocusedNodeId(keyboard ? id : null);
       if (id) onSelect(id);
     },
-    readOnly,
+    readOnly: graphReadOnly,
     names,
     positions,
     setContextMenu,
@@ -119,11 +119,14 @@ export function useEtlDiagram({
     menuPosition,
   });
 
+  const hiddenEdges = readOnly
+    ? new Set<string>()
+    : segmentEdges(definition, reorder.dragging || hoveredNodeId || '');
   const edges: Edge[] = buildEtlEdges({
     definition,
     vertical,
     readOnly,
-  });
+  }).map((edge) => ({ ...edge, hidden: hiddenEdges.has(edge.id) }));
 
   const handleDrop = (event: DragEvent<HTMLDivElement>): void =>
     dropEtlOperation(event, { flow, onAddOperation });
@@ -138,6 +141,7 @@ export function useEtlDiagram({
     previewNodeId,
     onSelect,
     onChange,
+    onAnnotationsChange,
     onAddOperation,
     onEditNode,
     containerRef,
@@ -155,8 +159,7 @@ export function useEtlDiagram({
     setContextMenu,
     menuPosition,
     removeNode,
-    moveNode,
-    finishDrag,
+    ...reorder,
     setPositions,
     positions,
     names,

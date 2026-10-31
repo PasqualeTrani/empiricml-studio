@@ -546,8 +546,15 @@ preview validity. Notebook preserves the orientation across preparation/chart
 tabs. Parallel lanes converge after both inputs; zoom, pan and fit remain available.
 Connections have invisible anchors and cannot be edited or deleted manually.
 
-Double-click or Enter edits a node. Drag an ordinary transformation onto another
-within the same uninterrupted segment to reorder it, or use Alt+Left/Up and
+Single-click selects a node for the explicit **Anteprima** action. Double-click
+or Enter edits its configuration without changing zoom. Hover reveals details;
+only transformations hide their local segment arrows, including boundary edges.
+Sources, merges, other branches and decorative arrows remain visible.
+
+Drag an ordinary transformation across the original slot midpoints to preview
+reordering in its uninterrupted segment; peers move before release. Release
+commits one graph change; Escape or a drop outside the segment cancels it.
+Alternatively use Alt+Left/Up and
 Alt+Right/Down (also available in the context menu). Sources and merges stay fixed;
 drops outside the segment restore the layout. Delete/Backspace or **Elimina nodo**
 reconnects an ordinary transformation's predecessor and successor, preserving Join
@@ -635,6 +642,32 @@ for deletion, with confirmation and active-job guards. **Usa come Bozza** accept
 completed or stopped experiments; **Best**, **Importanza Features** and
 **Selezione Automatica Features** require complete evaluation. Action icons are
 vectors; the Best medal also appears next to its native ID in compact mode.
+
+### ETL canvas annotations
+
+The pencil beside the catalog switches between transformations and annotation
+editing. Both share one viewport and keep annotations visible. Annotation mode
+allows selecting ETL nodes as references while disabling graph edits. The toolbar
+shares Notebook's ten text, shape, arrow, line and bracket tools, colors, text
+styles, dimensions, multi-selection, deletion, hand and lock modes. Undo/redo
+applies only to annotations, with one operation per gesture. Keyboard shortcuts
+belong to the active canvas and leave text fields and dialogs alone.
+
+New shapes associate with the selected ETL node, or remain free when no node is
+selected. **Associazione al nodo** changes or removes the association. Shapes
+follow the node's icon through provisional reorder and orientation changes,
+without rotating text. Decorative endpoints can attach to nodes or geometric
+shapes; curved controls retain their offset from the endpoint midpoint. Deleting
+an ETL node frees its annotations and endpoints at their last visible positions.
+Annotation undo cannot restore deleted ETL nodes or references to them.
+
+**Salva bozza** persists the optional `annotations` field in version-2 definitions
+through the existing ETL endpoints. Annotation changes mark the draft dirty but
+do not invalidate column analysis, previews or running requests. Legacy graphs
+remain read-only and opening definitions without annotations does not rewrite
+them. Annotation geometry and auxiliary anchors never enter the executable graph.
+The horizontal/vertical switch remains local to the editor; both ETL and Notebook
+chart preparation share node, connection and reorder interactions.
 
 ## Install quality tools
 

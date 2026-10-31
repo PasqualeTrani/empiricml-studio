@@ -1,3 +1,4 @@
+import { ReactFlowProvider } from '@xyflow/react';
 import {
   act,
   fireEvent,
@@ -221,17 +222,19 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
   const onEditNode = vi.fn();
   const onRemoveNode = vi.fn();
   const { container } = render(
-    <EtlDiagram
-      definition={definition}
-      catalog={catalog}
-      datasets={datasets}
-      selected="n2"
-      previewNodeId="n2"
-      onSelect={onSelect}
-      onChange={onChange}
-      onEditNode={onEditNode}
-      onRemoveNode={onRemoveNode}
-    />,
+    <ReactFlowProvider>
+      <EtlDiagram
+        definition={definition}
+        catalog={catalog}
+        datasets={datasets}
+        selected="n2"
+        previewNodeId="n2"
+        onSelect={onSelect}
+        onChange={onChange}
+        onEditNode={onEditNode}
+        onRemoveNode={onRemoveNode}
+      />
+    </ReactFlowProvider>,
   );
   expect(container.querySelector('.react-flow__attribution')).toBeNull();
   const cards = container.querySelectorAll('.etl-diagram-node');

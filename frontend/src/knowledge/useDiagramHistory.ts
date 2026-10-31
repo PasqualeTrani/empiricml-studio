@@ -1,17 +1,13 @@
 import { useRef, useState } from 'react';
-import type { Definition } from './types';
 
-export function useDiagramHistory(
-  initial: Definition,
-  onChange: (next: Definition) => void,
-) {
+export function useDiagramHistory<T>(initial: T, onChange: (next: T) => void) {
   const [value, setValue] = useState(initial);
   const present = useRef(initial);
-  const past = useRef<Definition[]>([]);
-  const future = useRef<Definition[]>([]);
-  const group = useRef<Definition | null>(null);
+  const past = useRef<T[]>([]);
+  const future = useRef<T[]>([]);
+  const group = useRef<T | null>(null);
   const [, render] = useState(0);
-  const publish = (next: Definition) => {
+  const publish = (next: T) => {
     present.current = next;
     setValue(next);
     onChange(next);
@@ -29,8 +25,12 @@ export function useDiagramHistory(
   };
   return {
     value,
+    replace: (next: T) => {
+      present.current = next;
+      setValue(next);
+    },
     current: () => present.current,
-    change: (next: Definition) => {
+    change: (next: T) => {
       if (JSON.stringify(next) === JSON.stringify(present.current)) return;
       if (!group.current) {
         past.current = [...past.current.slice(-99), present.current];

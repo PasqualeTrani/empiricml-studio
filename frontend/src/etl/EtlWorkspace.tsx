@@ -1,13 +1,18 @@
+import { supportsGuidedFlows } from './guidedCompatibility';
 import { useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { EtlCatalog } from './EtlCatalog';
 import { EtlDiagram } from './EtlDiagram';
 import { NodePanel } from './NodePanel';
+import { CanvasDialog } from '../components/CanvasDialog';
+import { DataflowPicker } from './DataflowPicker';
+import { availableFlows, withGuidedOutput } from './guidedDataflows';
 import {
-  hasRequiredInputs,
-  nextNodeLabel,
-  resolveOutputNode,
-} from './etlGraphHelpers';
+  useNodeInsertion,
+  confirmNode,
+  proposalSchema,
+} from './useNodeInsertion';
+import { useNodeDeletion } from './NodeDeletion';
 import type {
   EtlDefinition,
   EtlNode,
@@ -15,25 +20,6 @@ import type {
   EtlSchemas,
   ProjectDataset,
 } from './types';
-
-export function createEtlNode(
-  entry: EtlOperation,
-  nodes: EtlNode[],
-  position?: { x: number; y: number },
-): EtlNode {
-  return {
-    configured: false,
-    id: crypto.randomUUID(),
-    operation: entry.operation,
-    label: nextNodeLabel(nodes, entry),
-    parameters: Object.fromEntries(
-      entry.fields.map((field) => [field.name, structuredClone(field.default)]),
-    ),
-    position: position
-      ? { x: Math.round(position.x), y: Math.round(position.y) }
-      : { x: (nodes.length % 4) * 260, y: Math.floor(nodes.length / 4) * 160 },
-  };
-}
 
 export function EtlWorkspace({
   definition,
@@ -56,34 +42,56 @@ export function EtlWorkspace({
   previewNodeId?: string;
   children?: React.ReactNode;
 }) {
-  const [editing, setEditing] = useState<EtlNode | null>(null);
+  const [vertical, setVertical] = useState(false);
+  const compatible = supportsGuidedFlows(definition);
+  const flows = compatible ? availableFlows(definition) : [];
+  const insertion = useNodeInsertion(definition, catalog, flows);
+  const { editing, choosing, notice } = insertion;
+  const deletion = useNodeDeletion(definition, change);
   function change(next: EtlDefinition) {
-    onChange(next);
+    if (!compatible) return;
+    onChange(withGuidedOutput(next));
     if (!next.nodes.some((node) => node.id === selected))
       onSelect(next.output || '');
   }
   function confirm(node: EtlNode) {
-    const nodes = definition.nodes.some((item) => item.id === node.id)
-      ? definition.nodes.map((item) => (item.id === node.id ? node : item))
-      : [...definition.nodes, node];
-    onChange({
-      ...definition,
-      nodes,
-      output: resolveOutputNode(nodes, definition.edges, definition.output),
-    });
+    if (!editing) return;
+    change(confirmNode(definition, node, editing.edges));
     onSelect(node.id);
-    setEditing(null);
-  }
-  function add(operation: string, position?: { x: number; y: number }) {
-    const entry = catalog.find((item) => item.operation === operation);
-    if (entry) confirm(createEtlNode(entry, definition.nodes, position));
+    insertion.close();
   }
   return (
     <ReactFlowProvider>
       <div className="etl-workspace">
         <section className="etl-canvas-section">
-          {children}
-          <EtlCatalog catalog={catalog} onAdd={add} />
+          <header className="etl-actions">
+            {children}
+            <label className="etl-orientation">
+              <input
+                type="checkbox"
+                checked={vertical}
+                disabled={!compatible}
+                onChange={(event) => setVertical(event.target.checked)}
+              />
+              Disposizione verticale
+            </label>
+          </header>
+          {!compatible && (
+            <p role="status">
+              Questa definizione precedente usa collegamenti non compatibili con
+              i dataflow guidati. Modalità consultazione: grafo e posizioni
+              originali conservati.
+            </p>
+          )}
+          <fieldset disabled={!compatible} className="etl-catalog-fieldset">
+            <EtlCatalog catalog={catalog} onAdd={insertion.add} />
+          </fieldset>
+          {flows.length > 1 && (
+            <p role="status">
+              Unisci i dataflow prima di eseguire l’ETL completo. Puoi salvare
+              la bozza e visualizzare ogni ramo in anteprima.
+            </p>
+          )}
           <EtlDiagram
             definition={definition}
             catalog={catalog}
@@ -92,25 +100,37 @@ export function EtlWorkspace({
             selected={selected}
             onSelect={onSelect}
             previewNodeId={previewNodeId}
-            onAddOperation={add}
+            vertical={vertical}
+            readOnly={!compatible}
+            onRemoveNode={deletion.remove}
+            onAddOperation={compatible ? insertion.add : undefined}
             onChange={change}
-            onEditNode={(id) =>
-              setEditing(
-                definition.nodes.find((node) => node.id === id) || null,
-              )
-            }
+            onEditNode={compatible ? insertion.edit : undefined}
           />
         </section>
       </div>
+      {choosing && (
+        <DataflowPicker
+          flows={flows}
+          operation={choosing.operation}
+          onClose={insertion.close}
+          onConfirm={insertion.choose}
+        />
+      )}
+      {notice && (
+        <CanvasDialog title="Dataflow" onClose={insertion.close}>
+          <p role="alert">{notice}</p>
+        </CanvasDialog>
+      )}
+      {deletion.dialog}
       {editing && (
         <NodePanel
-          key={editing.id}
-          node={editing}
+          key={editing.node.id}
+          node={editing.node}
           catalog={catalog}
           datasets={datasets}
-          connected={hasRequiredInputs(editing, definition.edges)}
-          schema={schemas[editing.id]}
-          onClose={() => setEditing(null)}
+          schema={proposalSchema(definition, editing, schemas)}
+          onClose={insertion.close}
           onConfirm={confirm}
         />
       )}

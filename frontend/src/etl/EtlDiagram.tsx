@@ -9,7 +9,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useEffect } from 'react';
-import { changeEtlNodes, connectEtlNodes } from './etlFlowChanges';
+import { changeEtlNodes } from './etlFlowChanges';
 import { nodeTypes } from './EtlGraphNode';
 import { EtlNodeDetails } from './EtlNodeDetails';
 import { useEtlDiagram, type EtlDiagramProps } from './useEtlDiagram';
@@ -21,13 +21,11 @@ export function EtlDiagram(props: EtlDiagramProps) {
     onEditNode,
     containerRef,
     setFlow,
-    setSelectedEdge,
     setHoveredNodeId,
     contextMenu,
     setContextMenu,
     menuPosition,
     removeNode,
-    removeEdge,
     nodes,
     edges,
     handleDrop,
@@ -37,6 +35,8 @@ export function EtlDiagram(props: EtlDiagramProps) {
       ref={containerRef}
       className="etl-diagram"
       aria-label="Diagramma ETL"
+      tabIndex={0}
+      onKeyDown={(event) => diagramKeyboard(event, state)}
       onDragOver={(event) => {
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
@@ -50,23 +50,24 @@ export function EtlDiagram(props: EtlDiagramProps) {
         connectionMode={ConnectionMode.Loose}
         proOptions={{ hideAttribution: true }}
         deleteKeyCode={null}
+        nodesConnectable={false}
+        edgesFocusable={false}
+        edgesReconnectable={false}
         fitView
         minZoom={0.1}
         onInit={setFlow}
         onPaneClick={() => {
-          setSelectedEdge('');
           setContextMenu(null);
         }}
         onMoveStart={() => setContextMenu(null)}
         onNodeClick={(_, node) => {
-          setSelectedEdge('');
           setContextMenu(null);
           onSelect(node.id);
         }}
         onNodeDoubleClick={(_, node) => {
           setHoveredNodeId(null);
           setContextMenu(null);
-          onEditNode?.(node.id);
+          if (!state.readOnly) onEditNode?.(node.id);
         }}
         onNodeMouseEnter={(_, node) => setHoveredNodeId(node.id)}
         onNodeMouseLeave={(_, node) =>
@@ -76,37 +77,25 @@ export function EtlDiagram(props: EtlDiagramProps) {
           event.preventDefault();
           event.stopPropagation();
           setHoveredNodeId(null);
-          setSelectedEdge('');
           onSelect(node.id);
-          setContextMenu({
-            kind: 'node',
-            id: node.id,
-            ...menuPosition(event),
-          });
-        }}
-        onEdgeClick={(_, edge) => {
-          setSelectedEdge(edge.id);
-          setContextMenu(null);
-          onSelect('');
-        }}
-        onEdgeContextMenu={(event, edge) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setHoveredNodeId(null);
-          setSelectedEdge(edge.id);
-          onSelect('');
-          setContextMenu({
-            kind: 'edge',
-            id: edge.id,
-            ...menuPosition(event),
-          });
+          if (!state.readOnly)
+            setContextMenu({
+              kind: 'node',
+              id: node.id,
+              ...menuPosition(event),
+            });
         }}
         onNodesChange={(changes) => changeEtlNodes(changes, state)}
-        onConnect={(connection) => connectEtlNodes(connection, state)}
+        onNodeDragStop={(_, node) => state.finishDrag(node)}
       >
-        <FitOnAdd count={nodes.length} />
+        <FitOnAdd
+          count={nodes.length}
+          layoutKey={JSON.stringify(
+            state.definition.nodes.map((node) => node.position),
+          )}
+        />
         <Background />
-        <Controls />
+        <Controls showInteractive={false} />
         <EtlNodeDetails state={state} />
       </ReactFlow>
       {contextMenu && (
@@ -120,14 +109,31 @@ export function EtlDiagram(props: EtlDiagramProps) {
             type="button"
             role="menuitem"
             onClick={() => {
-              if (contextMenu.kind === 'node') removeNode(contextMenu.id);
-              else removeEdge(contextMenu.id);
+              removeNode(contextMenu.id);
               setContextMenu(null);
             }}
           >
-            {contextMenu.kind === 'node'
-              ? 'Elimina nodo'
-              : 'Elimina connessione'}
+            Elimina nodo
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              state.moveNode(contextMenu.id, -1);
+              setContextMenu(null);
+            }}
+          >
+            Sposta prima (Alt+←)
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              state.moveNode(contextMenu.id, 1);
+              setContextMenu(null);
+            }}
+          >
+            Sposta dopo (Alt+→)
           </button>
         </div>
       )}
@@ -135,7 +141,7 @@ export function EtlDiagram(props: EtlDiagramProps) {
   );
 }
 
-function FitOnAdd({ count }: { count: number }) {
+function FitOnAdd({ count, layoutKey }: { count: number; layoutKey: string }) {
   const { fitView } = useReactFlow();
   const initialized = useNodesInitialized();
   const width = useStore((state) => state.width);
@@ -148,6 +154,35 @@ function FitOnAdd({ count }: { count: number }) {
           ? 0
           : 150,
       });
-  }, [initialized, count, width, height, fitView]);
+  }, [initialized, count, layoutKey, width, height, fitView]);
   return null;
+}
+
+function diagramKeyboard(
+  event: import('react').KeyboardEvent,
+  state: ReturnType<typeof useEtlDiagram>,
+) {
+  if (event.key === 'Escape') state.setContextMenu(null);
+  const target = event.target as HTMLElement;
+  if (
+    target.closest('input, textarea, select, [contenteditable="true"]') ||
+    state.readOnly
+  )
+    return;
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    event.preventDefault();
+    event.stopPropagation();
+    state.removeNode(state.selected);
+  }
+  if (
+    event.altKey &&
+    ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)
+  ) {
+    event.preventDefault();
+    event.stopPropagation();
+    state.moveNode(
+      state.selected,
+      ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1,
+    );
+  }
 }

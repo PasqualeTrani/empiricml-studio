@@ -1,112 +1,124 @@
 import { MarkerType } from '@xyflow/react';
-import { resolveEdgeHandles } from './etlGraphHelpers';
+import { isTransform } from './guidedDataflows';
 
 import type { GraphNode } from './EtlGraphNode';
 import type { useEtlDiagram } from './useEtlDiagram';
 
 type DiagramState = ReturnType<typeof useEtlDiagram>;
 
-export function buildEtlNodes({
-  definition,
-  catalog,
-  geometry,
-  selected,
-  selectedEdge,
-  schemas,
-  setHoveredNodeId,
-  onFocusNode,
-  setContextMenu,
-  onEditNode,
-  setSelectedEdge,
-  onSelect,
-  menuPosition,
-}: Pick<
+type NodePresentation = Pick<
   DiagramState,
   | 'definition'
   | 'catalog'
   | 'geometry'
+  | 'readOnly'
+  | 'names'
+  | 'positions'
   | 'selected'
-  | 'selectedEdge'
   | 'schemas'
+>;
+type NodeInteractions = Pick<
+  DiagramState,
   | 'setHoveredNodeId'
   | 'setContextMenu'
   | 'onEditNode'
-  | 'setSelectedEdge'
   | 'onSelect'
   | 'menuPosition'
-> & { onFocusNode: (id: string | null) => void }): GraphNode[] {
-  const nodes: GraphNode[] = definition.nodes.map((node) => {
-    const entry = catalog.find((item) => item.operation === node.operation);
+>;
+type NodeContext = NodePresentation &
+  NodeInteractions & { onFocusNode: (id: string | null) => void };
+
+export function buildEtlNodes(context: NodeContext): GraphNode[] {
+  const nodes: GraphNode[] = context.definition.nodes.map((node) => {
+    const entry = context.catalog.find(
+      (item) => item.operation === node.operation,
+    );
     return {
       id: node.id,
       type: 'etl',
-      measured: geometry[node.id],
-      position: node.position,
-      selected: selected === node.id && !selectedEdge,
+      measured: context.geometry[node.id],
+      position: context.positions[node.id] || node.position,
+      draggable: !context.readOnly && isTransform(node),
+      selected: context.selected === node.id,
       data: {
         operation: node.operation,
+        flowName: !isTransform(node) ? context.names[node.id] : undefined,
         incomplete: node.configured === false,
         label: node.label || entry?.label || node.operation,
         category: entry?.category || 'source',
-        issue:
-          node.configured === false
-            ? 'Da configurare'
-            : schemas[node.id]?.issue
-              ? 'Configurazione non valida'
-              : undefined,
-        onFocus: onFocusNode,
-        onBlur: () => onFocusNode(null),
-        onHover: (id) => setHoveredNodeId(id),
-        onLeave: (id) =>
-          setHoveredNodeId((current) => (current === id ? null : current)),
-        onEdit: (id) => {
-          setHoveredNodeId(null);
-          setContextMenu(null);
-          onEditNode?.(id);
-        },
-        onContext: (event, id) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setHoveredNodeId(null);
-          setSelectedEdge('');
-          onSelect(id);
-          setContextMenu({ kind: 'node', id, ...menuPosition(event) });
-        },
+        issue: nodeIssue(node.configured, context.schemas[node.id]?.issue),
+        ...nodeActions(context),
       },
     };
   });
 
   return nodes;
 }
+function nodeIssue(configured: boolean | undefined, issue?: string | null) {
+  if (configured === false) return 'Da configurare';
+  return issue ? 'Configurazione non valida' : undefined;
+}
+
+function nodeActions(
+  context: NodeContext,
+): Pick<
+  GraphNode['data'],
+  'onFocus' | 'onBlur' | 'onHover' | 'onLeave' | 'onEdit' | 'onContext'
+> {
+  return {
+    onFocus: context.onFocusNode,
+    onBlur: () => context.onFocusNode(null),
+    onHover: (id) => context.setHoveredNodeId(id),
+    onLeave: (id) =>
+      context.setHoveredNodeId((current) => (current === id ? null : current)),
+    onEdit: (id) => {
+      context.setHoveredNodeId(null);
+      context.setContextMenu(null);
+      if (!context.readOnly) context.onEditNode?.(id);
+    },
+    onContext: (event, id) => {
+      event.preventDefault();
+      event.stopPropagation();
+      context.setHoveredNodeId(null);
+      context.onSelect(id);
+      if (!context.readOnly)
+        context.setContextMenu({
+          kind: 'node',
+          id,
+          ...context.menuPosition(event),
+        });
+    },
+  };
+}
+
 export function buildEtlEdges({
   definition,
-  edgeHandles,
-  selectedEdge,
-}: Pick<DiagramState, 'definition' | 'edgeHandles' | 'selectedEdge'>) {
-  const edges = definition.edges.map((edge) => {
-    const sourceNode = definition.nodes.find((item) => item.id === edge.source);
+  vertical,
+  readOnly,
+}: Pick<DiagramState, 'definition' | 'vertical' | 'readOnly'>) {
+  return definition.edges.map((edge) => {
     const targetNode = definition.nodes.find((item) => item.id === edge.target);
-    const handles = resolveEdgeHandles(
-      sourceNode,
-      targetNode,
-      edgeHandles[edge.id],
-    );
-    const label =
-      targetNode?.operation === 'join'
-        ? edge.port === 'left'
-          ? 'Sinistro'
-          : 'Destro'
-        : undefined;
+    const sourceNode = definition.nodes.find((item) => item.id === edge.source);
+    const downward = readOnly
+      ? Math.abs(
+          (targetNode?.position.y || 0) - (sourceNode?.position.y || 0),
+        ) >
+        Math.abs((targetNode?.position.x || 0) - (sourceNode?.position.x || 0))
+      : vertical;
     return {
       ...edge,
-      selected: selectedEdge === edge.id,
-      interactionWidth: 24,
-      sourceHandle: handles.sourceHandle,
-      targetHandle: handles.targetHandle,
-      label,
+      selectable: false,
+      focusable: false,
+      deletable: false,
+      sourceHandle: downward ? 'bottom' : 'right',
+      targetHandle: downward ? 'top' : 'left',
+      label:
+        targetNode?.operation === 'join'
+          ? edge.port === 'left'
+            ? 'Sinistro'
+            : 'Destro'
+          : undefined,
       markerEnd: { type: MarkerType.ArrowClosed },
     };
   });
-
-  return edges;
 }

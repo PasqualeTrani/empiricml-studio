@@ -10,11 +10,6 @@ async function addExtract(page: Page, label: string, datasetId: string) {
   });
   await add.focus();
   await page.keyboard.press(label === 'Orders' ? 'Enter' : 'Space');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page
-    .locator('.etl-diagram-node')
-    .filter({ hasText: /^Estrai$/ })
-    .dblclick();
   const dialog = page.getByRole('dialog', { name: 'Estrai' });
   await dialog.getByLabel('Etichetta nodo').fill(label);
   await dialog
@@ -23,28 +18,90 @@ async function addExtract(page: Page, label: string, datasetId: string) {
   await dialog.getByRole('button', { name: 'Conferma', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }
-async function connect(page: Page, sourceLabel: string, targetLabel: string) {
-  const sourceHandle = page
+async function addSort(page: Page, label: string) {
+  await page
+    .getByRole('button', { name: 'Aggiungi Ordina righe', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Ordina righe' });
+  await dialog.getByLabel('Etichetta nodo').fill(label);
+  await dialog
+    .getByRole('button', { name: 'Aggiungi colonna', exact: true })
+    .click();
+  await dialog
+    .getByRole('combobox', { name: 'Colonna 1', exact: true })
+    .click();
+  await dialog.getByRole('option', { name: 'id', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Conferma', exact: true }).click();
+}
+
+async function verifyReorder(page: Page) {
+  await addSort(page, 'First sort');
+  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled();
+  await addSort(page, 'Second sort');
+  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled();
+  const first = page
     .locator('.etl-diagram-node')
-    .filter({ hasText: sourceLabel })
-    .locator('.etl-handle-right');
-  const targetHandle = page
+    .filter({ hasText: /^First sort$/ });
+  const second = page
     .locator('.etl-diagram-node')
-    .filter({ hasText: targetLabel })
-    .locator('.etl-handle-left');
-  const count = await page.locator('.react-flow__edge').count();
-  await sourceHandle.hover();
+    .filter({ hasText: /^Second sort$/ });
+  await first.hover();
+  const start = await first.boundingBox();
+  const target = await second.boundingBox();
+  await page.mouse.move(
+    start!.x + start!.width / 2,
+    start!.y + start!.height / 2,
+  );
   await page.mouse.down();
-  const target = await targetHandle.boundingBox();
-  expect(target).not.toBeNull();
   await page.mouse.move(
     target!.x + target!.width / 2,
     target!.y + target!.height / 2,
     { steps: 12 },
   );
   await page.mouse.up();
-  await expect(page.locator('.react-flow__edge')).toHaveCount(count + 1);
+  await expect
+    .poll(
+      async () =>
+        (await first.boundingBox())!.x > (await second.boundingBox())!.x,
+    )
+    .toBe(true);
+  await first.focus();
+  await first.press('Alt+ArrowLeft');
+  await expect
+    .poll(
+      async () =>
+        (await first.boundingBox())!.x < (await second.boundingBox())!.x,
+    )
+    .toBe(true);
+  await second.focus();
+  await page.getByRole('button', { name: 'Anteprima', exact: true }).click();
+  await expect(
+    page.getByRole('heading', {
+      name: 'Anteprima dati (Second sort)',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('table', { name: 'Anteprima ETL' }).locator('tbody tr'),
+  ).toHaveCount(5, { timeout: 40000 });
+  await first.focus();
+  await first.press('Delete');
+  await expect(first).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled();
+  await second.focus();
+  await second.press('Backspace');
+  await expect(second).toHaveCount(0);
+  const source = page
+    .locator('.etl-diagram-node')
+    .filter({ hasText: /^Orders$/ });
+  await source.focus();
+  await source.press('Delete');
+  const cascade = page.getByRole('dialog', { name: 'Elimina nodi dipendenti' });
+  await expect(cascade.getByRole('listitem')).toHaveText(['Orders', 'Join']);
+  await cascade.getByRole('button', { name: 'Annulla' }).click();
+  await expect(page.locator('.etl-diagram-node')).toHaveCount(3);
 }
+
 async function run(page: Page) {
   const submitted = page.waitForResponse(
     (response) =>
@@ -251,11 +308,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .dragTo(page.locator('.etl-diagram'), {
         targetPosition: { x: 160, y: 80 },
       });
-    await expect(
-      page.locator('.react-flow__node.selected .etl-node-incomplete'),
-    ).toHaveCount(1);
-    await page.locator('.etl-diagram-node').focus();
-    await page.keyboard.press('Delete');
+    await expect(page.getByRole('alert')).toHaveText(
+      'Aggiungi prima un dataset tramite Estrai',
+    );
+    await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
     await expect(page.locator('.etl-diagram-node')).toHaveCount(0);
     await addExtract(page, 'Orders', dataset.id);
     await addExtract(page, 'Additional values', dataset.id);
@@ -265,16 +321,12 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     const joinCard = page
       .locator('.etl-diagram-node')
       .filter({ hasText: /^Join$/ });
-    await joinCard.dblclick();
+    const inputs = page.getByRole('dialog', { name: 'Unisci dataflow' });
+    await expect(inputs.getByLabel('Ingresso sinistro')).toContainText(
+      'Orders',
+    );
+    await inputs.getByRole('button', { name: 'Conferma', exact: true }).click();
     const joinDialog = page.getByRole('dialog', { name: 'Join' });
-    await expect(joinDialog).toContainText('Collega un ingresso sinistro');
-    await expect(
-      joinDialog.getByRole('button', { name: 'Conferma' }),
-    ).toHaveCount(0);
-    await joinDialog.getByRole('button', { name: 'Chiudi' }).click();
-    await connect(page, 'Orders', 'Join');
-    await connect(page, 'Additional values', 'Join');
-    await joinCard.dblclick();
     await expect(joinDialog.getByLabel('Etichetta nodo')).toBeVisible();
     await expect(joinDialog).not.toContainText('ID:');
     await expect(joinDialog.getByText('Suffisso omonime')).toHaveCount(0);
@@ -323,11 +375,22 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expect(joinDialog).toHaveCount(0);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await expectGraphFits(page);
-    await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(24);
-    await joinCard.hover();
-    await expect(
-      page.getByRole('tooltip', { name: 'Dettagli Join' }),
-    ).toContainText('Output finale');
+    await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(12);
+    await expect(page.locator('.etl-handle').first()).toHaveCSS('opacity', '0');
+    await page
+      .getByRole('checkbox', { name: 'Disposizione verticale' })
+      .check();
+    await expectGraphFits(page);
+    await page
+      .getByRole('checkbox', { name: 'Disposizione verticale' })
+      .uncheck();
+    await expectGraphFits(page);
+    await expect(async () => {
+      await joinCard.hover();
+      await expect(
+        page.getByRole('tooltip', { name: 'Dettagli Join' }),
+      ).toContainText('Output finale');
+    }).toPass();
     const tooltip = page.getByRole('tooltip', { name: 'Dettagli Join' });
     const bounds = await page.locator('.etl-diagram').boundingBox();
     const popup = await tooltip.boundingBox();
@@ -384,6 +447,7 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       fullPage: true,
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
+    await verifyReorder(page);
     const first = await run(page);
     await page
       .getByRole('button', { name: 'Visual ETL verification', exact: true })

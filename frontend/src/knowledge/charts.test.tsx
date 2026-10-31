@@ -9,7 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ChartView } from './ChartView';
 import { ChartBuilder } from './ChartBuilder';
 import { EMPTY_CHART, type ChartAsset } from './chartTypes';
-import { api } from '../api';
+import { api, post } from '../api';
 import { applyGeometryChanges } from './diagramFlow';
 import { removeElements, snapEndpoint } from './geometry';
 import { useDiagramHistory } from './useDiagramHistory';
@@ -281,4 +281,104 @@ it('requires a new preview after edits and preserves the original on failure', a
   expect(screen.getByRole('alert').textContent).toContain('Source unavailable');
   expect(confirm).not.toHaveBeenCalled();
   expect(asset.chart.title).toBe('Measurement');
+});
+
+it('preserves preparation orientation across tabs without submitting new schemas', async () => {
+  vi.useFakeTimers();
+  mockBuilder(Promise.resolve({}));
+  render(
+    <ChartBuilder
+      notebookId="notebook"
+      projectId="project"
+      snapshotId="asset"
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(350);
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(350);
+  });
+  fireEvent.click(screen.getByRole('tab', { name: 'Prepara i dati' }));
+  const toggle = screen.getByRole('checkbox', {
+    name: 'Disposizione verticale',
+  }) as HTMLInputElement;
+  expect(toggle.checked).toBe(false);
+  const count = vi.mocked(api).mock.calls.length;
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole('tab', { name: 'Configura il grafico' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Prepara i dati' }));
+  expect(
+    (
+      screen.getByRole('checkbox', {
+        name: 'Disposizione verticale',
+      }) as HTMLInputElement
+    ).checked,
+  ).toBe(true);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(400);
+  });
+  expect(vi.mocked(api).mock.calls).toHaveLength(count);
+});
+
+it('keeps a Notebook preview attached to its requested node after selecting another flow', async () => {
+  vi.useFakeTimers();
+  mockBuilder(Promise.resolve({}));
+  const request = vi.mocked(api).getMockImplementation()!;
+  vi.mocked(api).mockImplementation(async (path, options) => {
+    if (path === '/diagrams/notebook/charts/asset')
+      return {
+        ...asset,
+        definition: {
+          ...asset.definition,
+          output: null,
+          nodes: [
+            ...asset.definition.nodes,
+            { ...asset.definition.nodes[0], id: 'other', label: 'Other flow' },
+          ],
+        },
+      } as never;
+    return request(path, options);
+  });
+  vi.mocked(post).mockResolvedValue({
+    id: 'preview',
+    status: 'completed',
+    result: {
+      rows: [{ x: 1 }],
+      columns: [{ name: 'x', type: 'Int64' }],
+      disconnected: ['other'],
+    },
+  });
+  render(
+    <ChartBuilder
+      notebookId="notebook"
+      projectId="project"
+      snapshotId="asset"
+      onClose={vi.fn()}
+      onConfirm={vi.fn()}
+    />,
+  );
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(350);
+  });
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(350);
+  });
+  fireEvent.click(screen.getByRole('tab', { name: 'Prepara i dati' }));
+  // The builder is a portal; target only its ETL cards.
+  const cards = document.querySelectorAll('.etl-diagram-node');
+  fireEvent.focus(cards[0]);
+  await act(async () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Anteprima nodo' })),
+  );
+  expect(
+    screen.getByRole('heading', { name: 'Anteprima dati (Source)' }),
+  ).toBeTruthy();
+  fireEvent.focus(cards[1]);
+  expect(
+    screen.getByRole('heading', { name: 'Anteprima dati (Source)' }),
+  ).toBeTruthy();
+  expect(screen.getByText(/Anteprima obsoleta/)).toBeTruthy();
 });

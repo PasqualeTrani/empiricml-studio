@@ -139,7 +139,7 @@ it('preserves exact names and makes unavailable selections replaceable', () => {
   expect(change).toHaveBeenLastCalledWith('');
 });
 
-it('requires appropriate connections and lets Extract configure immediately', () => {
+it('recognizes required graph inputs and confirms node configuration locally', () => {
   const join = { ...source, operation: 'join' };
   expect(hasRequiredInputs(source, [])).toBe(true);
   expect(
@@ -147,29 +147,13 @@ it('requires appropriate connections and lets Extract configure immediately', ()
       { id: 'one', source: 'other', target: source.id, port: 'left' },
     ]),
   ).toBe(false);
-  const close = vi.fn();
-  const view = render(
-    <NodePanel
-      node={join}
-      connected={false}
-      catalog={[]}
-      datasets={[]}
-      onClose={close}
-      onConfirm={vi.fn()}
-    />,
-  );
-  expect(screen.getAllByRole('button')).toHaveLength(1);
-  expect(screen.getByRole('alert').textContent).toContain('sinistro');
-  fireEvent.click(screen.getByRole('button', { name: 'Chiudi' }));
-  expect(close).toHaveBeenCalledOnce();
   const confirm = vi.fn();
-  view.rerender(
+  render(
     <NodePanel
       node={join}
-      connected
       catalog={[]}
       datasets={[]}
-      onClose={close}
+      onClose={vi.fn()}
       onConfirm={confirm}
     />,
   );

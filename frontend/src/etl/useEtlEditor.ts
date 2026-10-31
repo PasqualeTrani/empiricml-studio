@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, post } from '../api';
-import { formatEtlError, withResolvedOutput } from './etlGraphHelpers';
+import { formatEtlError } from './etlGraphHelpers';
 import type { Etl, EtlJob } from './types';
 import { useEtlPreview } from './useEtlPreview';
 
@@ -8,19 +8,11 @@ export function etlPayload(etl: Etl) {
   return {
     name: etl.name,
     description: etl.description,
-    definition: withResolvedOutput(etl.definition),
+    definition: etl.definition,
   };
 }
 export function useEtlEditor(initial: Etl, versions = '') {
-  const [etl, setEtlState] = useState<Etl>(() => ({
-    ...initial,
-    definition: withResolvedOutput(initial.definition),
-  }));
-  const setEtl = (next: Etl) =>
-    setEtlState({
-      ...next,
-      definition: withResolvedOutput(next.definition),
-    });
+  const [etl, setEtl] = useState<Etl>(initial);
   const signature = JSON.stringify(etlPayload(etl));
   const preview = useEtlPreview(etl.id, etl.definition, versions);
   const [saved, setSaved] = useState(signature);

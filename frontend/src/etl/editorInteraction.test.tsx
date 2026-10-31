@@ -138,7 +138,7 @@ it.each([
   },
 );
 
-it('maps all operations to distinct external SVGs and inserts selected incomplete nodes without opening configuration', () => {
+it('maps all operations to distinct external SVGs and opens configuration immediately without inserting a node', () => {
   const operations = [
     'extract',
     'select',
@@ -208,23 +208,11 @@ it('maps all operations to distinct external SVGs and inserts selected incomplet
   fireEvent.click(
     within(toolbar).getByRole('button', { name: 'Aggiungi extract' }),
   );
-  expect(screen.queryByRole('dialog')).toBeNull();
-  expect(
-    container.querySelector('.react-flow__node.selected .etl-node-incomplete'),
-  ).toBeTruthy();
-  expect(changed).toHaveBeenLastCalledWith(
-    expect.objectContaining({
-      nodes: [
-        expect.objectContaining({ operation: 'extract', configured: false }),
-      ],
-    }),
-  );
-  const saved = changed.mock.lastCall![0];
-  expect(saved.nodes[0]).not.toHaveProperty('measured');
-  fireEvent.keyDown(container.querySelector('.etl-diagram-node')!, {
-    key: 'Enter',
-  });
   expect(screen.getByRole('dialog')).toBeTruthy();
+  expect(container.querySelector('.etl-diagram-node')).toBeNull();
+  expect(changed).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
+  expect(changed).not.toHaveBeenCalled();
 });
 
 it('uses exact searchable column names inside expressions', () => {

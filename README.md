@@ -527,19 +527,40 @@ still require substantial computation. Each ETL owns one output Dataset, named f
 the ETL on its first execution. Subsequent runs add versions to that same Dataset.
 Outputs can feed other ETLs in the project.
 
-ETL and Notebook preparation share a centered, wrapping toolbar with all 21
-operations. Each button shows an external SVG with a name tooltip on hover/focus;
-click, Enter/Space or drag adds a selected, unconfigured node. Icons enlarge on
-hover/focus without shifting neighboring controls, and respect reduced motion.
-The toolbar reserves space above the diagram. Canvas nodes show a 64px SVG and
-the saved label underneath, with eight stable connection handles, selection and
-incomplete/invalid indicators. Double-click or Enter opens configuration; context
-menus and Delete/Backspace remove selected elements. Graph editing and incomplete
-drafts remain available. New nodes use `configured: false`. Connect ordinary nodes once, joins through left and right
-inputs, and unions to at least two inputs; double-click to configure. Extract is a
-source and needs no input. Confirmation marks the node configured; legacy nodes
-without this flag remain configured. Parameters, connections and schemas still
-control readiness, and incomplete nodes block their descendants.
+ETL and Notebook preparation share a guided dataflow workspace and a centered,
+wrapping toolbar with all 21 operations. Each button shows an external SVG and a
+hover/focus name; click, Enter/Space and drop all open the same configuration flow.
+Extract creates a separate dataflow after confirmation. Other operations require
+an existing dataflow; with multiple available terminals, the editor asks which to
+extend. Join and Append consume two distinct terminals, with ordered inputs that
+can be swapped before configuration. Node and edges are committed together;
+Cancel or Escape discards the proposal. Column choices use the selected inputs'
+Python schemas even before the proposed node exists in the saved graph.
+
+Dataflow names follow source labels and ordered merges. The sole terminal becomes
+the output; multiple terminals use `output: null`, allowing saves and individual
+previews while requiring a merge before full execution. Definitions remain version
+2 with stable node/edge IDs and explicit Join ports. The horizontal default and
+**Disposizione verticale** toggle affect only local layout, never dirty state or
+preview validity. Notebook preserves the orientation across preparation/chart
+tabs. Parallel lanes converge after both inputs; zoom, pan and fit remain available.
+Connections have invisible anchors and cannot be edited or deleted manually.
+
+Double-click or Enter edits a node. Drag an ordinary transformation onto another
+within the same uninterrupted segment to reorder it, or use Alt+Left/Up and
+Alt+Right/Down (also available in the context menu). Sources and merges stay fixed;
+drops outside the segment restore the layout. Delete/Backspace or **Elimina nodo**
+reconnects an ordinary transformation's predecessor and successor, preserving Join
+ports. Deleting a merge or a source with descendants asks for confirmation listing
+all affected nodes; other upstream and independent branches remain intact.
+Reordering and deletion preserve parameters for correction through Python analysis.
+
+Historical graphs with branches, incomplete connections or Append with more than
+two inputs open in read-only consultation without rewriting their graph, output or
+positions. Valid historical graphs can still preview and execute. `configured:
+false` alone does not require consultation: structurally compatible nodes remain
+editable, and confirmation marks them configured. Missing flags retain their legacy
+meaning. Parameters and schemas still control execution readiness.
 
 `POST /api/v1/etls/{id}/schemas` accepts the current version-2 definition and returns
 source version IDs and per-node input schemas, output schemas and issues. It uses
@@ -564,8 +585,9 @@ Dataset names rather than physical Parquet filenames. Node tooltips follow the
 canvas viewport and support keyboard focus.
 
 Execution requires an acyclic graph whose nodes all reach the output.
-**Anteprima** computes the first five rows after all transformations, without
-sampling inputs. Graph edits or changes to source versions invalidate previews;
+**Anteprima** computes the first five rows of the selected node, executing only
+its ancestors (both inputs of encountered merges), without sampling inputs. Later
+steps and independent dataflows are excluded and listed neutrally in the preview. Graph edits or changes to source versions invalidate previews;
 obsolete responses are ignored. A dedicated preview worker has its own queue
 assignment, lock, heartbeat and restart recovery, separate from long-running jobs.
 Both workers limit CPU threads. ETL, refresh and connection-test jobs run in

@@ -14,13 +14,11 @@ export function NodePanel({
   catalog,
   datasets,
   schema,
-  connected = true,
   onClose,
   onConfirm,
 }: {
   node: EtlNode;
   schema?: EtlNodeSchema;
-  connected?: boolean;
   catalog: EtlOperation[];
   datasets: ProjectDataset[];
   onClose: () => void;
@@ -30,18 +28,6 @@ export function NodePanel({
   const operation = catalog.find((item) => item.operation === local.operation);
   const title = operation?.label || local.label || local.operation;
 
-  if (!connected)
-    return (
-      <CanvasDialog title={title} onClose={onClose}>
-        <p role="alert">
-          {node.operation === 'join'
-            ? 'Collega un ingresso sinistro e un ingresso destro prima di configurare il nodo.'
-            : node.operation === 'union'
-              ? 'Collega almeno due ingressi prima di configurare il nodo.'
-              : 'Collega un ingresso prima di configurare il nodo.'}
-        </p>
-      </CanvasDialog>
-    );
   return (
     <CanvasDialog
       title={title}
@@ -49,6 +35,7 @@ export function NodePanel({
       onConfirm={() => onConfirm({ ...local, configured: true })}
     >
       <div className="etl-form">
+        {schema?.issue && <p role="alert">{schema.issue}</p>}
         <label>
           Etichetta nodo
           <input

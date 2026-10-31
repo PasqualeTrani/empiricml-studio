@@ -6,6 +6,10 @@
 
 - add guided ETL and Notebook dataflows
 
+### Fix
+
+- upgrade pyasn1 to 0.6.5 to resolve four high-severity dependency vulnerabilities
+
 ## v2.7.0 (2026-10-30)
 
 ### Feat

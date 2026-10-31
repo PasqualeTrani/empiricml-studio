@@ -6,6 +6,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import { useEtlPreview } from './useEtlPreview';
 import { useEtlSchemas } from './useEtlSchemas';
 import { ColumnPicker } from './ColumnPicker';
 import { NodePanel } from './NodePanel';
@@ -74,6 +75,7 @@ it('debounces semantic changes, preserves unaffected branches and rejects obsole
   hook.rerender({
     graph: {
       ...definition,
+      annotations: { shapes: [], connections: [] },
       nodes: definition.nodes.map((node) => ({
         ...node,
         label: 'Renamed',
@@ -240,4 +242,38 @@ it('ends preview loading on submission failure and keeps the error at the result
   expect(hook.result.current.previewLoading).toBe(false);
   expect(hook.result.current.previewError).toContain('Preview unavailable');
   expect(hook.result.current.preview).toBeNull();
+});
+
+it('keeps a pending preview valid across annotation edits', async () => {
+  let resolve!: (value: unknown) => void;
+  const fetch = vi.fn(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  vi.stubGlobal('fetch', fetch);
+  const hook = renderHook(({ graph }) => useEtlPreview('etl', graph, ''), {
+    initialProps: { graph: definition },
+  });
+  let pending!: Promise<boolean>;
+  act(() => {
+    pending = hook.result.current.submit({}, 'source');
+  });
+  hook.rerender({
+    graph: { ...definition, annotations: { shapes: [], connections: [] } },
+  });
+  expect(hook.result.current.loading).toBe(true);
+  await act(async () => {
+    resolve(
+      response({
+        id: 'job',
+        status: 'completed',
+        result: { columns, rows: [], disconnected: [] },
+      }),
+    );
+    await pending;
+  });
+  expect(hook.result.current.preview?.nodeId).toBe('source');
+  expect(fetch).toHaveBeenCalledTimes(1);
 });

@@ -168,7 +168,7 @@ it('keeps orientation local, supports keyboard reorder, and reconnects deletion'
   };
   const { container, changed } = setup(initial);
   fireEvent.click(
-    screen.getByRole('checkbox', { name: 'Disposizione verticale' }),
+    screen.getByRole('switch', { name: 'Disposizione verticale' }),
   );
   expect(changed).not.toHaveBeenCalled();
   const card = container.querySelector('[data-id="last"] .etl-diagram-node')!;
@@ -271,6 +271,7 @@ it('keeps dragging transient, rejects a drop outside the segment and commits onl
   );
   const first = result.current.nodes.find((node) => node.id === 'first')!;
   const last = result.current.nodes.find((node) => node.id === 'last')!;
+  act(() => result.current.startDrag(first));
   act(() =>
     changeEtlNodes(
       [
@@ -292,12 +293,27 @@ it('keeps dragging transient, rejects a drop outside the segment and commits onl
   expect(
     result.current.nodes.find((node) => node.id === 'first')!.position,
   ).toEqual(first.position);
+  act(() => result.current.startDrag(first));
+  act(() => result.current.updateDrag({ ...first, position: last.position }));
+  expect(
+    result.current.nodes.find((node) => node.id === 'last')!.position,
+  ).toEqual(first.position);
+  expect(onChange).not.toHaveBeenCalled();
   act(() => result.current.finishDrag({ ...first, position: last.position }));
   expect(onChange.mock.lastCall![0].edges[0]).toMatchObject({
     source: 'last',
     target: 'first',
   });
   expect(onChange.mock.lastCall![0].nodes).toEqual(definition.nodes);
+  act(() => result.current.startDrag(first));
+  act(() => result.current.updateDrag({ ...first, position: last.position }));
+  act(() => result.current.cancelDrag());
+  act(() => result.current.finishDrag({ ...first, position: last.position }));
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(
+    result.current.nodes.find((node) => node.id === 'first')!.position,
+  ).toEqual(first.position);
+
   expect(
     result.current.edges.every(
       (edge) =>

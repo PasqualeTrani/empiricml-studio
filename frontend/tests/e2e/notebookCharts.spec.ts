@@ -94,13 +94,11 @@ async function prepare(page: Page, datasetId: string) {
     timeout: 20000,
   });
   await expect(notebookViewport).toHaveAttribute('style', originalViewport!);
-  await builder
-    .getByRole('checkbox', { name: 'Disposizione verticale' })
-    .check();
+  await builder.getByRole('switch', { name: 'Disposizione verticale' }).check();
   await builder.getByRole('tab', { name: 'Configura il grafico' }).click();
   await builder.getByRole('tab', { name: 'Prepara i dati' }).click();
   await expect(
-    builder.getByRole('checkbox', { name: 'Disposizione verticale' }),
+    builder.getByRole('switch', { name: 'Disposizione verticale' }),
   ).toBeChecked();
   await expect(builder.getByText('5 righe di 4 colonne')).toBeVisible();
   await builder.getByRole('tab', { name: 'Configura il grafico' }).click();

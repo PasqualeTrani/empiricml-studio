@@ -3,6 +3,7 @@
 from typing import Any, Literal
 
 from pydantic import Field, model_validator
+from studio.etl_annotations import EtlAnnotations
 from studio.schemas import Contract, ProjectInput
 
 ConnectorKind = Literal[
@@ -73,9 +74,14 @@ class EtlDefinition(Contract):
     nodes: list[EtlNode] = Field(default_factory=list, max_length=200)
     edges: list[EtlEdge] = Field(default_factory=list, max_length=500)
     output: str | None = None
+    annotations: EtlAnnotations | None = None
 
     @model_validator(mode='after')
     def unique_ids(self):
+        if self.annotations is not None:
+            self.annotations.validate_references(
+                {node.id for node in self.nodes}, {edge.id for edge in self.edges}
+            )
         for items in [self.nodes, self.edges]:
             if len({item.id for item in items}) != len(items):
                 raise ValueError('Graph IDs must be unique')

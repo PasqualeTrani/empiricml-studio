@@ -5,7 +5,9 @@ import type { EtlDefinition, EtlSchemas } from './types';
 
 export function schemaDefinition(definition: EtlDefinition) {
   return {
-    ...definition,
+    version: definition.version,
+    edges: definition.edges,
+    output: definition.output,
     nodes: definition.nodes.map(
       ({ id, operation, parameters, configured }) => ({
         id,

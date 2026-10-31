@@ -1,7 +1,7 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { OperationIcon } from './OperationIcon';
 import { AlertCircle } from 'lucide-react';
-import { type MouseEvent as ReactMouseEvent } from 'react';
+import { useRef, type MouseEvent as ReactMouseEvent } from 'react';
 
 type GraphNodeData = {
   label: string;
@@ -10,7 +10,8 @@ type GraphNodeData = {
   category: string;
   operation: string;
   incomplete: boolean;
-  onFocus: (id: string) => void;
+  focusable?: boolean;
+  onFocus: (id: string, keyboard: boolean) => void;
   onBlur: (id: string) => void;
   onHover: (id: string) => void;
   onLeave: (id: string) => void;
@@ -28,14 +29,23 @@ const HANDLE_POSITIONS = {
 };
 
 function DiagramNode({ id, data }: NodeProps<GraphNode>) {
+  const pointerFocus = useRef(false);
   return (
     <div className="etl-dataflow-group">
-      {data.flowName && <span className="etl-flow-name">{data.flowName}</span>}
       <div
         className={`etl-diagram-node etl-category-${data.category} ${data.incomplete ? 'etl-node-incomplete' : data.issue ? 'etl-node-invalid' : ''}`}
-        tabIndex={0}
-        onFocus={() => data.onFocus(id)}
-        onBlur={() => data.onBlur(id)}
+        tabIndex={data.focusable === false ? -1 : 0}
+        onPointerDown={() => {
+          pointerFocus.current = true;
+        }}
+        onFocus={() => {
+          data.onFocus(id, !pointerFocus.current);
+          pointerFocus.current = false;
+        }}
+        onBlur={() => {
+          pointerFocus.current = false;
+          data.onBlur(id);
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') {
             event.stopPropagation();
@@ -50,22 +60,25 @@ function DiagramNode({ id, data }: NodeProps<GraphNode>) {
         }}
         onContextMenu={(event) => data.onContext(event, id)}
       >
-        {Object.entries(HANDLE_POSITIONS).map(([handle, position]) => (
-          <Handle
-            key={handle}
-            id={handle}
-            type="source"
-            position={position}
-            isConnectable={false}
-            className={`etl-handle etl-handle-${handle}`}
-          />
-        ))}
-        <OperationIcon operation={data.operation} size={64} />
+        <div className="etl-icon-anchor">
+          {Object.entries(HANDLE_POSITIONS).map(([handle, position]) => (
+            <Handle
+              key={handle}
+              id={handle}
+              type="source"
+              position={position}
+              isConnectable={false}
+              className={`etl-handle etl-handle-${handle}`}
+            />
+          ))}
+          <OperationIcon operation={data.operation} size={64} />
+        </div>
         <strong className="etl-diagram-node-title">
           {data.issue && <AlertCircle size={16} aria-label={data.issue} />}
           <span>{data.label}</span>
         </strong>
       </div>
+      {data.flowName && <span className="etl-flow-name">{data.flowName}</span>}
     </div>
   );
 }

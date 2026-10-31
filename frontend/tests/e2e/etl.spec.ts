@@ -58,6 +58,9 @@ async function verifyReorder(page: Page) {
     target!.y + target!.height / 2,
     { steps: 12 },
   );
+  await expect
+    .poll(async () => (await second.boundingBox())!.x)
+    .toBeLessThan(target!.x - 20);
   await page.mouse.up();
   await expect
     .poll(
@@ -315,6 +318,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expect(page.locator('.etl-diagram-node')).toHaveCount(0);
     await addExtract(page, 'Orders', dataset.id);
     await addExtract(page, 'Additional values', dataset.id);
+    await expect(
+      page.getByRole('button', { name: 'Anteprima', exact: true }),
+    ).toBeEnabled({ timeout: 40000 });
+
     await page
       .getByRole('button', { name: 'Aggiungi Join', exact: true })
       .click();
@@ -377,12 +384,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expectGraphFits(page);
     await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(12);
     await expect(page.locator('.etl-handle').first()).toHaveCSS('opacity', '0');
-    await page
-      .getByRole('checkbox', { name: 'Disposizione verticale' })
-      .check();
+    await page.getByRole('switch', { name: 'Disposizione verticale' }).check();
     await expectGraphFits(page);
     await page
-      .getByRole('checkbox', { name: 'Disposizione verticale' })
+      .getByRole('switch', { name: 'Disposizione verticale' })
       .uncheck();
     await expectGraphFits(page);
     await expect(async () => {

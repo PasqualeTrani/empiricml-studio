@@ -302,21 +302,19 @@ it('preserves preparation orientation across tabs without submitting new schemas
     await vi.advanceTimersByTimeAsync(350);
   });
   fireEvent.click(screen.getByRole('tab', { name: 'Prepara i dati' }));
-  const toggle = screen.getByRole('checkbox', {
+  const toggle = screen.getByRole('switch', {
     name: 'Disposizione verticale',
   }) as HTMLInputElement;
-  expect(toggle.checked).toBe(false);
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
   const count = vi.mocked(api).mock.calls.length;
   fireEvent.click(toggle);
   fireEvent.click(screen.getByRole('tab', { name: 'Configura il grafico' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Prepara i dati' }));
   expect(
-    (
-      screen.getByRole('checkbox', {
-        name: 'Disposizione verticale',
-      }) as HTMLInputElement
-    ).checked,
-  ).toBe(true);
+    screen
+      .getByRole('switch', { name: 'Disposizione verticale' })
+      .getAttribute('aria-checked'),
+  ).toBe('true');
   await act(async () => {
     await vi.advanceTimersByTimeAsync(400);
   });

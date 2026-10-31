@@ -1,4 +1,3 @@
-import { applyNodeChanges } from '@xyflow/react';
 import { type DragEvent } from 'react';
 import { ETL_DRAG_MIME } from './EtlCatalog';
 
@@ -9,20 +8,20 @@ export function changeEtlNodes(
   changes: NodeChange<GraphNode>[],
   {
     setGeometry,
-    setPositions,
+    updateDrag,
     nodes,
   }: Pick<
     ReturnType<typeof useEtlDiagram>,
-    'setGeometry' | 'setPositions' | 'nodes'
+    'setGeometry' | 'updateDrag' | 'nodes'
   >,
 ) {
   // Keep measurements and dragging local; only a completed reorder changes the graph.
   setGeometry((current) => measureEtlNodes(changes, current));
-  const updated = applyNodeChanges(changes, nodes);
-  if (changes.some((change) => change.type === 'position' && change.dragging)) {
-    setPositions(
-      Object.fromEntries(updated.map((node) => [node.id, node.position])),
-    );
+  for (const change of changes) {
+    if (change.type !== 'position' || !change.dragging || !change.position)
+      continue;
+    const node = nodes.find((item) => item.id === change.id);
+    if (node) updateDrag({ ...node, position: change.position });
   }
 }
 function measureEtlNodes(

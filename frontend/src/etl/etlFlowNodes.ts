@@ -1,5 +1,5 @@
 import { MarkerType } from '@xyflow/react';
-import { isTransform } from './guidedDataflows';
+import { isMerge, isTransform } from './guidedDataflows';
 
 import type { GraphNode } from './EtlGraphNode';
 import type { useEtlDiagram } from './useEtlDiagram';
@@ -26,7 +26,9 @@ type NodeInteractions = Pick<
   | 'menuPosition'
 >;
 type NodeContext = NodePresentation &
-  NodeInteractions & { onFocusNode: (id: string | null) => void };
+  NodeInteractions & {
+    onFocusNode: (id: string | null, keyboard?: boolean) => void;
+  };
 
 export function buildEtlNodes(context: NodeContext): GraphNode[] {
   const nodes: GraphNode[] = context.definition.nodes.map((node) => {
@@ -107,6 +109,7 @@ export function buildEtlEdges({
       : vertical;
     return {
       ...edge,
+      type: connectionType(targetNode),
       selectable: false,
       focusable: false,
       deletable: false,
@@ -121,4 +124,8 @@ export function buildEtlEdges({
       markerEnd: { type: MarkerType.ArrowClosed },
     };
   });
+}
+
+function connectionType(node?: import('./types').EtlNode) {
+  return node && isMerge(node) ? 'step' : 'straight';
 }

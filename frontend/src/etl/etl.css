@@ -121,6 +121,10 @@
   display: block;
   flex-shrink: 0;
 }
+.etl-diagram-node .etl-operation-icon,
+.etl-annotation-toggle svg {
+  transition: transform 150ms ease;
+}
 .etl-catalog-button .etl-operation-icon {
   transition: transform 150ms ease;
 }
@@ -293,6 +297,13 @@
   border: 0;
   padding: 0;
   min-width: 0;
+}
+.etl-orientation {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .etl-actions .etl-orientation {
   display: flex;
@@ -508,4 +519,71 @@
 }
 .etl-column-options [aria-selected='true'] {
   font-weight: 700;
+}
+
+.etl-icon-anchor {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+}
+.etl-diagram-node:hover .etl-operation-icon,
+.etl-diagram-node:focus-visible .etl-operation-icon,
+.etl-annotation-toggle:hover svg,
+.etl-annotation-toggle:focus-visible svg {
+  transform: scale(1.3);
+}
+.etl-tools-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+}
+.etl-annotation-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+.etl-annotation-toggle[aria-pressed='true'] {
+  background: var(--accent-primary);
+  color: var(--accent-primary-fg);
+}
+.etl-switch-track {
+  display: block;
+  width: 72px;
+  height: 24px;
+  border-radius: 12px;
+  padding: 3px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+}
+.etl-switch-track span {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+.etl-orientation[aria-checked='true'] .etl-switch-track {
+  background: var(--accent-primary);
+}
+.etl-orientation[aria-checked='true'] .etl-switch-track span {
+  transform: translateX(48px);
+  background: var(--accent-primary-fg);
+}
+.etl-transform-mode .react-flow__node-shape,
+.etl-transform-mode .react-flow__edge-connection {
+  pointer-events: none !important;
+}
+.etl-annotation-mode {
+  padding-top: 62px;
+  height: 522px;
+}
+.etl-annotation-mode .diagram-toolbar {
+  top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .etl-diagram-node .etl-operation-icon,
+  .etl-annotation-toggle svg {
+    transition: none;
+  }
 }

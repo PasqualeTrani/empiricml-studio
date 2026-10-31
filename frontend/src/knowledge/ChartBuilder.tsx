@@ -123,6 +123,7 @@ function ChartPreparation({
             sufficiente anche il solo nodo Estrai.
           </p>
           <EtlWorkspace
+            annotations={false}
             definition={definition}
             onChange={setDefinition}
             catalog={catalog}

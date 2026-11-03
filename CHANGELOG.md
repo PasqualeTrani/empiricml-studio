@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.12.0 (2026-11-03)
+
+### Feat
+
+- add guided experiment canvas and component controls
+
 ## v2.11.0 (2026-11-03)
 
 ### Feat

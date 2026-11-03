@@ -150,28 +150,25 @@ it.each(['a', 'j'])(
   },
 );
 
-it.each([false, true])(
-  'lays parallel branches and centered merges out with measured dimensions (vertical=%s)',
-  (vertical) => {
-    const definition = graph();
-    const before = structuredClone(definition);
-    const layout = layoutDataflows(definition, vertical, {
-      x: { width: 200, height: 200 },
-    });
-    const axis = vertical ? 'y' : 'x';
-    const lane = vertical ? 'x' : 'y';
-    const position = (id: string) =>
-      layout.nodes.find((item) => item.id === id)!.position;
-    expect(position('j')[axis]).toBeGreaterThan(position('y')[axis] + 200);
-    expect(position('j')[axis]).toBeGreaterThan(position('b')[axis] + 200);
-    expect(position('j')[lane]).toBe(
-      (position('a')[lane] + position('b')[lane]) / 2,
-    );
-    expect(position('c')[lane]).not.toBe(position('j')[lane]);
-    expect(position('z')[lane]).toBe(position('j')[lane]);
-    expect(definition).toEqual(before);
-  },
-);
+it('lays parallel branches and centered merges out with measured dimensions', () => {
+  const definition = graph();
+  const before = structuredClone(definition);
+  const layout = layoutDataflows(definition, {
+    x: { width: 200, height: 200 },
+  });
+  const axis = 'x';
+  const lane = 'y';
+  const position = (id: string) =>
+    layout.nodes.find((item) => item.id === id)!.position;
+  expect(position('j')[axis]).toBeGreaterThan(position('y')[axis] + 200);
+  expect(position('j')[axis]).toBeGreaterThan(position('b')[axis] + 200);
+  expect(position('j')[lane]).toBe(
+    (position('a')[lane] + position('b')[lane]) / 2,
+  );
+  expect(position('c')[lane]).not.toBe(position('j')[lane]);
+  expect(position('z')[lane]).toBe(position('j')[lane]);
+  expect(definition).toEqual(before);
+});
 
 it('keeps source lanes stable when an independent flow gains a transformation', () => {
   const definition: EtlDefinition = {
@@ -180,15 +177,12 @@ it('keeps source lanes stable when an independent flow gains a transformation', 
     edges: [],
     output: null,
   };
-  const before = layoutDataflows(definition, false);
-  const after = layoutDataflows(
-    {
-      ...definition,
-      nodes: [...definition.nodes, node('x', 'sort')],
-      edges: [edge('a', 'x')],
-    },
-    false,
-  );
+  const before = layoutDataflows(definition);
+  const after = layoutDataflows({
+    ...definition,
+    nodes: [...definition.nodes, node('x', 'sort')],
+    edges: [edge('a', 'x')],
+  });
   expect(after.nodes.slice(0, 2).map((item) => item.position)).toEqual(
     before.nodes.map((item) => item.position),
   );

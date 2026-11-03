@@ -94,12 +94,20 @@ async function prepare(page: Page, datasetId: string) {
     timeout: 20000,
   });
   await expect(notebookViewport).toHaveAttribute('style', originalViewport!);
-  await builder.getByRole('switch', { name: 'Disposizione verticale' }).check();
-  await builder.getByRole('tab', { name: 'Configura il grafico' }).click();
-  await builder.getByRole('tab', { name: 'Prepara i dati' }).click();
   await expect(
     builder.getByRole('switch', { name: 'Disposizione verticale' }),
-  ).toBeChecked();
+  ).toHaveCount(0);
+  await builder
+    .getByRole('button', { name: 'Annotazioni', exact: true })
+    .click();
+  await builder.getByRole('button', { name: 'Rettangolo con testo' }).click();
+  const origin = builder.locator('.etl-diagram-node').first();
+  await origin.focus();
+  await origin.press('Alt+ArrowRight');
+  await expect(notebookViewport).toHaveAttribute('style', originalViewport!);
+  await builder.getByRole('tab', { name: 'Configura il grafico' }).click();
+  await builder.getByRole('tab', { name: 'Prepara i dati' }).click();
+  await expect(builder.locator('.etl-diagram .knowledge-shape')).toHaveCount(1);
   await expect(builder.getByText('5 righe di 4 colonne')).toBeVisible();
   await builder.getByRole('tab', { name: 'Configura il grafico' }).click();
   return builder;
@@ -222,6 +230,10 @@ for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table']) {
         const oldAsset = await (
           await page.request.get(`${path}/charts/${oldId}`)
         ).json();
+        expect(Object.values(oldAsset.definition.layout.flowOrigins)).toEqual([
+          { x: 24, y: 0 },
+        ]);
+        expect(oldAsset.definition.annotations.shapes).toHaveLength(1);
         const refresh = await page.request.post(
           `/api/v1/project-datasets/${dataset.id}/refreshes/local`,
           {

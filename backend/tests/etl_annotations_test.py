@@ -12,6 +12,7 @@ from studio.etl_schemas import EtlDefinition
 def annotated():
     return {
         'version': 2,
+        'layout': {'flowOrigins': {'source': {'x': -24, 'y': 56}}},
         'nodes': [{'id': 'source', 'operation': 'extract'}],
         'annotations': {
             'shapes': [
@@ -50,6 +51,7 @@ def test_roundtrip_existing_etl_endpoints():
             etl['definition']['annotations']['shapes'][0]['association']['nodeId']
             == 'source'
         )
+        assert etl['definition']['layout'] == payload['definition']['layout']
         path = f'/api/v1/etls/{etl["id"]}'
         payload['definition']['annotations']['shapes'][0]['text'] = 'Documented'
         assert client.put(path, json=payload).status_code == 200
@@ -64,6 +66,8 @@ def test_roundtrip_existing_etl_endpoints():
 def test_old_definitions_do_not_require_annotations():
     definition = EtlDefinition.model_validate({'version': 2, 'nodes': [], 'edges': []})
     assert definition.annotations is None
+    assert definition.layout is None
+    assert 'layout' not in definition.model_dump(exclude_unset=True)
     assert 'annotations' not in definition.model_dump(exclude_unset=True)
 
 
@@ -109,3 +113,26 @@ def test_duplicate_annotation_ids():
     data['annotations']['shapes'].append(deepcopy(data['annotations']['shapes'][0]))
     with pytest.raises(ValidationError):
         EtlDefinition.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    'point',
+    [{'x': float('nan'), 'y': 0}, {'x': 0, 'y': float('inf')}, {'x': '1', 'y': 0}],
+)
+def test_invalid_flow_origins(point):
+    data = annotated()
+    data['layout'] = {'flowOrigins': {'source': point}}
+    with pytest.raises(ValidationError):
+        EtlDefinition.model_validate(data)
+
+
+def test_flow_origins_reference_existing_sources():
+    data = annotated()
+    data['layout'] = {'flowOrigins': {'source': {'x': -24, 'y': 56}}}
+    assert EtlDefinition.model_validate(data).model_dump()['layout'] == data['layout']
+    for node_id in ['missing', 'transform']:
+        data['nodes'].append({'id': 'transform', 'operation': 'sort'})
+        data['layout']['flowOrigins'] = {node_id: {'x': 0, 'y': 0}}
+        with pytest.raises(ValidationError):
+            EtlDefinition.model_validate(data)
+        data['nodes'].pop()

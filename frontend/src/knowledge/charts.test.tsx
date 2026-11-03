@@ -283,7 +283,7 @@ it('requires a new preview after edits and preserves the original on failure', a
   expect(asset.chart.title).toBe('Measurement');
 });
 
-it('preserves preparation orientation across tabs without submitting new schemas', async () => {
+it('preserves external preparation annotations across tabs without submitting new schemas', async () => {
   vi.useFakeTimers();
   mockBuilder(Promise.resolve({}));
   render(
@@ -302,19 +302,20 @@ it('preserves preparation orientation across tabs without submitting new schemas
     await vi.advanceTimersByTimeAsync(350);
   });
   fireEvent.click(screen.getByRole('tab', { name: 'Prepara i dati' }));
-  const toggle = screen.getByRole('switch', {
-    name: 'Disposizione verticale',
-  }) as HTMLInputElement;
-  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  expect(
+    screen.queryByRole('switch', { name: 'Disposizione verticale' }),
+  ).toBeNull();
   const count = vi.mocked(api).mock.calls.length;
-  fireEvent.click(toggle);
+  fireEvent.click(screen.getByRole('button', { name: 'Annotazioni' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Rettangolo con testo' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Configura il grafico' }));
   fireEvent.click(screen.getByRole('tab', { name: 'Prepara i dati' }));
   expect(
     screen
-      .getByRole('switch', { name: 'Disposizione verticale' })
-      .getAttribute('aria-checked'),
-  ).toBe('true');
+      .getByRole('region', { name: 'Menu elemento' })
+      .closest('.etl-diagram'),
+  ).toBeNull();
+  expect(document.querySelector('.etl-diagram .knowledge-shape')).toBeTruthy();
   await act(async () => {
     await vi.advanceTimersByTimeAsync(400);
   });

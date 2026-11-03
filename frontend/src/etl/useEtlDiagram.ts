@@ -1,4 +1,6 @@
 import type { EtlAnnotations } from './annotationGeometry';
+import { useFlowTranslation } from './useFlowTranslation';
+import { isFlowOrigin as flowOrigin } from './flowPositioning';
 import { supportsGuidedFlows } from './guidedCompatibility';
 import { segmentEdges } from './dataflowReorder';
 import { useEtlReorder } from './useEtlReorder';
@@ -20,7 +22,8 @@ import type { GraphNode } from './EtlGraphNode';
 export interface EtlDiagramProps {
   definition: EtlDefinition;
   annotationMode?: boolean;
-  vertical?: boolean;
+  annotationTools?: HTMLDivElement | null;
+  onLayout?: (definition: EtlDefinition) => void;
   readOnly?: boolean;
   onRemoveNode?: (id: string) => void;
   schemas?: Record<string, EtlNodeSchema>;
@@ -40,7 +43,6 @@ export interface EtlDiagramProps {
 
 export function useEtlDiagram({
   definition: savedDefinition,
-  vertical = false,
   annotationMode = false,
   readOnly = !supportsGuidedFlows(savedDefinition),
   onRemoveNode,
@@ -66,7 +68,7 @@ export function useEtlDiagram({
   >({});
   const definition = readOnly
     ? savedDefinition
-    : layoutDataflows(savedDefinition, vertical, geometry);
+    : layoutDataflows(savedDefinition, geometry);
   const names = readOnly ? {} : flowNames(savedDefinition);
   const [flow, setFlow] = useState<ReactFlowInstance | null>(null);
   const [focusedNodeId, setFocusedNodeId] = useState<string | null>(null);
@@ -93,11 +95,38 @@ export function useEtlDiagram({
   const reorder = useEtlReorder({
     definition,
     savedDefinition,
-    vertical,
     readOnly: graphReadOnly,
     onChange,
     setPositions,
   });
+
+  const translation = useFlowTranslation({
+    definition,
+    savedDefinition,
+    readOnly,
+    onChange,
+    setPositions,
+  });
+  const isFlowOrigin = (id: string) => flowOrigin(definition, id);
+  const graphGesture = useRef(false);
+  function startDrag(node: GraphNode) {
+    graphGesture.current = true;
+    if (isFlowOrigin(node.id)) translation.startDrag(node);
+    else reorder.startDrag(node);
+  }
+  function updateDrag(node: GraphNode) {
+    translation.updateDrag(node);
+    reorder.updateDrag(node);
+  }
+  function finishDrag(node: GraphNode) {
+    translation.finishDrag(node);
+    reorder.finishDrag(node);
+    graphGesture.current = false;
+  }
+  function cancelDrag() {
+    translation.cancelDrag();
+    reorder.cancelDrag();
+  }
 
   const nodes: GraphNode[] = buildEtlNodes({
     definition,
@@ -110,7 +139,8 @@ export function useEtlDiagram({
       setFocusedNodeId(keyboard ? id : null);
       if (id) onSelect(id);
     },
-    readOnly: graphReadOnly,
+    readOnly,
+    annotationMode,
     names,
     positions,
     setContextMenu,
@@ -121,10 +151,12 @@ export function useEtlDiagram({
 
   const hiddenEdges = readOnly
     ? new Set<string>()
-    : segmentEdges(definition, reorder.dragging || hoveredNodeId || '');
+    : segmentEdges(
+        definition,
+        translation.dragging || reorder.dragging || hoveredNodeId || '',
+      );
   const edges: Edge[] = buildEtlEdges({
     definition,
-    vertical,
     readOnly,
   }).map((edge) => ({ ...edge, hidden: hiddenEdges.has(edge.id) }));
 
@@ -147,7 +179,6 @@ export function useEtlDiagram({
     containerRef,
     geometry,
     setGeometry,
-    vertical,
     readOnly,
     flow,
     setFlow,
@@ -159,7 +190,15 @@ export function useEtlDiagram({
     setContextMenu,
     menuPosition,
     removeNode,
-    ...reorder,
+    moveNode: reorder.moveNode,
+    moveFlow: translation.move,
+    isFlowOrigin,
+    graphGestureActive: () => graphGesture.current,
+    dragging: translation.dragging || reorder.dragging,
+    startDrag,
+    updateDrag,
+    finishDrag,
+    cancelDrag,
     setPositions,
     positions,
     names,

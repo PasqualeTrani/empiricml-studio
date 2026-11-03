@@ -154,7 +154,7 @@ it('warns when merging fewer than two flows', () => {
   expect(changed).not.toHaveBeenCalled();
 });
 
-it('keeps orientation local, supports keyboard reorder, and reconnects deletion', () => {
+it('uses horizontal layout, supports keyboard reorder, and reconnects deletion', () => {
   const first = { ...source('first'), operation: 'sort' };
   const last = { ...source('last'), operation: 'sort' };
   const initial: EtlDefinition = {
@@ -167,9 +167,10 @@ it('keeps orientation local, supports keyboard reorder, and reconnects deletion'
     ],
   };
   const { container, changed } = setup(initial);
-  fireEvent.click(
-    screen.getByRole('switch', { name: 'Disposizione verticale' }),
-  );
+  expect(
+    screen.queryByRole('switch', { name: 'Disposizione verticale' }),
+  ).toBeNull();
+  expect(screen.queryByText(/Unisci i dataflow prima/)).toBeNull();
   expect(changed).not.toHaveBeenCalled();
   const card = container.querySelector('[data-id="last"] .etl-diagram-node')!;
   fireEvent.focus(card);
@@ -323,7 +324,7 @@ it('keeps dragging transient, rejects a drop outside the segment and commits onl
     ),
   ).toBe(true);
   expect(result.current.nodes.find((node) => node.id === 'A')!.draggable).toBe(
-    false,
+    true,
   );
 });
 

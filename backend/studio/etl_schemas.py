@@ -69,15 +69,29 @@ class EtlEdge(Contract):
     port: Literal['input', 'left', 'right'] = 'input'
 
 
+class FlowOrigin(Contract):
+    x: float = Field(allow_inf_nan=False, strict=True)
+    y: float = Field(allow_inf_nan=False, strict=True)
+
+
+class EtlLayout(Contract):
+    flowOrigins: dict[str, FlowOrigin] = Field(default_factory=dict)
+
+
 class EtlDefinition(Contract):
     version: Literal[2] = 2
     nodes: list[EtlNode] = Field(default_factory=list, max_length=200)
     edges: list[EtlEdge] = Field(default_factory=list, max_length=500)
     output: str | None = None
     annotations: EtlAnnotations | None = None
+    layout: EtlLayout | None = None
 
     @model_validator(mode='after')
     def unique_ids(self):
+        if self.layout is not None:
+            sources = {node.id for node in self.nodes if node.operation == 'extract'}
+            if self.layout.flowOrigins.keys() - sources:
+                raise ValueError('Flow origins must reference existing Extract nodes')
         if self.annotations is not None:
             self.annotations.validate_references(
                 {node.id for node in self.nodes}, {edge.id for edge in self.edges}

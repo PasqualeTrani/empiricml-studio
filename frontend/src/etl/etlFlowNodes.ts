@@ -27,6 +27,7 @@ type NodeInteractions = Pick<
 >;
 type NodeContext = NodePresentation &
   NodeInteractions & {
+    annotationMode: boolean;
     onFocusNode: (id: string | null, keyboard?: boolean) => void;
   };
 
@@ -40,7 +41,7 @@ export function buildEtlNodes(context: NodeContext): GraphNode[] {
       type: 'etl',
       measured: context.geometry[node.id],
       position: context.positions[node.id] || node.position,
-      draggable: !context.readOnly && isTransform(node),
+      draggable: !context.readOnly,
       selected: context.selected === node.id,
       data: {
         operation: node.operation,
@@ -76,14 +77,15 @@ function nodeActions(
     onEdit: (id) => {
       context.setHoveredNodeId(null);
       context.setContextMenu(null);
-      if (!context.readOnly) context.onEditNode?.(id);
+      if (!context.readOnly && !context.annotationMode)
+        context.onEditNode?.(id);
     },
     onContext: (event, id) => {
       event.preventDefault();
       event.stopPropagation();
       context.setHoveredNodeId(null);
       context.onSelect(id);
-      if (!context.readOnly)
+      if (!context.readOnly && !context.annotationMode)
         context.setContextMenu({
           kind: 'node',
           id,
@@ -95,9 +97,8 @@ function nodeActions(
 
 export function buildEtlEdges({
   definition,
-  vertical,
   readOnly,
-}: Pick<DiagramState, 'definition' | 'vertical' | 'readOnly'>) {
+}: Pick<DiagramState, 'definition' | 'readOnly'>) {
   return definition.edges.map((edge) => {
     const targetNode = definition.nodes.find((item) => item.id === edge.target);
     const sourceNode = definition.nodes.find((item) => item.id === edge.source);
@@ -106,7 +107,7 @@ export function buildEtlEdges({
           (targetNode?.position.y || 0) - (sourceNode?.position.y || 0),
         ) >
         Math.abs((targetNode?.position.x || 0) - (sourceNode?.position.x || 0))
-      : vertical;
+      : false;
     return {
       ...edge,
       type: connectionType(targetNode),

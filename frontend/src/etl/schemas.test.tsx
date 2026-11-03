@@ -76,6 +76,7 @@ it('debounces semantic changes, preserves unaffected branches and rejects obsole
     graph: {
       ...definition,
       annotations: { shapes: [], connections: [] },
+      layout: { flowOrigins: { source: { x: 24, y: -48 } } },
       nodes: definition.nodes.map((node) => ({
         ...node,
         label: 'Renamed',
@@ -244,7 +245,7 @@ it('ends preview loading on submission failure and keeps the error at the result
   expect(hook.result.current.preview).toBeNull();
 });
 
-it('keeps a pending preview valid across annotation edits', async () => {
+it('keeps a pending preview valid across annotation and layout edits', async () => {
   let resolve!: (value: unknown) => void;
   const fetch = vi.fn(
     () =>
@@ -261,7 +262,11 @@ it('keeps a pending preview valid across annotation edits', async () => {
     pending = hook.result.current.submit({}, 'source');
   });
   hook.rerender({
-    graph: { ...definition, annotations: { shapes: [], connections: [] } },
+    graph: {
+      ...definition,
+      annotations: { shapes: [], connections: [] },
+      layout: { flowOrigins: { source: { x: 24, y: -48 } } },
+    },
   });
   expect(hook.result.current.loading).toBe(true);
   await act(async () => {

@@ -31,6 +31,7 @@ export interface EtlEdge {
   port: 'input' | 'left' | 'right';
 }
 export interface EtlDefinition {
+  layout?: { flowOrigins: Record<string, { x: number; y: number }> } | null;
   version: 2;
   nodes: EtlNode[];
   edges: EtlEdge[];

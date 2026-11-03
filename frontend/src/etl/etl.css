@@ -84,7 +84,7 @@
   color: var(--accent-primary);
   text-decoration: underline;
 }
-.etl-catalog,
+.etl-catalog-slot,
 .etl-canvas-section,
 .etl-results,
 .etl-resource-grid article {
@@ -98,10 +98,9 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto 16px;
-  padding: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   position: relative;
   z-index: 5;
 }
@@ -296,25 +295,13 @@
 .etl-catalog-fieldset {
   border: 0;
   padding: 0;
+  margin: 0;
   min-width: 0;
+  grid-area: 1 / 1;
 }
-.etl-orientation {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-.etl-actions .etl-orientation {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex: 0 1 auto;
-  margin-left: auto;
-  font-size: 0.8rem;
-}
-.etl-orientation input {
-  width: auto;
+/* Preserve the node catalog's footprint while showing annotation tools. */
+.etl-catalog-fieldset[aria-hidden='true'] {
+  visibility: hidden;
 }
 .etl-diagram .react-flow__edge-path {
   stroke: var(--accent-primary);
@@ -534,52 +521,78 @@
   transform: scale(1.3);
 }
 .etl-tools-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: start;
   gap: 8px;
+  margin-bottom: 16px;
 }
-.etl-annotation-toggle {
+.etl-catalog-slot {
+  display: grid;
+  min-width: 0;
+  padding: 8px;
+}
+.etl-tools-row .etl-annotation-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   min-width: 44px;
-  min-height: 44px;
+  padding: 8px;
 }
 .etl-annotation-toggle[aria-pressed='true'] {
   background: var(--accent-primary);
   color: var(--accent-primary-fg);
 }
-.etl-switch-track {
-  display: block;
-  width: 72px;
-  height: 24px;
-  border-radius: 12px;
-  padding: 3px;
-  background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-strong);
-}
-.etl-switch-track span {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--text-secondary);
-}
-.etl-orientation[aria-checked='true'] .etl-switch-track {
-  background: var(--accent-primary);
-}
-.etl-orientation[aria-checked='true'] .etl-switch-track span {
-  transform: translateX(48px);
-  background: var(--accent-primary-fg);
-}
 .etl-transform-mode .react-flow__node-shape,
 .etl-transform-mode .react-flow__edge-connection {
   pointer-events: none !important;
 }
-.etl-annotation-mode {
-  padding-top: 62px;
-  height: 522px;
+/* ETL tools live outside the viewport; Notebook retains its floating toolbar. */
+.etl-annotation-tools {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-width: 100%;
+  max-height: 240px;
+  overflow: auto;
 }
-.etl-annotation-mode .diagram-toolbar {
-  top: 8px;
+.etl-annotation-tools .diagram-toolbar {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.etl-annotation-tools .diagram-toolbar-bar {
+  padding: 0;
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.etl-annotation-tools .diagram-toolbar-bar button {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  padding: 6px;
+  border: 0;
+  border-radius: 7px;
+}
+.etl-annotation-tools .diagram-toolbar-bar button svg {
+  width: 32px;
+  height: 32px;
+}
+.etl-annotation-tools .diagram-inspector {
+  position: static;
+  width: 100%;
+  max-height: none;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+}
+.etl-annotation-tools .diagram-inspector label {
+  max-width: 220px;
 }
 @media (prefers-reduced-motion: reduce) {
   .etl-diagram-node .etl-operation-icon,

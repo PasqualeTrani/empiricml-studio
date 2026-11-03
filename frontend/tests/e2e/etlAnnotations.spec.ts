@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function openFlow(page: Page) {
+async function openFlow(page: Page, count = 3) {
   await page.goto('/');
   await page
     .locator('.project-card')
@@ -11,10 +11,10 @@ async function openFlow(page: Page) {
     .locator('.etl-resource-grid article')
     .filter({ hasText: 'Annotated draft' })
     .click();
-  await expect(page.locator('.etl-diagram-node')).toHaveCount(3);
+  await expect(page.locator('.etl-diagram-node')).toHaveCount(count);
 }
 
-test('annotations persist, follow live reorder and orientation, and keep selection separate', async ({
+test('annotations persist, follow live reorder and group translation, and keep selection separate', async ({
   page,
 }) => {
   const project = await (
@@ -127,24 +127,61 @@ test('annotations persist, follow live reorder and orientation, and keep selecti
           (await first.boundingBox())!.x > (await second.boundingBox())!.x,
       )
       .toBe(true);
-    const orientation = page.getByRole('switch', {
-      name: 'Disposizione verticale',
+    await expect(
+      page.getByRole('switch', { name: 'Disposizione verticale' }),
+    ).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(200);
+    const viewportBeforeMove = await viewport.getAttribute('style');
+    const groupBefore = await source.boundingBox();
+    const noteBeforeMove = await shape.boundingBox();
+    const secondBeforeMove = await second.boundingBox();
+    await page.mouse.move(groupBefore!.x + 70, groupBefore!.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(groupBefore!.x + 150, groupBefore!.y + 85, {
+      steps: 16,
     });
-    const track = await orientation.locator('.etl-switch-track').boundingBox();
-    expect(track!.width).toBe(72);
-    expect(track!.height).toBe(24);
-    expect((await orientation.boundingBox())!.height).toBeGreaterThanOrEqual(
-      44,
-    );
-    await orientation.focus();
-    await orientation.press('Space');
-    await expect(orientation).toBeChecked();
     await expect
-      .poll(
-        async () =>
-          (await first.boundingBox())!.y > (await second.boundingBox())!.y,
+      .poll(async () => (await second.boundingBox())!.x)
+      .toBeGreaterThan(secondBeforeMove!.x + 60);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect
+      .poll(async () =>
+        Math.abs((await source.boundingBox())!.x - groupBefore!.x),
       )
-      .toBe(true);
+      .toBeLessThan(1);
+    await page.mouse.move(groupBefore!.x + 70, groupBefore!.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(groupBefore!.x + 150, groupBefore!.y + 85, {
+      steps: 16,
+    });
+    await page.mouse.up();
+    await expect(viewport).toHaveAttribute('style', viewportBeforeMove!);
+    await expect
+      .poll(async () => (await shape.boundingBox())!.x)
+      .toBeGreaterThan(noteBeforeMove!.x + 60);
+    await page
+      .getByRole('button', { name: 'Annotazioni', exact: true })
+      .click();
+    const tools = page.locator('.etl-annotation-tools');
+    await expect(tools.locator('.diagram-history')).toHaveCount(0);
+    await expect(
+      canvas.locator('.diagram-toolbar, .diagram-inspector, .diagram-history'),
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Mano', exact: true }).click();
+    await expect(canvas.locator('[data-id="source"]')).not.toHaveClass(
+      /draggable/,
+    );
+    await page.getByRole('button', { name: 'Blocca modifiche' }).click();
+    await expect(canvas.locator('[data-id="source"]')).not.toHaveClass(
+      /draggable/,
+    );
+    await page.getByRole('button', { name: 'Seleziona', exact: true }).click();
+    await source.focus();
+    await source.press('Alt+ArrowDown');
+    await expect(viewport).toHaveAttribute('style', viewportBeforeMove!);
+    const positionsBeforeSave = await canvasPositions(page);
     await page.getByRole('button', { name: 'Salva bozza' }).click();
     await expect
       .poll(
@@ -155,6 +192,14 @@ test('annotations persist, follow live reorder and orientation, and keep selecti
       .toBe('Documented step');
     await page.reload();
     await openFlow(page);
+    await expect
+      .poll(async () => {
+        const positions = await canvasPositions(page);
+        return ['source', 'first', 'second'].map((id) => positions[id]);
+      })
+      .toEqual(
+        ['source', 'first', 'second'].map((id) => positionsBeforeSave[id]),
+      );
     await expect(page.locator('.knowledge-shape')).toContainText(
       'Documented step',
     );
@@ -170,7 +215,178 @@ test('annotations persist, follow live reorder and orientation, and keep selecti
 
     await expect(
       page.getByRole('switch', { name: 'Disposizione verticale' }),
-    ).not.toBeChecked();
+    ).toHaveCount(0);
+    expect(saved.layout.flowOrigins.source.x).toBeGreaterThan(0);
+    expect(saved.layout.flowOrigins.source.y).toBeGreaterThan(24);
+  } finally {
+    await page.request.delete(`/api/v1/records/${project.id}`);
+  }
+});
+
+async function canvasPositions(page: Page) {
+  return page.locator('.etl-diagram .react-flow__node').evaluateAll((nodes) =>
+    Object.fromEntries(
+      nodes.map((node) => {
+        const transform = new DOMMatrix(getComputedStyle(node).transform);
+        return [
+          node.getAttribute('data-id')!,
+          { x: transform.m41, y: transform.m42 },
+        ];
+      }),
+    ),
+  );
+}
+
+test('nested sources and merges move one component at zoom with mixed annotation selection', async ({
+  page,
+}) => {
+  const project = await (
+    await page.request.post('/api/v1/projects', {
+      data: { name: 'Canvas annotations verification' },
+    })
+  ).json();
+  const ids = ['a', 'b', 'c', 'join', 'append', 'sort', 'other'];
+  const definition = {
+    version: 2,
+    nodes: ids.map((id) => ({
+      id,
+      label: id,
+      configured: false,
+      operation:
+        id === 'join'
+          ? 'join'
+          : id === 'append'
+            ? 'union'
+            : id === 'sort'
+              ? 'sort'
+              : 'extract',
+      parameters: {},
+      position: { x: 0, y: 0 },
+    })),
+    edges: [
+      ['a', 'join'],
+      ['b', 'join'],
+      ['join', 'append'],
+      ['c', 'append'],
+      ['append', 'sort'],
+    ].map(([source, target], i) => ({
+      id: String(i),
+      source,
+      target,
+      port: i === 0 ? 'left' : i === 1 ? 'right' : 'input',
+    })),
+    annotations: {
+      shapes: [
+        {
+          id: 'free',
+          kind: 'rectangle',
+          x: 500,
+          y: 480,
+          width: 100,
+          height: 80,
+          text: 'Free note',
+        },
+        {
+          id: 'attached',
+          kind: 'rectangle',
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 80,
+          text: 'Attached note',
+          association: { nodeId: 'sort', offset: { x: 30, y: 120 } },
+        },
+      ],
+      connections: [],
+    },
+    output: null,
+  };
+  const etl = await (
+    await page.request.post(`/api/v1/projects/${project.id}/etls`, {
+      data: { name: 'Annotated draft', definition },
+    })
+  ).json();
+  try {
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await openFlow(page, ids.length);
+    await expect(page.getByText(/Unisci i dataflow prima/)).toHaveCount(0);
+    await page
+      .getByRole('button', { name: 'Annotazioni', exact: true })
+      .click();
+    const canvas = page.locator('.etl-diagram');
+    const viewport = canvas.locator('.react-flow__viewport');
+    await canvas.getByRole('button', { name: 'Zoom Out' }).click();
+    await page.waitForTimeout(250);
+    for (const id of ['a', 'join', 'append']) {
+      await canvas
+        .locator('.react-flow__pane')
+        .click({ position: { x: 10, y: 10 } });
+      const origin = canvas.locator(`[data-id="${id}"] .etl-diagram-node`);
+      await origin.click();
+      await canvas
+        .locator('[data-id="free"] .knowledge-shape')
+        .click({ modifiers: ['Shift'] });
+      await expect(canvas.locator('[data-id="free"]')).toHaveClass(/selected/);
+      const before = await canvasPositions(page);
+      const viewBefore = await viewport.getAttribute('style');
+      await origin.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+      const bounds = await origin.boundingBox();
+      await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + 15);
+      await page.mouse.down();
+      await page.mouse.move(
+        bounds!.x + bounds!.width / 2 + 25,
+        bounds!.y + 30,
+        { steps: 12 },
+      );
+      await page.mouse.up();
+      await expect(viewport).toHaveAttribute('style', viewBefore!);
+      const after = await canvasPositions(page);
+      const delta = {
+        x: after[id].x - before[id].x,
+        y: after[id].y - before[id].y,
+      };
+      expect(delta.x).toBeGreaterThan(25);
+      for (const key of [...ids, 'attached', 'free']) {
+        const offset = ['other', 'free'].includes(key) ? { x: 0, y: 0 } : delta;
+        expect(after[key].x).toBeCloseTo(before[key].x + offset.x, 1);
+        expect(after[key].y).toBeCloseTo(before[key].y + offset.y, 1);
+      }
+    }
+    const keyboardBefore = await canvasPositions(page);
+    await canvas
+      .locator('[data-id="a"] .etl-diagram-node')
+      .press('Alt+ArrowRight');
+    const keyboardAfter = await canvasPositions(page);
+    for (const key of [...ids, 'attached', 'free']) {
+      const offset = ['other', 'free'].includes(key) ? 0 : 24;
+      expect(keyboardAfter[key].x).toBeCloseTo(
+        keyboardBefore[key].x + offset,
+        1,
+      );
+      expect(keyboardAfter[key].y).toBeCloseTo(keyboardBefore[key].y, 1);
+    }
+    await page.setViewportSize({ width: 1000, height: 600 });
+    await expect(page.locator('.etl-annotation-tools')).toBeVisible();
+    const tools = await page.locator('.etl-annotation-tools').boundingBox();
+    const diagram = await canvas.boundingBox();
+    expect(tools!.y + tools!.height).toBeLessThanOrEqual(diagram!.y);
+    await page.getByRole('button', { name: 'Salva bozza' }).click();
+    await expect
+      .poll(
+        async () =>
+          (await (await page.request.get(`/api/v1/etls/${etl.id}`)).json())
+            .definition.layout?.flowOrigins.a.x,
+      )
+      .toBeGreaterThan(0);
+    const saved = (
+      await (await page.request.get(`/api/v1/etls/${etl.id}`)).json()
+    ).definition;
+    expect(saved.edges).toEqual(definition.edges);
+    expect(
+      saved.annotations.shapes.find(
+        (shape: { id: string }) => shape.id === 'free',
+      ),
+    ).toMatchObject(definition.annotations.shapes[0]);
   } finally {
     await page.request.delete(`/api/v1/records/${project.id}`);
   }

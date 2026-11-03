@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-labelledby="tit desc">
+<title id="tit">StdTargetEncoder</title><desc id="desc">StdTargetEncoder transformer</desc>
+<defs>
+  <radialGradient id="ambient" cx="78%" cy="13%" r="105%"><stop offset="0%" stop-color="#890620" stop-opacity=".56"/><stop offset="62%" stop-color="#000b29" stop-opacity="0"/></radialGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#da9f93" stop-opacity=".31"/><stop offset="100%" stop-color="#da9f93" stop-opacity=".08"/></linearGradient>
+</defs>
+<rect width="160" height="160" rx="34" fill="#000b29"/>
+<rect width="160" height="160" rx="34" fill="url(#ambient)"/>
+<rect x="9" y="9" width="142" height="142" rx="29" fill="none" stroke="url(#edge)" stroke-width="1.5"/>
+<circle cx="137" cy="24" r="3.1" fill="#da9f93" opacity=".8"/>
+<circle cx="24" cy="136" r="2.4" fill="#b6465f" opacity=".8"/>
+<g><rect x="24" y="57" width="28" height="28" rx="10" fill="#b6465f" stroke="none" stroke-width="0" /><text x="38.0" y="75.42" text-anchor="middle" font-family="Inter, system-ui, Arial, sans-serif" font-size="13" font-weight="700" fill="#ebd4cb" >A</text><rect x="24" y="92" width="28" height="28" rx="10" fill="#890620" stroke="none" stroke-width="0" /><text x="38.0" y="110.42" text-anchor="middle" font-family="Inter, system-ui, Arial, sans-serif" font-size="13" font-weight="700" fill="#ebd4cb" >B</text><line x1="59" y1="86" x2="76" y2="86" stroke="#da9f93" stroke-width="3" stroke-linecap="round" /><path d="M 71.02 89.35 L 76 86 L 71.02 82.65" fill="none" stroke="#da9f93" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><line x1="90" y1="119" x2="136" y2="119" stroke="#da9f93" stroke-width="2.5" stroke-linecap="round" /><line x1="90" y1="119" x2="90" y2="43" stroke="#da9f93" stroke-width="2.5" stroke-linecap="round" /><path d="M 91 113 Q 99 109 103 88 Q 113 42 121 88 Q 125 110 135 113" fill="none" stroke="#ebd4cb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" /><line x1="99" y1="58" x2="129" y2="58" stroke="#b6465f" stroke-width="3" stroke-linecap="round" /><path d="M 105 52 L 98 58 L 105 64 M 123 52 L 130 58 L 123 64" fill="none" stroke="#b6465f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" /></g>
+</svg>

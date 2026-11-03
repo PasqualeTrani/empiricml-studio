@@ -158,7 +158,9 @@ export function choose(label: string, value: string) {
 }
 export function add(kind: string, name: string) {
   fireEvent.click(screen.getByRole('button', { name: `Aggiungi ${kind}` }));
-  fireEvent.doubleClick(screen.getByRole('button', { name }));
+  fireEvent.click(
+    within(screen.getByRole('complementary')).getByRole('button', { name }),
+  );
 }
 export function confirm() {
   fireEvent.click(
@@ -170,11 +172,25 @@ export function confirm() {
 export function mode(name: string) {
   fireEvent.click(screen.getByRole('tab', { name }));
 }
-export function editModel() {
-  fireEvent.click(
+export function editModel(index = 0) {
+  fireEvent.keyDown(
+    within(screen.getByRole('region', { name: 'Algoritmi' }))
+      .getAllByRole('button')
+      .filter((button) => button.classList.contains('canvas-node'))[index],
+    { key: 'Enter' },
+  );
+}
+export function addBaseline() {
+  add('Algoritmi', 'Baseline native');
+  confirm();
+}
+export function removeBaseline() {
+  fireEvent.keyDown(
     within(screen.getByRole('region', { name: 'Algoritmi' })).getByRole(
       'button',
-      { name: 'Modifica' },
+      { name: 'Baseline native' },
     ),
+    { key: 'Enter' },
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Rimuovi passaggio' }));
 }

@@ -10,7 +10,8 @@ export type CanvasEditing =
   | { kind: 'step'; step: PipelineStep }
   | { kind: 'model'; name: string; id?: string }
   | { kind: 'feature'; name: string }
-  | { kind: 'target'; name: string };
+  | { kind: 'target'; name: string; mode: 'add' | 'edit' }
+  | { kind: 'baseline'; id?: string };
 export function CanvasConfiguration({
   editing,
   editor,
@@ -22,6 +23,14 @@ export function CanvasConfiguration({
   laboratory: Laboratory;
   onClose: () => void;
 }) {
+  if (editing.kind === 'baseline')
+    return (
+      <BaselineConfiguration
+        id={editing.id}
+        editor={editor}
+        onClose={onClose}
+      />
+    );
   if (editing.kind === 'step')
     return (
       <StepConfiguration
@@ -106,6 +115,67 @@ function StepConfiguration({
             }}
           />
         ))}
+    </CanvasDialog>
+  );
+}
+
+function BaselineConfiguration({
+  id,
+  editor,
+  onClose,
+}: {
+  id?: string;
+  editor: PipelineEditor;
+  onClose: () => void;
+}) {
+  return (
+    <CanvasDialog
+      title="Baseline native"
+      onClose={onClose}
+      onRemove={
+        id
+          ? () => {
+              editor.change({
+                algorithms: editor.config.algorithms.filter((a) => a.id !== id),
+              });
+              onClose();
+            }
+          : undefined
+      }
+      onConfirm={() => {
+        if (!id && !editor.config.algorithms.some((a) => a.kind === 'baseline'))
+          editor.change({
+            algorithms: [
+              ...editor.config.algorithms,
+              { kind: 'baseline', id: crypto.randomUUID() },
+            ],
+          });
+        onClose();
+      }}
+    >
+      <p>
+        {editor.catalog?.baselines?.length || 0} ricette native. Preprocessing e
+        parametri interni fissi, eseguiti dopo le trasformazioni e le features
+        comuni.
+      </p>
+      <div className="baseline-recipes">
+        {editor.catalog?.baselines?.map((preset) => (
+          <article key={preset.id}>
+            <strong>{preset.modelAlgorithm}</strong>
+            <small>{preset.id}</small>
+            <pre>
+              {JSON.stringify(
+                {
+                  preprocessing: preset.preprocessing,
+                  parameters: preset.parameters || {},
+                },
+                null,
+                2,
+              )}
+            </pre>
+          </article>
+        ))}
+      </div>
     </CanvasDialog>
   );
 }

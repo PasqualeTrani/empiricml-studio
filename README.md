@@ -100,42 +100,46 @@ share the same responsive surfaces and locally scrolling tables.
    nonempty Dataset version from this project. Collapsing preserves the selection.
 3. Choose “Nuovo Esperimento” to open the full-page editor below the navbar.
    The laboratory stays mounted, hidden and inactive; returning restores its search,
-   sorting, compact mode, selection, scroll position and focus. The editor has four
-   numbered sections: Preprocessing, Features, Algorithms and Target Transformations.
+   sorting, compact mode, selection, scroll position and focus.
    Submission temporarily blocks return and navbar home navigation.
-4. The left catalog starts with four categories and spans the metadata and canvas workspace.
-   Open a slot's searchable catalog with `+`; the arrow inside its fixed header
-   collapses it to a 56 px rail without clearing the category or search. The arrow
-   stays accessible while catalog contents scroll; the closed rail retains only
-   the reopen button. Empty sections start collapsed; adding or dropping a component expands its section, and copied configurations reveal populated sections. On mobile, the open catalog overlays the canvas. Double-click a card, press Enter, or
-   drag its whole surface onto the matching slot. A single click adds nothing.
-   For keyboard dragging, use Space, arrows and Space to drop; Escape cancels.
-   Transformer and algorithm settings open above the canvas; Confirm applies the changes, while Cancel or
-   Escape discards them. Configure native input features, parameters and output
-   naming options. Step features appear as searchable toggle cards using the schema
-   entering that step: surviving originals and upstream generated columns. Exact
-   names and selection order are preserved. Unavailable choices remain removable;
-   loading and preview errors are shown without fabricating columns. Advanced model
-   parameters include structured JSON values.
-   Features and independent regression target alternatives are added directly.
-   Feature names, types and generated origins come from the current preview;
-   target and technical row identifiers cannot be selected. Duplicate features
-   and target alternatives are ignored.
-5. Reorder transformers by dragging their whole cards, including with the keyboard.
-   Double-click or press Enter to configure an inserted transformer; “Rimuovi
-   passaggio” removes it from that dialog. This order is the execution order.
-   Configuration dialogs keep focus inside the top dialog; the editor and experiment detail pages allow normal tab navigation. Escape closes dragging or the top configuration dialog first, then returns to the laboratory, restoring
-   focus to its opener. The editor cannot close while a launch is submitting.
-   Preview runs asynchronously and invalidates downstream schemas after edits,
-   removals or reordering; stale responses are ignored.
-   Invalid selections remain visible for correction and block launch. Metadata,
-   model parameters do not rerun preprocessing. The pipeline uses normal scrolling;
-   View, zoom, fit and custom panning controls are removed.
-   Launch requires valid features, at least one algorithm or baseline battery, a
-   current preview and valid search settings. The fixed footer remains accessible.
-   New editor launches use threshold 0.5 and disabled algorithm training early stopping, including
-   configurations derived from historical experiments. Saved drafts and their
-   controls are retired from the frontend; historical backend contracts remain.
+4. The toolbar starts with four categories: Preprocessing, Features, Algorithms
+   and Target Transformations. Choosing one replaces the toolbar with search and
+   a single row of components. The external right arrow returns to categories.
+   Hover the dots to advance one item at a time, or use click/Enter; scrolling
+   stops at either edge, on leaving the control or when a dialog opens.
+   Names appear on hover/focus; feature names are always visible.
+   Click a component or drag it anywhere onto the sheet to append it to its group.
+   Transformers, algorithms, target alternatives and the baseline battery require
+   confirmation; Cancel or Escape discards the pending addition. Features are
+   immediate and deduplicated. The category stays open after adding an item.
+5. The adaptive sheet places vertical groups from left to right:
+   transformers, features and algorithms. One decorative arrow connects each
+   adjacent populated group. Target alternatives appear below algorithms with an
+   upward arrow; without alternatives, the original target is used. Binary
+   laboratories disable target transformations. The sheet uses normal scrolling,
+   including horizontal overflow, with no zoom, free positioning or annotations.
+   The toolbar and launch footer remain accessible while the sheet scrolls.
+   Double-click or press Enter on any inserted item to edit or remove it in its
+   dialog. Drag transformers and algorithms vertically to change execution order;
+   dragging features changes only their local display order, never submitted
+   column order. Space starts keyboard dragging, arrows move and Space drops.
+   An insertion marker previews the destination; Escape or dropping outside the
+   group cancels. Stable identifiers and parameters survive all moves.
+   The baseline battery is one movable/removable group of ten fixed native recipes.
+   SVG icons use 32 px in the toolbar and 64 px on the sheet, enlarging to 1.3
+   on hover/focus with a 150 ms transition (disabled for reduced motion).
+   Details expose parameters, trials, feature types/origins and target domains.
+   Errors remain visible without hover. Identity is excluded from new additions,
+   but historical configurations containing it remain editable and reusable.
+   Configuration dialogs trap focus; the editor allows normal tab navigation.
+   Escape cancels dragging or the top dialog first, then returns to the laboratory.
+   Preview invalidates downstream schemas after transformer edits or reordering;
+   stale responses are ignored. Unavailable feature selections remain removable
+   and block launch. Metadata and model edits do not rerun preprocessing.
+   Launch requires valid features, an algorithm or baseline battery, current
+   preview and valid search settings. New launches use threshold 0.5 and disabled
+   algorithm training early stopping, including historical copies. Saved draft
+   controls are retired; historical backend contracts remain compatible.
 6. Inspect experiment elements and native fold metrics. The summary table groups metric
    columns and initially ranks by numeric ID descending, with missing values last. Search and column
    sorting never recalculate native values. Each metric shows Score CV, Overfitting (%),
@@ -451,14 +455,12 @@ Commitizen, pre-commit and Qlty and did not start the user application on port
 review workflow.
 
 Laboratory creation forms use three columns from 1280px, two from 768px and one
-on smaller screens. The experiment page places preprocessing above the predictor,
-with four numbered sections and a collapsible catalog. Below 768px the catalog
-overlays the workspace and remains reachable from its header toggle. The editor
-fills the viewport below the navbar; its footer stays visible while the workspace
-scrolls. Projects and project details use a 1440px content width, laboratories
-1290px and experiment details 1500px, adapting to the available viewport.
-Configuration dialogs remain outside canvas zoom. Long
-pipelines scroll inside the canvas. Collapsible parameter details retain inputs.
+on smaller screens. The experiment page uses a horizontal category toolbar above
+an adaptive sheet with three vertical groups and target alternatives below the
+algorithms. The sheet scrolls in both directions as needed while toolbar and footer
+remain accessible. Projects and project details use a 1440px content width,
+laboratories 1290px and experiment details 1500px, adapting to the viewport.
+Configuration dialogs use their own scrolling. Collapsible parameter details retain inputs.
 Laboratory rows contain at most three cards and distribute their full width,
 including incomplete rows. Project descriptions are optional; existing descriptions
 are preserved. Metadata timestamps display `YYYY-MM-DD HH:mm UTC`; dataset values

@@ -1,3 +1,4 @@
+import { addBaseline, removeBaseline } from './canvasActions';
 import { expect, test } from '@playwright/test';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
 import {
@@ -59,16 +60,15 @@ test('composes 34 experiments and keeps the footer reachable after desktop resiz
     }
     await confirmCanvas(page);
     await addCanvasItem(page, 'Trasformazioni Target', 'Log1pTarget');
+    await confirmCanvas(page);
     await addCanvasItem(
       page,
       'Trasformazioni Target',
       'Nessuna trasformazione',
     );
+    await confirmCanvas(page);
     await closeCatalog(page);
-    await page
-      .getByRole('button', { name: 'Aggiungi baseline', exact: true })
-      .click();
-    await expect(page.locator('.baseline-recipes article')).toHaveCount(10);
+    await addBaseline(page);
     await expect(
       page.getByText('34 esperimenti · 68 valutazioni sui fold', {
         exact: true,
@@ -91,19 +91,17 @@ test('composes 34 experiments and keeps the footer reachable after desktop resiz
       });
     }
     await page.setViewportSize({ width: 1672, height: 941 });
-    await page.getByRole('button', { name: 'Rimuovi baseline' }).click();
-    await page.getByRole('button', { name: 'Mostra catalogo' }).click();
-    await page.getByRole('button', { name: '← Tutte le categorie' }).click();
-    await page.locator('.experiment-main').evaluate((el) => {
+    await removeBaseline(page);
+
+    await page.getByRole('button', { name: 'Tutte le categorie' }).click();
+    await page.locator('.canvas-viewport').evaluate((el) => {
       el.scrollTop = 0;
     });
     await page.screenshot({
       path: info.outputPath('dashboard-reference-dark-1672.png'),
     });
     await closeCatalog(page);
-    await page
-      .getByRole('button', { name: 'Aggiungi baseline', exact: true })
-      .click();
+    await addBaseline(page);
     const response = page.waitForResponse(
       (r) =>
         r.url().endsWith('/experiment-batches') &&

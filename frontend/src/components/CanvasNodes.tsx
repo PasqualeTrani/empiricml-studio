@@ -1,20 +1,10 @@
-import {
-  Pencil,
-  Trash2,
-  ChevronUp,
-  ChevronDown,
-  CircleCheck as CheckCircle2,
-} from 'lucide-react';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode } from 'react';
+import { useDraggable, useDroppable, useDragOperation } from '@dnd-kit/react';
 import { useCardActivation } from '../hooks/useCardActivation';
-import { useDraggable, useDroppable } from '@dnd-kit/react';
 import { PipelineStep } from '../types/empiric';
-import {
-  CatalogKind,
-  catalogTitles,
-  CategoryIcon,
-  categoryDescriptions,
-} from './CanvasCatalog';
+import { CatalogKind, catalogTitles } from './CanvasCatalog';
+import { useExperimentTooltip } from './ExperimentTooltip';
+import { ExperimentIcon } from './ExperimentIcon';
 
 export function CanvasSlot({
   kind,
@@ -22,82 +12,104 @@ export function CanvasSlot({
   onAdd,
   disabled = false,
   count = 0,
-  populated = count > 0,
-  revision = count,
-  action,
 }: {
   kind: CatalogKind;
   children?: ReactNode;
   onAdd: () => void;
   disabled?: boolean;
   count?: number;
-  populated?: boolean;
-  revision?: string | number;
-  action?: ReactNode;
 }) {
-  const [expanded, setExpanded] = useState(populated);
-  const { ref, isDropTarget } = useDroppable({
-    id: `slot-${kind}`,
-    accept: kind,
-    disabled,
-    data: { kind },
-  });
-  const previous = useRef(revision);
-  useEffect(() => {
-    if (previous.current !== revision || isDropTarget) setExpanded(true);
-    previous.current = revision;
-  }, [revision, isDropTarget]);
   return (
     <section
-      ref={ref}
-      className={`canvas-slot slot-${kind} ${isDropTarget ? 'drop-target' : ''}`}
+      className={`canvas-slot slot-${kind}`}
       aria-label={catalogTitles[kind]}
     >
-      <span className="section-number" aria-hidden="true">
-        {['transformer', 'feature', 'model', 'target'].indexOf(kind) + 1}
-      </span>
-      <div className="section-label">
-        <CategoryIcon kind={kind} />
-        <div>
-          <h3>{catalogTitles[kind]}</h3>
-          <small>{categoryDescriptions[kind]}</small>
-        </div>
-      </div>
-      {action}
-      <div className="section-items" hidden={!expanded}>
-        {children}
-      </div>
+      <header>
+        <h3>{catalogTitles[kind]}</h3>
+        <span className="section-count">{count} configurati</span>
+      </header>
+      <div className="section-items">{children}</div>
+      {!count && kind !== 'target' && (
+        <p className="sheet-empty">Nessun elemento</p>
+      )}
       {!disabled && (
         <button
           type="button"
           className="canvas-add"
           aria-label={`Aggiungi ${catalogTitles[kind]}`}
-          onClick={() => {
-            setExpanded(true);
-            onAdd();
-          }}
+          onClick={onAdd}
         >
           + Aggiungi
         </button>
       )}
-      <span className="section-count">{count} configurati</span>
-      {count > 0 && (
-        <CheckCircle2
-          size={16}
-          aria-hidden="true"
-          className="section-complete"
-        />
-      )}
-      <button
-        type="button"
-        className="section-toggle"
-        aria-label={`${expanded ? 'Comprimi' : 'Espandi'} ${catalogTitles[kind]}`}
-        aria-expanded={expanded}
-        onClick={() => setExpanded(!expanded)}
-      >
-        {expanded ? <ChevronUp /> : <ChevronDown />}
-      </button>
     </section>
+  );
+}
+
+export function SheetNode({
+  id,
+  kind,
+  index,
+  name,
+  detail,
+  error,
+  onEdit,
+  children,
+}: {
+  id: string;
+  kind: CatalogKind;
+  index: number;
+  name: string;
+  detail?: string;
+  error?: string;
+  onEdit: () => void;
+  children?: ReactNode;
+}) {
+  const activate = useCardActivation(onEdit);
+  const tooltip = useExperimentTooltip(detail || name);
+  const data = { kind, nodeId: id, index };
+  const drag = useDraggable({
+    id: `${kind}-${id}`,
+    type: `reorder-${kind}`,
+    data,
+    disabled: kind === 'target',
+  });
+  const drop = useDroppable({
+    id: `destination-${kind}-${id}`,
+    accept: `reorder-${kind}`,
+    data,
+    disabled: kind === 'target',
+  });
+  const { source } = useDragOperation();
+  const destination = drop.isDropTarget && source?.data.nodeId !== id;
+  return (
+    <div
+      ref={drop.ref}
+      className={
+        destination
+          ? `drop-target insert-${Number(source?.data.index) < index ? 'after' : 'before'}`
+          : ''
+      }
+    >
+      <article
+        ref={kind === 'target' ? undefined : drag.ref}
+        className={`canvas-node ${kind === 'transformer' ? 'transformer-node' : ''}`}
+        role="button"
+        tabIndex={0}
+        aria-label={kind === 'transformer' ? `${index + 1}. ${name}` : name}
+        {...activate}
+        {...tooltip.props}
+      >
+        {kind !== 'feature' && <ExperimentIcon name={name} size={64} />}
+        <strong>
+          {kind === 'transformer' ? `${index + 1}. ${name}` : name}
+        </strong>
+
+        {error && <p role="alert">{error}</p>}
+        {children}
+      </article>
+      {tooltip.tooltip}
+    </div>
   );
 }
 
@@ -105,67 +117,24 @@ export function TransformerNode({
   step,
   index,
   error,
+  status,
   onEdit,
 }: {
   step: PipelineStep;
   index: number;
   error?: string;
+  status?: string;
   onEdit: () => void;
 }) {
-  const activate = useCardActivation(onEdit);
-  const drag = useDraggable({
-    id: step.id,
-    type: 'step',
-    data: { stepId: step.id },
-  });
-  const drop = useDroppable({
-    id: `step-${step.id}`,
-    accept: 'step',
-    data: { stepId: step.id },
-  });
   return (
-    <div ref={drop.ref} className={drop.isDropTarget ? 'drop-target' : ''}>
-      <article
-        ref={drag.ref}
-        className="canvas-node transformer-node"
-        role="button"
-        tabIndex={0}
-        aria-label={`${index + 1}. ${step.transformer}`}
-        {...activate}
-      >
-        <strong>
-          {index + 1}. {step.transformer}
-        </strong>
-        {error && <p role="alert">{error}</p>}
-      </article>
-    </div>
-  );
-}
-export function NodeActions({
-  onEdit,
-  onRemove,
-}: {
-  onEdit: () => void;
-  onRemove: () => void;
-}) {
-  return (
-    <div className="node-actions">
-      <button
-        type="button"
-        aria-label="Modifica"
-        title="Modifica"
-        onClick={onEdit}
-      >
-        <Pencil size={16} />
-      </button>
-      <button
-        type="button"
-        aria-label="Rimuovi"
-        title="Rimuovi"
-        onClick={onRemove}
-      >
-        <Trash2 size={16} />
-      </button>
-    </div>
+    <SheetNode
+      id={step.id}
+      kind="transformer"
+      index={index}
+      name={step.transformer}
+      onEdit={onEdit}
+      error={error}
+      detail={`${error ? 'Da correggere' : status || 'Configurato'} · ${JSON.stringify(step.parameters)}`}
+    />
   );
 }

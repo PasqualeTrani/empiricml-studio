@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-labelledby="tit desc">
+<title id="tit">SimpleImputer</title><desc id="desc">SimpleImputer transformer</desc>
+<defs>
+  <radialGradient id="ambient" cx="78%" cy="13%" r="105%"><stop offset="0%" stop-color="#890620" stop-opacity=".56"/><stop offset="62%" stop-color="#000b29" stop-opacity="0"/></radialGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#da9f93" stop-opacity=".31"/><stop offset="100%" stop-color="#da9f93" stop-opacity=".08"/></linearGradient>
+</defs>
+<rect width="160" height="160" rx="34" fill="#000b29"/>
+<rect width="160" height="160" rx="34" fill="url(#ambient)"/>
+<rect x="9" y="9" width="142" height="142" rx="29" fill="none" stroke="url(#edge)" stroke-width="1.5"/>
+<circle cx="137" cy="24" r="3.1" fill="#da9f93" opacity=".8"/>
+<circle cx="24" cy="136" r="2.4" fill="#b6465f" opacity=".8"/>
+<g><rect x="32" y="39" width="21" height="21" rx="5" fill="#b6465f" stroke="none" stroke-width="0" opacity="0.95"/><rect x="59" y="39" width="21" height="21" rx="5" fill="#da9f93" stroke="none" stroke-width="0" opacity="0.95"/><rect x="86" y="39" width="21" height="21" rx="5" fill="#b6465f" stroke="none" stroke-width="0" opacity="0.95"/><rect x="32" y="66" width="21" height="21" rx="5" fill="#da9f93" stroke="none" stroke-width="0" opacity="0.95"/><rect x="59" y="66" width="21" height="21" rx="5" fill="#890620" stroke="none" stroke-width="0" opacity="0.2"/><rect x="86" y="66" width="21" height="21" rx="5" fill="#da9f93" stroke="none" stroke-width="0" opacity="0.95"/><rect x="32" y="93" width="21" height="21" rx="5" fill="#b6465f" stroke="none" stroke-width="0" opacity="0.95"/><rect x="59" y="93" width="21" height="21" rx="5" fill="#da9f93" stroke="none" stroke-width="0" opacity="0.95"/><rect x="86" y="93" width="21" height="21" rx="5" fill="#b6465f" stroke="none" stroke-width="0" opacity="0.95"/><path d="M 101 113 L 126 89" fill="none" stroke="#ebd4cb" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" /><path d="M 124 79 L 126 89 L 137 91 M 121 89 L 112 84" fill="none" stroke="#b6465f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /><circle cx="86" cy="91" r="6" fill="#ebd4cb" stroke="none" stroke-width="0" /><circle cx="133" cy="72" r="3" fill="#da9f93" stroke="none" stroke-width="0" /></g>
+</svg>

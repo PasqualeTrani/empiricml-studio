@@ -1,3 +1,4 @@
+import { addBaseline, removeBaseline, editModel } from './canvasTestUtils';
 import { fireEvent, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { add, choose, confirm, openEditor } from './canvasTestUtils';
@@ -17,20 +18,23 @@ it('adds repeated algorithms independently, retains target alternatives and remo
     confirm();
   }
   const algorithms = screen.getByRole('region', { name: 'Algoritmi' });
-  fireEvent.click(
-    within(algorithms).getAllByRole('button', { name: 'Modifica' })[1],
-  );
+  editModel(1);
   choose('n_estimators', '8');
   confirm();
-  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi baseline' }));
+  addBaseline();
   expect(
-    screen.queryByRole('button', { name: 'Aggiungi baseline' }),
-  ).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Rimuovi baseline' }));
+    within(screen.getByRole('complementary')).getByRole('button', {
+      name: 'Baseline native',
+    }),
+  ).toHaveProperty('disabled', true);
+  removeBaseline();
   expect(within(algorithms).getAllByText('XGBoost')).toHaveLength(2);
   add('Trasformazioni Target', 'Log1pTarget');
+  confirm();
   add('Trasformazioni Target', 'Log1pTarget');
+  confirm();
   add('Trasformazioni Target', 'Nessuna trasformazione');
+  confirm();
   fireEvent.click(screen.getByRole('button', { name: 'Lancia Esperimento' }));
   await waitFor(() => expect(added).toHaveBeenCalledOnce());
   const body = calls.find((c) => c.path.endsWith('/experiment-batches'))!.body;

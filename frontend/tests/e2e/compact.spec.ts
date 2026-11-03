@@ -251,7 +251,7 @@ for (const viewport of [
     for (const column of columns)
       await page
         .getByRole('button', { name: column.name, exact: true })
-        .dblclick();
+        .click();
     await closeCatalog(page);
     await addCanvasItem(page, 'Algoritmi', 'CatBoost');
     await page.getByText('Parametri avanzati', { exact: true }).click();
@@ -282,6 +282,9 @@ for (const viewport of [
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await expect(
+      page.getByRole('button', { name: 'Tutte le categorie' }),
+    ).toBeInViewport();
     await capture(page, info, 'experiment-expanded-dark');
     await page.getByRole('button', { name: 'Torna al laboratorio' }).click();
   });

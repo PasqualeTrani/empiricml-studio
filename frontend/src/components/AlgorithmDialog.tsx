@@ -52,6 +52,16 @@ export function AlgorithmDialog({
     <CanvasDialog
       title={name}
       onClose={onClose}
+      onRemove={
+        id
+          ? () => {
+              editor.change({
+                algorithms: editor.config.algorithms.filter((a) => a.id !== id),
+              });
+              onClose();
+            }
+          : undefined
+      }
       onConfirm={() => {
         if (local.search && !hpoCounts(local.search).valid) return;
         editor.change({

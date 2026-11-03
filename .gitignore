@@ -27,3 +27,6 @@ sources/*
 .e2e-sources/
 
 *.zip
+
+*.svg
+!frontend/src/assets/experiment/*.svg

@@ -4,6 +4,7 @@ import {
   addModel,
   addFeature,
   closeCatalog,
+  confirmCanvas,
 } from './canvasActions';
 import { expect, test } from '@playwright/test';
 
@@ -72,6 +73,7 @@ for (const width of [1280]) {
         .getByRole('textbox', { name: 'Nome esperimento', exact: true })
         .fill('Transformed source');
       await addCanvasItem(page, 'Trasformazioni Target', 'Log1pTarget');
+      await confirmCanvas(page);
       await closeCatalog(page);
       await addModel(page, 'DecisionTree');
       await addFeature(page, 'x');

@@ -4,36 +4,28 @@ import { add, choose, confirm, openEditor } from './canvasTestUtils';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('opens a categorized persistent catalog and retains its search when hidden', async () => {
+it('replaces the toolbar contents and returns focus to the active category', async () => {
   await openEditor();
-  expect(
-    screen.getByRole('region', { name: 'Editor esperimento' }),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole('heading', { name: 'Catalogo Componenti' }),
-  ).toBeTruthy();
-  expect(screen.queryByRole('navigation', { name: 'Percorso' })).toBeNull();
-  expect(screen.queryByText('EmpiricML')).toBeNull();
+  const back = screen.getByRole('button', { name: 'Tutte le categorie' });
+  expect(back).toHaveProperty('disabled', true);
   fireEvent.click(
-    screen.getByRole('button', { name: 'Aggiungi Preprocessing' }),
+    within(screen.getByRole('complementary')).getByRole('button', {
+      name: 'Preprocessing',
+    }),
   );
   choose('Cerca nel catalogo', 'Simple');
-  fireEvent.click(screen.getByRole('button', { name: 'Nascondi catalogo' }));
-  const catalog = screen.getByRole('complementary');
-  const toggle = within(catalog).getByRole('button', {
-    name: 'Mostra catalogo',
-  });
-  expect(toggle.getAttribute('aria-expanded')).toBe('false');
-  expect(toggle.getAttribute('aria-controls')).toBe('experiment-catalog');
-  expect(within(catalog).queryAllByRole('button')).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'StandardScaler' })).toBeNull();
+  fireEvent.click(back);
+  const category = within(screen.getByRole('complementary')).getByRole(
+    'button',
+    { name: 'Preprocessing' },
+  );
+  expect(document.activeElement).toBe(category);
   expect(screen.queryByRole('searchbox')).toBeNull();
-  expect(
-    screen.queryByRole('heading', { name: 'Catalogo Componenti' }),
-  ).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Mostra catalogo' }));
+  fireEvent.click(category);
   expect(screen.getByLabelText('Cerca nel catalogo')).toHaveProperty(
     'value',
-    'Simple',
+    '',
   );
 });
 
@@ -42,7 +34,7 @@ it('cancels only the top dialog and restores focus to its catalog card', async (
   fireEvent.click(screen.getByRole('button', { name: 'Aggiungi Algoritmi' }));
   const card = screen.getByRole('button', { name: 'XGBoost' });
   card.focus();
-  fireEvent.doubleClick(card);
+  fireEvent.click(card);
   choose('Modalità n_estimators', 'fixed');
   choose('n_estimators', '99');
   fireEvent.keyDown(window, { key: 'Escape' });
@@ -78,15 +70,15 @@ it('uses feature cards immediately and removes existing steps from configuration
   ).toBe(true);
 });
 
-it('does not add on a single click and deduplicates double-clicked features', async () => {
+it('adds on a single click and deduplicates repeated feature clicks', async () => {
   await openEditor();
   fireEvent.click(screen.getByRole('button', { name: 'Aggiungi Features' }));
   const card = screen.getByRole('button', { name: 'x' });
   const slot = screen.getByRole('region', { name: 'Features' });
   fireEvent.click(card);
-  expect(within(slot).queryByText('x')).toBeNull();
-  fireEvent.doubleClick(card);
-  fireEvent.doubleClick(card);
+  expect(within(slot).getAllByText('x')).toHaveLength(1);
+  fireEvent.click(card);
+  fireEvent.click(card);
   expect(within(slot).getAllByText('x')).toHaveLength(1);
 });
 

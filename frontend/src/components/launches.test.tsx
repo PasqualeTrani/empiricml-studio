@@ -1,3 +1,4 @@
+import { addBaseline } from './canvasTestUtils';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
@@ -13,7 +14,7 @@ it('launches baseline with shared features and a fixed threshold', async () => {
   expect(
     screen.queryByRole('button', { name: 'Aggiungi __studio_row_id__' }),
   ).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi baseline' }));
+  addBaseline();
   fireEvent.click(screen.getByRole('button', { name: /Lancia Esperimento/ }));
   await waitFor(() => expect(added).toHaveBeenCalledTimes(1));
   expect(

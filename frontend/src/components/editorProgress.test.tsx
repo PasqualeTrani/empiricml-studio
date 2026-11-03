@@ -5,15 +5,15 @@ import { AlgorithmParameter } from './AlgorithmParameter';
 import { Parameter } from '../types/empiric';
 
 describe('editor progress markers', () => {
-  it('shows the completion check only when the section is configured', () => {
+  it('shows the number of configured items in each group', () => {
     const { rerender } = render(
       <CanvasSlot kind="transformer" onAdd={() => undefined} count={0} />,
     );
-    expect(document.querySelector('.section-complete')).toBeNull();
+    expect(screen.getByText('0 configurati')).toBeTruthy();
     rerender(
       <CanvasSlot kind="transformer" onAdd={() => undefined} count={2} />,
     );
-    expect(document.querySelector('.section-complete')).toBeTruthy();
+    expect(screen.getByText('2 configurati')).toBeTruthy();
   });
 
   it('renders locked parameters as read-only with a lock indicator', () => {

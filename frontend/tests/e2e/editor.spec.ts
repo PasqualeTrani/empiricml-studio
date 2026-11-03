@@ -33,7 +33,7 @@ test('preserves the laboratory and traps only the top dialog, including keyboard
     const editor = page.getByRole('region', { name: 'Editor esperimento' });
     await expect(editor).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Catalogo Componenti' }),
+      page.getByRole('complementary', { name: 'Catalogo' }),
     ).toBeVisible();
     await expect(
       page.locator('input[placeholder="Cerca esperimenti…"]'),
@@ -46,25 +46,18 @@ test('preserves the laboratory and traps only the top dialog, including keyboard
       .click();
     const card = page.getByRole('button', { name: 'XGBoost', exact: true });
     await page.getByLabel('Cerca nel catalogo').fill('XGBoost');
-    await closeCatalog(page);
     const catalog = page.getByRole('complementary');
-    const toggle = catalog.getByRole('button', { name: 'Mostra catalogo' });
-    await expect(toggle).toBeFocused();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect((await catalog.boundingBox())!.width).toBe(56);
-    await expect(card).toBeHidden();
-    await toggle.press('Tab');
-    await expect(page.getByLabel('Nome esperimento')).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
-    await expect(toggle).toBeFocused();
-    await toggle.press('Enter');
+    const back = catalog.getByRole('button', { name: 'Tutte le categorie' });
+    await back.click();
     await expect(
-      catalog.getByRole('button', { name: 'Nascondi catalogo' }),
+      catalog.getByRole('button', { name: 'Algoritmi', exact: true }),
     ).toBeFocused();
-    await expect(page.getByLabel('Cerca nel catalogo')).toHaveValue('XGBoost');
+    await expect(back).toBeDisabled();
+    await catalog
+      .getByRole('button', { name: 'Algoritmi', exact: true })
+      .press('Enter');
+    await page.getByLabel('Cerca nel catalogo').fill('XGBoost');
     await card.click();
-    await expect(page.getByRole('dialog', { name: 'XGBoost' })).toHaveCount(0);
-    await card.press('Enter');
     const configuration = page.getByRole('dialog', { name: 'XGBoost' });
     await expect(configuration).toBeVisible();
     const cancel = configuration.getByRole('button', { name: 'Annulla' });

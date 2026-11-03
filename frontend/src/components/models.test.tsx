@@ -1,3 +1,4 @@
+import { addBaseline, removeBaseline } from './canvasTestUtils';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AlgorithmFields } from './ModelSettings';
@@ -42,11 +43,11 @@ it('confirms and cancels algorithm parameters, preserving them alongside a basel
   editModel();
   expect(screen.getByLabelText('n_estimators')).toHaveProperty('value', '42');
   confirm();
-  fireEvent.click(screen.getByRole('button', { name: 'Aggiungi baseline' }));
+  addBaseline();
   expect(
     screen.getByRole('button', { name: 'Aggiungi Algoritmi' }),
   ).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Rimuovi baseline' }));
+  removeBaseline();
   editModel();
   expect(screen.getByLabelText('n_estimators')).toHaveProperty('value', '42');
 });
@@ -72,7 +73,9 @@ it('adds transformers only on confirmation and opens existing steps with Enter',
 it('uses catalog target transforms, retains independent selections and excludes binary targets', async () => {
   await openEditor();
   add('Trasformazioni Target', 'Log1pTarget');
+  confirm();
   add('Trasformazioni Target', 'SqrtTarget');
+  confirm();
   expect(
     screen.getByText('Log1pTarget', { selector: '.canvas-node strong' }),
   ).toBeTruthy();

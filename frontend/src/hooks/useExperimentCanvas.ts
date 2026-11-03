@@ -1,20 +1,13 @@
 import { useEffect, useState } from 'react';
-import { DragEndEvent } from '@dnd-kit/react';
 import { CatalogKind, PipelineEditor } from '../components/CanvasCatalog';
 import { CanvasEditing } from '../components/CanvasConfiguration';
-import {
-  dropOnSheet,
-  pendingSheetAddition,
-  reordered,
-} from './experimentSheetActions';
+import { pendingSheetAddition, reordered } from './experimentSheetActions';
 
 export function useExperimentCanvas(editor: PipelineEditor) {
   const [catalog, setCatalog] = useState<CatalogKind | null>(null);
-  const [catalogQuery, setCatalogQuery] = useState('');
   const [editing, setEditing] = useState<CanvasEditing | null>(null);
   const { featureOrder, moveFeature } = useFeatureOrder(editor.config.features);
   const openCatalog = (kind: CatalogKind) => {
-    if (kind !== catalog) setCatalogQuery('');
     setCatalog(kind);
   };
   const add = (kind: CatalogKind, name: string) => {
@@ -33,24 +26,14 @@ export function useExperimentCanvas(editor: PipelineEditor) {
     const algorithms = reordered(editor.config.algorithms, from, to);
     if (algorithms) editor.change({ algorithms });
   };
-  const drop = (event: DragEndEvent) =>
-    dropOnSheet(event, {
-      add,
-      groups: {
-        transformer: { ids: editor.config.steps.map((s) => s.id), move },
-        model: {
-          ids: editor.config.algorithms.map((a) => a.id),
-          move: moveAlgorithm,
-        },
-        feature: { ids: featureOrder, move: moveFeature },
-      },
-    });
+  const remove = (kind: CatalogKind, id: string) => {
+    if (editor.busy || editing) return;
+    removeComponent(editor, kind, id);
+  };
   return {
     catalog,
     setCatalog,
     openCatalog,
-    catalogQuery,
-    setCatalogQuery,
     editing,
     setEditing,
     add,
@@ -58,7 +41,7 @@ export function useExperimentCanvas(editor: PipelineEditor) {
     moveAlgorithm,
     moveFeature,
     featureOrder,
-    drop,
+    remove,
   };
 }
 function useFeatureOrder(features: string[]) {
@@ -77,4 +60,31 @@ function useFeatureOrder(features: string[]) {
     if (next) setVisualFeatures(next);
   };
   return { featureOrder, moveFeature };
+}
+
+function removeComponent(
+  editor: PipelineEditor,
+  kind: CatalogKind,
+  id: string,
+) {
+  if (kind === 'transformer')
+    editor.change({
+      steps: editor.config.steps.filter((step) => step.id !== id),
+    });
+  if (kind === 'model')
+    editor.change({
+      algorithms: editor.config.algorithms.filter(
+        (algorithm) => algorithm.id !== id,
+      ),
+    });
+  if (kind === 'feature')
+    editor.change({
+      features: editor.config.features.filter((name) => name !== id),
+    });
+  if (kind === 'target')
+    editor.change({
+      targetTransforms: editor.config.targetTransforms.filter(
+        (name) => (name ?? 'original') !== id,
+      ),
+    });
 }

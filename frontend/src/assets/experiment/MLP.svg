@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><title>MLP</title><defs><linearGradient id="rose" x2=".8" y2="1"><stop stop-color="#fff0cc"/><stop offset=".4" stop-color="#ff9691"/><stop offset=".7" stop-color="#b6465f"/><stop offset="1" stop-color="#890620"/></linearGradient><linearGradient id="cream" x2="1" y2="1"><stop stop-color="#fff6db"/><stop offset="1" stop-color="#da9f93"/></linearGradient><radialGradient id="dark"><stop stop-color="#892346"/><stop offset="1" stop-color="#000b29"/></radialGradient></defs><g stroke-linecap="round" stroke-linejoin="round"><path d="M25 45C50 45 55 25 80 25" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 45C50 45 55 62 80 62" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 45C50 45 55 99 80 99" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 45C50 45 55 136 80 136" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 80C50 80 55 25 80 25" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 80C50 80 55 62 80 62" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 80C50 80 55 99 80 99" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 80C50 80 55 136 80 136" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 115C50 115 55 25 80 25" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 115C50 115 55 62 80 62" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 115C50 115 55 99 80 99" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M25 115C50 115 55 136 80 136" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M80 25C105 25 110 59 135 59" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M80 25C105 25 110 105 135 105" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M80 62C105 62 110 59 135 59" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M80 62C105 62 110 105 135 105" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M80 99C105 99 110 59 135 59" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M80 99C105 99 110 105 135 105" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M80 136C105 136 110 59 135 59" stroke="url(#cream)" stroke-width="3" fill="none"/><path d="M80 136C105 136 110 105 135 105" stroke="url(#cream)" stroke-width="3" fill="none"/><circle cx="25" cy="45" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="25" cy="80" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="25" cy="115" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="80" cy="25" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="80" cy="62" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="80" cy="99" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="80" cy="136" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="135" cy="59" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="135" cy="105" r="10" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">MLP</title>
+  <defs>
+    <linearGradient id="peach-pink" x1="0" y1="0" x2="0.65" y2="1">
+      <stop stop-color="#fff0bd"/>
+      <stop offset=".3" stop-color="#ffc39f"/>
+      <stop offset=".62" stop-color="#ff7f9f"/>
+      <stop offset="1" stop-color="#e846b4"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-35%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#ee438c" flood-opacity=".45"/>
+    </filter>
+    <filter id="gloss" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="soft"/>
+      <feSpecularLighting in="soft" surfaceScale="5" specularConstant=".7" specularExponent="16" lighting-color="#fffbe6" result="light">
+        <feDistantLight azimuth="225" elevation="50"/>
+      </feSpecularLighting>
+      <feComposite in="light" in2="SourceAlpha" operator="in" result="shine"/>
+      <feComposite in="SourceGraphic" in2="shine" operator="arithmetic" k2="1" k3="1"/>
+    </filter>
+    <g id="letters">
+      <path d="M32.25 164.07Q27.36 164.07 24.75 161.41Q22.15 158.76 22.15 153.86V98.75Q22.15 93.85 24.96 91.19Q27.77 88.53 32.88 88.53Q37.15 88.53 39.65 90.2Q42.15 91.87 44.23 95.62L64.65 131.67H60.9L81.32 95.62Q83.41 91.87 85.96 90.2Q88.51 88.53 92.68 88.53Q97.58 88.53 100.23 91.19Q102.89 93.85 102.89 98.75V153.86Q102.89 158.76 100.29 161.41Q97.68 164.07 92.79 164.07Q87.89 164.07 85.28 161.41Q82.68 158.76 82.68 153.86V125.0H84.76L70.8 148.13Q69.24 150.73 67.31 152.04Q65.38 153.34 62.36 153.34Q59.34 153.34 57.41 152.04Q55.49 150.73 53.92 148.13L39.96 125.0H42.36V153.86Q42.36 158.76 39.75 161.41Q37.15 164.07 32.25 164.07ZM124.77 163.03Q119.35 163.03 116.38 160.06Q113.41 157.09 113.41 151.67V100.93Q113.41 95.41 116.33 92.49Q119.25 89.58 124.67 89.58Q130.08 89.58 132.95 92.49Q135.81 95.41 135.81 100.93V144.48H158.63Q163.21 144.48 165.66 146.88Q168.11 149.28 168.11 153.76Q168.11 158.24 165.66 160.63Q163.21 163.03 158.63 163.03ZM185.41 164.07Q179.99 164.07 177.07 161.1Q174.15 158.13 174.15 152.71V100.93Q174.15 95.41 177.12 92.49Q180.09 89.58 185.51 89.58H211.45Q224.16 89.58 231.09 96.19Q238.02 102.81 238.02 114.27Q238.02 125.73 231.09 132.35Q224.16 138.96 211.45 138.96H196.55V152.71Q196.55 158.13 193.74 161.1Q190.93 164.07 185.41 164.07ZM196.55 121.87H207.29Q211.87 121.87 214.32 120.0Q216.77 118.12 216.77 114.27Q216.77 110.31 214.32 108.49Q211.87 106.66 207.29 106.66H196.55Z"/>
+    </g>
+  </defs>
+  <g filter="url(#glow)">
+    <use href="#letters" transform="translate(0 3)" fill="#c83c83" stroke="#c83c83" stroke-width="1" stroke-linejoin="round"/>
+    <use href="#letters" fill="url(#peach-pink)" stroke="#ffb7be" stroke-width=".5" filter="url(#gloss)"/>
+  </g>
+</svg>

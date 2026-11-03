@@ -1,3 +1,4 @@
+import { openCatalog } from './canvasActions';
 import { projectDataset } from './datasetFixture';
 import {
   addCanvasItem,
@@ -90,9 +91,7 @@ for (const problem of ['regression', 'binary'] as const) {
       await expect(
         page.getByText('Anteprima pronta', { exact: true }),
       ).toBeVisible({ timeout: 30000 });
-      await page
-        .getByRole('button', { name: 'Aggiungi Features', exact: true })
-        .click();
+      await openCatalog(page, 'Features');
       for (let i = 0; i < 10; i++) {
         await page
           .getByRole('button', { name: `x${i}`, exact: true })

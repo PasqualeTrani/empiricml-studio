@@ -1,11 +1,20 @@
-import { Laboratory } from '../types/empiric';
-import { useExperimentCanvas } from '../hooks/useExperimentCanvas';
-import { PipelineEditor } from './CanvasCatalog';
-import { CanvasSlot, SheetNode, TransformerNode } from './CanvasNodes';
-import { CanvasViewport } from './CanvasViewport';
-import { AlgorithmCards } from './AlgorithmCards';
-import { ExperimentIcon } from './ExperimentIcon';
+import { Background, Controls, ReactFlow } from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import type { Laboratory } from '../types/empiric';
+import { useExperimentFlow } from '../hooks/useExperimentFlow';
+import {
+  catalogItems,
+  EXPERIMENT_DRAG_MIME,
+  type CatalogKind,
+  type PipelineEditor,
+} from './CanvasCatalog';
+import { experimentFlow, type CanvasController } from './experimentFlow';
+import {
+  ExperimentFlowNode,
+  ExperimentInteraction,
+} from './ExperimentFlowNode';
 
+const nodeTypes = { component: ExperimentFlowNode };
 export function ExperimentCanvas({
   editor,
   laboratory,
@@ -13,131 +22,95 @@ export function ExperimentCanvas({
 }: {
   editor: PipelineEditor;
   laboratory: Laboratory;
-  canvas: ReturnType<typeof useExperimentCanvas>;
+  canvas: CanvasController;
 }) {
-  const { config, preview } = editor;
+  const graph = experimentFlow(editor, canvas);
+  const view = useExperimentFlow(graph.nodes, canvas, editor.busy);
+  const blocked = editor.busy || !!canvas.editing;
   return (
-    <CanvasViewport>
-      <CanvasSlot
-        kind="transformer"
-        count={config.steps.length}
-        onAdd={() => canvas.openCatalog('transformer')}
+    <ExperimentInteraction.Provider value={view.interaction}>
+      <div
+        className="canvas-viewport"
+        aria-label="Canvas esperimento"
+        tabIndex={0}
+        ref={view.container}
+        onDragOver={(event) => {
+          if (
+            !blocked &&
+            event.dataTransfer.types.includes(EXPERIMENT_DRAG_MIME)
+          ) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+          }
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          if (blocked) return;
+          try {
+            const { kind, name } = JSON.parse(
+              event.dataTransfer.getData(EXPERIMENT_DRAG_MIME),
+            ) as { kind: CatalogKind; name: string };
+            if (
+              !['transformer', 'feature', 'model', 'target'].includes(kind) ||
+              (kind === 'target' && laboratory.problem === 'binary')
+            )
+              return;
+            if (
+              catalogItems(editor, kind).some(
+                (item) => item.name === name && !item.disabled,
+              )
+            )
+              canvas.add(kind, name);
+          } catch {
+            /* Ignore unrelated or malformed native drag payloads. */
+          }
+        }}
       >
-        {config.steps.map((step, index) => (
-          <TransformerNode
-            key={step.id}
-            step={step}
-            index={index}
-            status={editor.schemaStatus(index + 1)}
-            error={
-              preview?.blockedStep?.stepId === step.id
-                ? preview.blockedStep.message
-                : undefined
-            }
-            onEdit={() => canvas.setEditing({ kind: 'step', step })}
-          />
-        ))}
-      </CanvasSlot>
-      <GroupArrow
-        visible={!!config.steps.length && !!config.features.length}
-        className="transformer-feature-arrow"
-      />
-      <CanvasSlot
-        kind="feature"
-        count={config.features.length}
-        onAdd={() => canvas.openCatalog('feature')}
-      >
-        {canvas.featureOrder.map((name, index) => (
-          <SheetNode
-            key={name}
-            id={name}
-            kind="feature"
-            index={index}
-            name={name}
-            detail={`${(preview?.columns || editor.dataset?.columns)?.find((c) => c.name === name)?.type || 'Non disponibile'} · ${editor.generated(config.steps.length).includes(name) ? 'Generata' : 'Originale'}`}
-            error={
-              preview?.invalidFeatures.includes(name)
-                ? 'Non disponibile'
-                : undefined
-            }
-            onEdit={() => canvas.setEditing({ kind: 'feature', name })}
-          />
-        ))}
-      </CanvasSlot>
-      <GroupArrow
-        visible={!!config.features.length && !!config.algorithms.length}
-        className="feature-model-arrow"
-      />
-      <div className="sheet-model-column">
-        <AlgorithmCards editor={editor} canvas={canvas} />
-        <div className="target-connector">
-          <GroupArrow
-            visible={!!config.algorithms.length}
-            className="target-model-arrow"
-          />
-          <span>Alternative target</span>
-        </div>
-        <CanvasSlot
-          kind="target"
-          count={config.targetTransforms.length}
-          disabled={laboratory.problem === 'binary'}
-          onAdd={() => canvas.openCatalog('target')}
+        <ReactFlow
+          nodes={view.nodes}
+          edges={graph.edges}
+          nodeTypes={nodeTypes}
+          onNodesChange={view.onNodesChange}
+          onNodeDragStart={view.start}
+          onNodeDrag={view.drag}
+          onNodeDragStop={view.stop}
+          nodesDraggable={!blocked}
+          nodesConnectable={false}
+          edgesFocusable={false}
+          nodesFocusable={false}
+          deleteKeyCode={null}
+          selectionKeyCode={null}
+          disableKeyboardA11y
+          minZoom={0.1}
+          maxZoom={2}
+          fitView
+          fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
+          onPaneClick={() => {
+            view.interaction.select('');
+            view.setMenu(null);
+          }}
         >
-          {config.targetTransforms.length ? (
-            config.targetTransforms.map((target, index) => (
-              <SheetNode
-                key={target ?? 'original'}
-                id={target ?? 'original'}
-                kind="target"
-                index={index}
-                name={target ?? 'Nessuna trasformazione'}
-                detail={
-                  editor.catalog?.targetTransforms?.find(
-                    (t) => t.name === target,
-                  )?.domain || 'Target originale'
-                }
-                onEdit={() =>
-                  canvas.setEditing({
-                    kind: 'target',
-                    name: target ?? 'Nessuna trasformazione',
-                    mode: 'edit',
-                  })
-                }
-              />
-            ))
-          ) : (
-            <div className="original-target">
-              <ExperimentIcon name="OriginalTarget" size={64} />
-              <strong>Target originale</strong>
-            </div>
-          )}
-          {laboratory.problem === 'binary' && (
-            <p>Non applicabile ai problemi binari.</p>
-          )}
-        </CanvasSlot>
+          <Background gap={20} />
+          <Controls showInteractive={false} />
+        </ReactFlow>
+        {view.menu && (
+          <div
+            role="menu"
+            aria-label="Menu elemento"
+            className="experiment-context-menu"
+            style={{ left: view.menu.x, top: view.menu.y }}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              autoFocus
+              onClick={() => view.remove(view.menu!.id)}
+            >
+              Elimina Elemento
+            </button>
+          </div>
+        )}
       </div>
-    </CanvasViewport>
-  );
-}
-function GroupArrow({
-  visible,
-  className,
-}: {
-  visible: boolean;
-  className: string;
-}) {
-  return (
-    <div className={`group-connector ${className}`}>
-      {visible && (
-        <svg className="group-arrow" viewBox="0 0 60 24" aria-hidden="true">
-          <path
-            d="M2 12H54M46 4L54 12L46 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-        </svg>
-      )}
-    </div>
+    </ExperimentInteraction.Provider>
   );
 }

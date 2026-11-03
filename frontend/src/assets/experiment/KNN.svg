@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><title>KNN</title><defs><linearGradient id="rose" x2=".8" y2="1"><stop stop-color="#fff0cc"/><stop offset=".4" stop-color="#ff9691"/><stop offset=".7" stop-color="#b6465f"/><stop offset="1" stop-color="#890620"/></linearGradient><linearGradient id="cream" x2="1" y2="1"><stop stop-color="#fff6db"/><stop offset="1" stop-color="#da9f93"/></linearGradient><radialGradient id="dark"><stop stop-color="#892346"/><stop offset="1" stop-color="#000b29"/></radialGradient></defs><g stroke-linecap="round" stroke-linejoin="round"><path d="M18 54V109M20 83L47 55M22 82L49 108M64 109V54L96 109V54M112 109V54L144 109V54" stroke="url(#rose)" stroke-width="12" fill="none"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">KNN</title>
+  <defs>
+    <linearGradient id="peach-pink" x1="0" y1="0" x2="0.65" y2="1">
+      <stop stop-color="#fff0bd"/>
+      <stop offset=".3" stop-color="#ffc39f"/>
+      <stop offset=".62" stop-color="#ff7f9f"/>
+      <stop offset="1" stop-color="#e846b4"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-35%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#ee438c" flood-opacity=".45"/>
+    </filter>
+    <filter id="gloss" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="soft"/>
+      <feSpecularLighting in="soft" surfaceScale="5" specularConstant=".7" specularExponent="16" lighting-color="#fffbe6" result="light">
+        <feDistantLight azimuth="225" elevation="50"/>
+      </feSpecularLighting>
+      <feComposite in="light" in2="SourceAlpha" operator="in" result="shine"/>
+      <feComposite in="SourceGraphic" in2="shine" operator="arithmetic" k2="1" k3="1"/>
+    </filter>
+    <g id="letters">
+      <path d="M32.54 162.58Q27.33 162.58 24.52 159.73Q21.71 156.87 21.71 151.66V100.85Q21.71 95.53 24.52 92.73Q27.33 89.92 32.54 89.92Q37.75 89.92 40.5 92.73Q43.26 95.53 43.26 100.85V120.69H43.46L65.41 94.93Q67.41 92.63 69.87 91.32Q72.33 90.02 75.53 90.02Q80.34 90.02 82.55 92.53Q84.75 95.03 84.65 98.39Q84.55 101.75 82.05 104.45L60.7 128.41V119.89L83.25 147.35Q86.06 150.76 86.06 154.32Q86.06 157.87 83.6 160.23Q81.15 162.58 76.54 162.58Q72.53 162.58 70.12 160.98Q67.72 159.38 65.11 156.27L43.46 130.11H43.26V151.66Q43.26 156.87 40.55 159.73Q37.85 162.58 32.54 162.58ZM104.3 162.58Q99.39 162.58 96.83 159.98Q94.27 157.37 94.27 152.46V100.55Q94.27 95.43 96.83 92.68Q99.39 89.92 103.7 89.92Q107.3 89.92 109.46 91.37Q111.61 92.83 114.22 96.04L142.28 130.01H139.28V100.04Q139.28 95.13 141.83 92.53Q144.39 89.92 149.3 89.92Q154.21 89.92 156.76 92.53Q159.32 95.13 159.32 100.04V152.96Q159.32 157.27 156.96 159.93Q154.61 162.58 150.6 162.58Q146.59 162.58 144.29 161.13Q141.98 159.68 139.38 156.47L111.31 122.49H114.32V152.46Q114.32 157.37 111.76 159.98Q109.21 162.58 104.3 162.58ZM179.26 162.58Q174.35 162.58 171.8 159.98Q169.24 157.37 169.24 152.46V100.55Q169.24 95.43 171.8 92.68Q174.35 89.92 178.66 89.92Q182.27 89.92 184.43 91.37Q186.58 92.83 189.19 96.04L217.25 130.01H214.24V100.04Q214.24 95.13 216.8 92.53Q219.35 89.92 224.26 89.92Q229.18 89.92 231.73 92.53Q234.29 95.13 234.29 100.04V152.96Q234.29 157.27 231.93 159.93Q229.58 162.58 225.57 162.58Q221.56 162.58 219.25 161.13Q216.95 159.68 214.34 156.47L186.28 122.49H189.29V152.46Q189.29 157.37 186.73 159.98Q184.18 162.58 179.26 162.58Z"/>
+    </g>
+  </defs>
+  <g filter="url(#glow)">
+    <use href="#letters" transform="translate(0 3)" fill="#c83c83" stroke="#c83c83" stroke-width="1" stroke-linejoin="round"/>
+    <use href="#letters" fill="url(#peach-pink)" stroke="#ffb7be" stroke-width=".5" filter="url(#gloss)"/>
+  </g>
+</svg>

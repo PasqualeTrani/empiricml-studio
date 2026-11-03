@@ -1,14 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useDragOperation } from '@dnd-kit/react';
 
 export function useExperimentTooltip(text: string) {
   const id = useId();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const { source } = useDragOperation();
   return {
     props: {
-      'aria-describedby': anchor && !source ? id : undefined,
+      'aria-describedby': anchor ? id : undefined,
       onPointerEnter: (event: React.PointerEvent<HTMLElement>) =>
         setAnchor(event.currentTarget),
       onPointerLeave: (event: React.PointerEvent<HTMLElement>) => {
@@ -19,7 +17,7 @@ export function useExperimentTooltip(text: string) {
       onBlur: () => setAnchor(null),
     },
     tooltip:
-      anchor && !source && text ? (
+      anchor && text ? (
         <ExperimentTooltip anchor={anchor} id={id} text={text} />
       ) : null,
   };
@@ -40,7 +38,7 @@ function ExperimentTooltip({
       const rect = anchor.getBoundingClientRect();
       const height = ref.current?.offsetHeight || 80;
       const width = ref.current?.offsetWidth || 280;
-      setPosition({
+      const next = {
         left: Math.max(8, Math.min(rect.x, innerWidth - width - 8)),
         top: Math.max(
           8,
@@ -48,15 +46,26 @@ function ExperimentTooltip({
             ? rect.bottom + 8
             : rect.top - height - 8,
         ),
-      });
+      };
+      setPosition((previous) =>
+        previous.left === next.left && previous.top === next.top
+          ? previous
+          : next,
+      );
     };
-    update();
+    let frame = 0;
+    const follow = () => {
+      update();
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
     const observer = new ResizeObserver(update);
     observer.observe(anchor);
     if (ref.current) observer.observe(ref.current);
     window.addEventListener('scroll', update, true);
     window.addEventListener('resize', update);
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener('scroll', update, true);
       window.removeEventListener('resize', update);

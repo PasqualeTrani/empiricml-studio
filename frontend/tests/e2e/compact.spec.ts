@@ -1,3 +1,4 @@
+import { openCatalog } from './canvasActions';
 import {
   addStep,
   addCanvasItem,
@@ -227,9 +228,7 @@ for (const viewport of [
     ).toBeVisible();
     await capture(page, info, 'experiment-initial-dark');
     await closeCatalog(page);
-    await page
-      .getByRole('button', { name: 'Aggiungi Features', exact: true })
-      .click();
+    await openCatalog(page, 'Features');
     const back = page.getByRole('button', { name: 'Torna al laboratorio' });
     expect(
       await back.evaluate((button) => {
@@ -245,9 +244,7 @@ for (const viewport of [
     await closeCatalog(page);
     for (let i = 0; i < 8; i++)
       await addStep(page, 'StandardScaler', 'feature_0', `_scaled_${i}`);
-    await page
-      .getByRole('button', { name: 'Aggiungi Features', exact: true })
-      .click();
+    await openCatalog(page, 'Features');
     for (const column of columns)
       await page
         .getByRole('button', { name: column.name, exact: true })

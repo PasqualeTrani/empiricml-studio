@@ -1,3 +1,4 @@
+import { experimentLabel } from './experimentLabels';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
 import { ExperimentEditorPage } from './ExperimentEditorPage';
@@ -156,10 +157,18 @@ export function choose(label: string, value: string) {
     target: { value },
   });
 }
+export function openCatalog(kind: string) {
+  const catalog = within(screen.getByRole('complementary'));
+  const back = catalog.getByRole('button', { name: 'Tutte le categorie' });
+  if (!back.hasAttribute('disabled')) fireEvent.click(back);
+  fireEvent.click(catalog.getByRole('button', { name: kind }));
+}
 export function add(kind: string, name: string) {
-  fireEvent.click(screen.getByRole('button', { name: `Aggiungi ${kind}` }));
+  openCatalog(kind);
   fireEvent.click(
-    within(screen.getByRole('complementary')).getByRole('button', { name }),
+    within(screen.getByRole('complementary')).getByRole('button', {
+      name: kind === 'Features' ? name : experimentLabel(name),
+    }),
   );
 }
 export function confirm() {
@@ -174,9 +183,9 @@ export function mode(name: string) {
 }
 export function editModel(index = 0) {
   fireEvent.keyDown(
-    within(screen.getByRole('region', { name: 'Algoritmi' }))
+    within(screen.getByLabelText('Canvas esperimento'))
       .getAllByRole('button')
-      .filter((button) => button.classList.contains('canvas-node'))[index],
+      .filter((button) => button.classList.contains('slot-model'))[index],
     { key: 'Enter' },
   );
 }
@@ -186,10 +195,9 @@ export function addBaseline() {
 }
 export function removeBaseline() {
   fireEvent.keyDown(
-    within(screen.getByRole('region', { name: 'Algoritmi' })).getByRole(
-      'button',
-      { name: 'Baseline native' },
-    ),
+    within(screen.getByLabelText('Canvas esperimento')).getByRole('button', {
+      name: 'Baseline Native',
+    }),
     { key: 'Enter' },
   );
   fireEvent.click(screen.getByRole('button', { name: 'Rimuovi passaggio' }));

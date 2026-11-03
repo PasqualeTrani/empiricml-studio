@@ -1,14 +1,18 @@
 import { addBaseline, removeBaseline } from './canvasTestUtils';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { AlgorithmFields } from './ModelSettings';
 import { openEditor, add, confirm, editModel, choose } from './canvasTestUtils';
 vi.setConfig({ testTimeout: 15000 });
 afterEach(() => vi.unstubAllGlobals());
 
-it('starts with four empty slots and no saved draft or training controls', async () => {
+it('starts with an empty canvas and four toolbar categories without saved drafts', async () => {
   const { calls } = await openEditor();
   expect(screen.queryAllByRole('tab')).toHaveLength(0);
+  const canvas = screen.getByLabelText('Canvas esperimento');
+  expect(canvas.querySelectorAll('.react-flow__node')).toHaveLength(0);
+  expect(within(canvas).queryByRole('heading')).toBeNull();
+  expect(within(canvas).queryByRole('button', { name: /Aggiungi/ })).toBeNull();
   for (const kind of [
     'Preprocessing',
     'Features',
@@ -16,7 +20,9 @@ it('starts with four empty slots and no saved draft or training controls', async
     'Trasformazioni Target',
   ]) {
     expect(
-      screen.getByRole('button', { name: `Aggiungi ${kind}` }),
+      within(screen.getByRole('complementary')).getByRole('button', {
+        name: kind,
+      }),
     ).toBeTruthy();
   }
   expect(
@@ -45,7 +51,9 @@ it('confirms and cancels algorithm parameters, preserving them alongside a basel
   confirm();
   addBaseline();
   expect(
-    screen.getByRole('button', { name: 'Aggiungi Algoritmi' }),
+    within(screen.getByLabelText('Canvas esperimento')).getByRole('button', {
+      name: 'Baseline Native',
+    }),
   ).toBeTruthy();
   removeBaseline();
   editModel();
@@ -56,12 +64,14 @@ it('adds transformers only on confirmation and opens existing steps with Enter',
   await openEditor();
   add('Preprocessing', 'SimpleImputer');
   fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
-  expect(screen.queryByRole('button', { name: '1. SimpleImputer' })).toBeNull();
+  expect(
+    screen.queryByRole('button', { name: '1. Simple Imputer' }),
+  ).toBeNull();
   add('Preprocessing', 'SimpleImputer');
   confirm();
   add('Preprocessing', 'StandardScaler');
   confirm();
-  fireEvent.keyDown(screen.getByRole('button', { name: '1. SimpleImputer' }), {
+  fireEvent.keyDown(screen.getByRole('button', { name: '1. Simple Imputer' }), {
     key: 'Enter',
   });
   expect(screen.getByRole('dialog', { name: 'SimpleImputer' })).toBeTruthy();
@@ -77,18 +87,28 @@ it('uses catalog target transforms, retains independent selections and excludes 
   add('Trasformazioni Target', 'SqrtTarget');
   confirm();
   expect(
-    screen.getByText('Log1pTarget', { selector: '.canvas-node strong' }),
+    within(screen.getByLabelText('Canvas esperimento')).getByRole('button', {
+      name: 'log(1+x)',
+    }),
   ).toBeTruthy();
   expect(
-    screen.getByText('SqrtTarget', { selector: '.canvas-node strong' }),
+    within(screen.getByLabelText('Canvas esperimento')).getByRole('button', {
+      name: '√x',
+    }),
   ).toBeTruthy();
 });
 it('disables target transformation for binary laboratories', async () => {
   await openEditor(undefined, 'binary');
-  expect(screen.getByText(/Non applicabile ai problemi binari/)).toBeTruthy();
   expect(
-    screen.queryByRole('button', { name: 'Aggiungi Trasformazioni Target' }),
-  ).toBeNull();
+    within(screen.getByRole('complementary')).getByRole('button', {
+      name: 'Trasformazioni Target',
+    }),
+  ).toHaveProperty('disabled', true);
+  expect(
+    screen
+      .getByLabelText('Canvas esperimento')
+      .querySelectorAll('.react-flow__node'),
+  ).toHaveLength(0);
 });
 
 it('renders locked parameters and preserves structured JSON values', () => {

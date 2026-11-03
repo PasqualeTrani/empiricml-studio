@@ -122,7 +122,7 @@ export function ExperimentIcon({
 }) {
   return (
     <img
-      className="experiment-icon"
+      className={`experiment-icon ${name.startsWith('Category') ? '' : 'experiment-text-icon'}`}
       src={experimentIcons[name] || CategoryModel}
       width={size}
       height={size}

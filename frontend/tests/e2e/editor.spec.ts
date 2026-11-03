@@ -1,3 +1,4 @@
+import { openCatalog } from './canvasActions';
 import { expect, test, Page } from '@playwright/test';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
 import { addCanvasItem, addStep, closeCatalog } from './canvasActions';
@@ -41,11 +42,8 @@ test('preserves the laboratory and traps only the top dialog, including keyboard
     await expect(search).toHaveCount(0);
     await page.mouse.click(2, 2);
     await expect(editor).toBeVisible();
-    await page
-      .getByRole('button', { name: 'Aggiungi Algoritmi', exact: true })
-      .click();
+    await openCatalog(page, 'Algoritmi');
     const card = page.getByRole('button', { name: 'XGBoost', exact: true });
-    await page.getByLabel('Cerca nel catalogo').fill('XGBoost');
     const catalog = page.getByRole('complementary');
     const back = catalog.getByRole('button', { name: 'Tutte le categorie' });
     await back.click();
@@ -56,7 +54,6 @@ test('preserves the laboratory and traps only the top dialog, including keyboard
     await catalog
       .getByRole('button', { name: 'Algoritmi', exact: true })
       .press('Enter');
-    await page.getByLabel('Cerca nel catalogo').fill('XGBoost');
     await card.click();
     const configuration = page.getByRole('dialog', { name: 'XGBoost' });
     await expect(configuration).toBeVisible();
@@ -102,7 +99,7 @@ test('preserves the laboratory and traps only the top dialog, including keyboard
     await page.getByRole('button', { name: 'Annulla' }).click();
     await closeCatalog(page);
     const first = page.getByRole('button', {
-      name: '1. PowerFeatures',
+      name: '1. Power Features',
       exact: true,
     });
     await first.dblclick();

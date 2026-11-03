@@ -17,18 +17,20 @@ it('adds repeated algorithms independently, retains target alternatives and remo
     choose('n_estimators', value);
     confirm();
   }
-  const algorithms = screen.getByRole('region', { name: 'Algoritmi' });
+  const algorithms = screen.getByLabelText('Canvas esperimento');
   editModel(1);
   choose('n_estimators', '8');
   confirm();
   addBaseline();
   expect(
     within(screen.getByRole('complementary')).getByRole('button', {
-      name: 'Baseline native',
+      name: 'Baseline Native',
     }),
   ).toHaveProperty('disabled', true);
   removeBaseline();
-  expect(within(algorithms).getAllByText('XGBoost')).toHaveLength(2);
+  expect(
+    within(algorithms).getAllByRole('button', { name: 'XGBoost' }),
+  ).toHaveLength(2);
   add('Trasformazioni Target', 'Log1pTarget');
   confirm();
   add('Trasformazioni Target', 'Log1pTarget');

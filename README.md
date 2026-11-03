@@ -102,37 +102,50 @@ share the same responsive surfaces and locally scrolling tables.
    The laboratory stays mounted, hidden and inactive; returning restores its search,
    sorting, compact mode, selection, scroll position and focus.
    Submission temporarily blocks return and navbar home navigation.
-4. The toolbar starts with four categories: Preprocessing, Features, Algorithms
-   and Target Transformations. Choosing one replaces the toolbar with search and
-   a single row of components. The external right arrow returns to categories.
-   Hover the dots to advance one item at a time, or use click/Enter; scrolling
-   stops at either edge, on leaving the control or when a dialog opens.
-   Names appear on hover/focus; feature names are always visible.
-   Click a component or drag it anywhere onto the sheet to append it to its group.
+4. The toolbar starts with four centered categories: Preprocessing, Features, Algorithms
+   and Target Transformations. Each category displays all components across as
+   many rows as needed. The curved left arrow returns to categories and restores
+   focus. Feature names remain exact, including whitespace and long names.
+   Add elements only from this toolbar: click a component or drag it anywhere
+   onto the canvas. There are no headings, sections or add buttons in the canvas.
    Transformers, algorithms, target alternatives and the baseline battery require
    confirmation; Cancel or Escape discards the pending addition. Features are
    immediate and deduplicated. The category stays open after adding an item.
-5. The adaptive sheet places vertical groups from left to right:
-   transformers, features and algorithms. One decorative arrow connects each
-   adjacent populated group. Target alternatives appear below algorithms with an
-   upward arrow; without alternatives, the original target is used. Binary
-   laboratories disable target transformations. The sheet uses normal scrolling,
-   including horizontal overflow, with no zoom, free positioning or annotations.
-   The toolbar and launch footer remain accessible while the sheet scrolls.
-   Double-click or press Enter on any inserted item to edit or remove it in its
-   dialog. Drag transformers and algorithms vertically to change execution order;
-   dragging features changes only their local display order, never submitted
-   column order. Space starts keyboard dragging, arrows move and Space drops.
-   An insertion marker previews the destination; Escape or dropping outside the
-   group cancels. Stable identifiers and parameters survive all moves.
-   The baseline battery is one movable/removable group of ten fixed native recipes.
-   SVG icons use 32 px in the toolbar and 64 px on the sheet, enlarging to 1.3
-   on hover/focus with a 150 ms transition (disabled for reduced motion).
+5. The React Flow canvas starts empty and automatically arranges added
+   transformers vertically on the left,
+   features in the middle and algorithms on the right. Independent target
+   alternatives connect to algorithms from below; no alternatives means the
+   implicit original target, with no placeholder node. Binary laboratories disable
+   target transformations.
+   Drag the dotted background to pan, use the mouse wheel or controls to zoom,
+   and use Fit View to restore the overview. Structural changes and resizing
+   automatically fit the content. Selection preserves the current viewport.
+   Long catalogs scroll within the editor; the launch footer stays accessible.
+   Double-click or press Enter on an inserted item to configure it. Click selects
+   an item; Delete removes it immediately. Right-click or Shift+F10 opens
+   “Elimina Elemento”, also without confirmation. Removing the last target
+   alternative restores the implicit original without adding a node. Removing
+   a transformer refreshes preview; unavailable
+   generated feature selections remain visible and block launch until corrected.
+   Drag transformers and algorithms vertically to change execution order;
+   dragging features changes only local display order, never submitted order.
+   Space starts keyboard reordering, arrows preview a destination and Space or
+   Enter confirms. Escape or releasing outside the group cancels. Configuration
+   changes once on valid release, preserving stable identifiers and parameters.
+   The baseline battery remains one movable/removable group of ten fixed recipes.
+   Components use rounded, glossy peach-to-pink text-only SVGs; multiword names
+   wrap across two or three lines. Icons measure 32px in 44px catalog buttons
+   and 64px in nodes, with full names in accessible labels and tooltips. Target
+   icons use mathematical notation; the four category illustrations are preserved.
+   The lettering uses Nunito outlines (see `frontend/src/assets/experiment/FONT-LICENSE.txt`),
+   so rendering does not depend on installed fonts. Geometry,
+   selection and viewport stay local and add no fields to saved configurations.
    Details expose parameters, trials, feature types/origins and target domains.
    Errors remain visible without hover. Identity is excluded from new additions,
    but historical configurations containing it remain editable and reusable.
    Configuration dialogs trap focus; the editor allows normal tab navigation.
-   Escape cancels dragging or the top dialog first, then returns to the laboratory.
+   Escape closes the context menu, cancels dragging or closes the top dialog
+   first, then returns to the laboratory.
    Preview invalidates downstream schemas after transformer edits or reordering;
    stale responses are ignored. Unavailable feature selections remain removable
    and block launch. Metadata and model edits do not rerun preprocessing.
@@ -297,8 +310,8 @@ provides ordered main parameters, constructor-derived searchable advanced parame
 locked parameter reasons and early stopping capabilities.
 Default mode uses native defaults; fixed lists and dictionaries accept JSON.
 
-The canvas contains numbered Preprocessing, Features, Algorithms and Target
-Transformations sections. Transformers, including `SimpleImputer` and `StandardScaler`, are
+The canvas has no visible sections; added transformers, features, algorithms
+and target alternatives are arranged automatically by type. Transformers, including `SimpleImputer` and `StandardScaler`, are
 configured manually in confirmation dialogs. Adding or removing algorithms preserves existing
 steps and never proposes or inserts transformers. Historical backend configurations
 retain their step IDs, parameters and features, including steps accepted from
@@ -427,7 +440,7 @@ are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 Browser regression coverage targets desktop mouse/trackpad and keyboard use,
 with windows at least 1000px wide. The matrix includes 1000x360 short windows,
 resizing with unfinished inputs, focus and keyboard navigation, overflow and
-footer reachability, normal pipeline scrolling, and Notebook canvas navigation.
+footer reachability, experiment canvas zoom/pan, and Notebook canvas navigation.
 The browser cases keep distinct functional workflows, including real backend
 training, binary classification, derived experiments, feature selection, and
 external test evaluation. Mobile/touch replicas are outside this test scope;
@@ -456,11 +469,13 @@ review workflow.
 
 Laboratory creation forms use three columns from 1280px, two from 768px and one
 on smaller screens. The experiment page uses a horizontal category toolbar above
-an adaptive sheet with three vertical groups and target alternatives below the
-algorithms. The sheet scrolls in both directions as needed while toolbar and footer
-remain accessible. Projects and project details use a 1440px content width,
-laboratories 1290px and experiment details 1500px, adapting to the viewport.
-Configuration dialogs use their own scrolling. Collapsible parameter details retain inputs.
+an initially empty React Flow canvas with automatic placement by component type
+and independent target alternatives below algorithms. The catalog wraps across rows; the editor scrolls
+vertically when needed while the launch footer remains accessible. Components
+use text SVGs, native catalog dragging, guided reordering and direct deletion.
+Projects and project details use a 1440px content width, laboratories 1290px
+and experiment details 1500px, adapting to the viewport. Configuration dialogs
+use their own scrolling. Collapsible parameter details retain inputs.
 Laboratory rows contain at most three cards and distribute their full width,
 including incomplete rows. Project descriptions are optional; existing descriptions
 are preserved. Metadata timestamps display `YYYY-MM-DD HH:mm UTC`; dataset values

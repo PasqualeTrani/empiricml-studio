@@ -68,8 +68,8 @@ for (const width of [1440]) {
       ).toBeVisible({ timeout: 30000 });
       await closeCatalog(page);
       await page
-        .getByRole('region', { name: 'Algoritmi', exact: true })
-        .getByRole('button', { name: 'DecisionTree', exact: true })
+        .getByLabel('Canvas esperimento', { exact: true })
+        .getByRole('button', { name: 'Decision Tree', exact: true })
         .press('Enter');
       await expect(page.getByLabel('max_depth', { exact: true })).toHaveValue(
         '2',
@@ -115,8 +115,8 @@ for (const width of [1440]) {
       ).toHaveValue('');
       await expect(
         page
-          .getByRole('region', { name: 'Algoritmi', exact: true })
-          .locator('.canvas-node'),
+          .getByLabel('Canvas esperimento', { exact: true })
+          .locator('.canvas-node.slot-model'),
       ).toHaveCount(0);
       await page.getByRole('button', { name: 'Torna al laboratorio' }).click();
       expect(await jobs()).toHaveLength(2);

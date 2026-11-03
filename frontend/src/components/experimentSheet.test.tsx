@@ -8,22 +8,22 @@ afterEach(() => vi.unstubAllGlobals());
 it('confirms target additions, cancels without mutation and removes them in the edit dialog', async () => {
   await openEditor();
   add('Trasformazioni Target', 'Log1pTarget');
-  const targets = screen.getByRole('region', { name: 'Trasformazioni Target' });
+  const targets = screen.getByLabelText('Canvas esperimento');
   expect(within(targets).queryByText('Log1pTarget')).toBeNull();
   expect(screen.getByRole('dialog').textContent).toContain('y > -1');
   fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
-  expect(within(targets).getByText('Target originale')).toBeTruthy();
+  expect(targets.querySelectorAll('.canvas-node')).toHaveLength(0);
   add('Trasformazioni Target', 'Log1pTarget');
   confirm();
-  const node = within(targets).getByRole('button', { name: 'Log1pTarget' });
+  const node = within(targets).getByRole('button', { name: 'log(1+x)' });
   expect(node.getAttribute('aria-disabled')).not.toBe('true');
   fireEvent.keyDown(node, { key: 'Enter' });
   fireEvent.click(screen.getByRole('button', { name: 'Rimuovi' }));
-  expect(within(targets).getByText('Target originale')).toBeTruthy();
+  expect(targets.querySelectorAll('.canvas-node')).toHaveLength(0);
 });
 it('confirms a single baseline group and cancels a pending battery', async () => {
   await openEditor();
-  const algorithms = screen.getByRole('region', { name: 'Algoritmi' });
+  const algorithms = screen.getByLabelText('Canvas esperimento');
   add('Algoritmi', 'Baseline native');
   expect(within(algorithms).queryByText('Baseline native')).toBeNull();
   expect(screen.getByText('linear_regression_base')).toBeTruthy();
@@ -32,11 +32,11 @@ it('confirms a single baseline group and cancels a pending battery', async () =>
   add('Algoritmi', 'Baseline native');
   confirm();
   expect(
-    within(algorithms).getAllByRole('button', { name: 'Baseline native' }),
+    within(algorithms).getAllByRole('button', { name: 'Baseline Native' }),
   ).toHaveLength(1);
   expect(
     within(screen.getByRole('complementary')).getByRole('button', {
-      name: 'Baseline native',
+      name: 'Baseline Native',
     }),
   ).toHaveProperty('disabled', true);
 });

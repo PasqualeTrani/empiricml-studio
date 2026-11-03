@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ProjectsView } from './ProjectsView';
 import { ImportanceChart } from './ImportanceChart';
-import { CanvasSlot } from './CanvasNodes';
 import { Project } from '../types/empiric';
 
 it('opens a project when clicking its card and isolates card deletion from navigation', () => {
@@ -33,18 +32,6 @@ it('opens a project when clicking its card and isolates card deletion from navig
 
   fireEvent.click(card);
   expect(open).toHaveBeenCalledWith('p');
-});
-
-it('keeps empty groups identifiable and populated groups always expanded', () => {
-  const view = render(<CanvasSlot kind="feature" count={0} onAdd={vi.fn()} />);
-  expect(screen.getByText('Nessun elemento')).toBeTruthy();
-  view.rerender(
-    <CanvasSlot kind="feature" count={1} onAdd={vi.fn()}>
-      feature
-    </CanvasSlot>,
-  );
-  expect(screen.getByText('feature')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /Espandi|Comprimi/ })).toBeNull();
 });
 
 it('uses a left origin for nonnegative importance and a centered origin for negatives, preserving nulls', () => {

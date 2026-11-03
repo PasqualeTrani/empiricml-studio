@@ -1,11 +1,22 @@
+import { experimentLabel } from '../../src/components/experimentLabels';
 import { expect, Page } from '@playwright/test';
 
-export async function addCanvasItem(page: Page, kind: string, name: string) {
+export async function openCatalog(page: Page, kind: string) {
   await closeCatalog(page);
+  await page
+    .getByRole('complementary')
+    .getByRole('button', { name: kind, exact: true })
+    .click();
+}
+export async function addCanvasItem(page: Page, kind: string, name: string) {
+  await openCatalog(page, kind);
   const catalog = page.getByRole('complementary');
-  await catalog.getByRole('button', { name: kind, exact: true }).click();
-  await catalog.getByRole('searchbox').fill(name);
-  await catalog.getByRole('button', { name, exact: true }).click();
+  await catalog
+    .getByRole('button', {
+      name: kind === 'Features' ? name : experimentLabel(name),
+      exact: true,
+    })
+    .click();
 }
 export async function closeCatalog(page: Page) {
   const back = page.getByRole('button', { name: 'Tutte le categorie' });
@@ -64,8 +75,8 @@ export async function addBaseline(page: Page) {
 }
 export async function removeBaseline(page: Page) {
   await page
-    .getByRole('region', { name: 'Algoritmi', exact: true })
-    .getByRole('button', { name: 'Baseline native' })
+    .getByLabel('Canvas esperimento', { exact: true })
+    .getByRole('button', { name: 'Baseline Native' })
     .press('Enter');
   await page.getByRole('button', { name: 'Rimuovi passaggio' }).click();
 }

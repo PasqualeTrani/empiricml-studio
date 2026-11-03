@@ -50,7 +50,14 @@ for (const viewport of [
     await expect(
       page.getByText('Anteprima pronta', { exact: true }),
     ).toBeVisible();
-    await expect(page.locator('.canvas-slot')).toHaveCount(4);
+    await expect(
+      page.locator('.canvas-viewport .react-flow__node'),
+    ).toHaveCount(0);
+    await expect(
+      page
+        .getByLabel('Canvas esperimento', { exact: true })
+        .getByRole('button', { name: /Aggiungi/ }),
+    ).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: 'Torna al laboratorio' }),
     ).toBeInViewport();

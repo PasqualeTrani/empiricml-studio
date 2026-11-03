@@ -123,7 +123,7 @@ it('preserves the derived configuration after asynchronous editor initialization
       response({ models: { XGBoost: [] }, transformers: [], metrics: [] }),
     ),
   );
-  expect(screen.getByText('Log1pTarget')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'log(1+x)' })).toBeTruthy();
   expect(screen.getByLabelText('Nome esperimento')).toHaveProperty(
     'value',
     'Derived',

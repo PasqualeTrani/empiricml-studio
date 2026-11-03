@@ -1,3 +1,4 @@
+import { openCatalog } from './canvasActions';
 import { addBaseline } from './canvasActions';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
 import { addFeature, addCanvasItem, confirmCanvas } from './canvasActions';
@@ -180,21 +181,16 @@ for (const width of [1000, 1920]) {
         .click();
       await page.getByText('Anteprima pronta', { exact: true }).waitFor();
       await expect(page.getByText('Vista', { exact: true })).toHaveCount(0);
-      await page
-        .getByRole('button', { name: 'Aggiungi Preprocessing', exact: true })
-        .click();
-      await page
-        .getByRole('searchbox', { name: 'Cerca nel catalogo' })
-        .fill('StandardScaler');
+      await openCatalog(page, 'Preprocessing');
       const handle = page.getByRole('button', {
-        name: 'StandardScaler',
+        name: 'Standard Scaler',
         exact: true,
       });
       if (width === 1920) {
         await dragTo(
           page,
           handle,
-          page.getByRole('region', { name: 'Features', exact: true }),
+          page.getByLabel('Canvas esperimento', { exact: true }),
         );
         await expect(
           page.getByRole('dialog', { name: 'StandardScaler' }),
@@ -206,62 +202,67 @@ for (const width of [1000, 1920]) {
       await dragTo(
         page,
         handle,
-        page.getByRole('region', { name: 'Preprocessing', exact: true }),
+        page.getByLabel('Canvas esperimento', { exact: true }),
       );
       await expect(
         page.getByRole('dialog', { name: 'StandardScaler' }),
       ).toBeVisible();
       await page.getByRole('button', { name: 'Annulla', exact: true }).click();
       await expect(
-        page.getByRole('button', { name: '1. StandardScaler' }),
+        page.getByRole('button', { name: '1. Standard Scaler' }),
       ).toHaveCount(0);
       await expect(
         page
           .getByRole('complementary')
-          .getByText('StandardScaler', { exact: true }),
+          .getByRole('button', { name: 'Standard Scaler', exact: true }),
       ).toHaveCount(1);
       await page
         .getByRole('complementary')
-        .getByText('StandardScaler', { exact: true })
+        .getByRole('button', { name: 'Standard Scaler', exact: true })
         .click();
       await confirmCanvas(page);
       await addCanvasItem(page, 'Preprocessing', 'PowerFeatures');
       await confirmCanvas(page);
       const first = page.getByRole('button', {
-        name: '1. StandardScaler',
+        name: '1. Standard Scaler',
         exact: true,
       });
       const second = page.getByRole('button', {
-        name: '2. PowerFeatures',
+        name: '2. Power Features',
         exact: true,
       });
       await dragTo(page, first, second);
       await expect(
-        page.getByRole('button', { name: '1. PowerFeatures', exact: true }),
+        page.getByRole('button', { name: '1. Power Features', exact: true }),
       ).toBeVisible();
       if (width === 1920) {
         const moved = page.getByRole('button', {
-          name: '2. StandardScaler',
+          name: '2. Standard Scaler',
           exact: true,
         });
-        await expect(page.locator('[data-dnd-dropping]')).toHaveCount(0);
+        await expect(
+          page.locator('.canvas-node[aria-grabbed="true"]'),
+        ).toHaveCount(0);
         await moved.focus();
         await page.keyboard.press('Space');
         await expect(moved).toHaveAttribute('aria-grabbed', 'true');
-        const destination = page
-          .getByRole('button', { name: '1. PowerFeatures', exact: true })
-          .locator('..');
+        const destination = page.getByRole('button', {
+          name: '1. Power Features',
+          exact: true,
+        });
         for (let press = 0; press < 30; press++) {
           await page.keyboard.press('ArrowUp');
           if (
-            (await destination.getAttribute('class'))?.includes('drop-target')
+            (await destination.getAttribute('class'))?.includes(
+              'reorder-destination',
+            )
           )
             break;
         }
-        await expect(destination).toHaveClass(/drop-target/);
+        await expect(destination).toHaveClass(/reorder-destination/);
         await page.keyboard.press('Space');
         await expect(
-          page.getByRole('button', { name: '1. StandardScaler', exact: true }),
+          page.getByRole('button', { name: '1. Standard Scaler', exact: true }),
         ).toBeVisible();
       }
       await page.screenshot({

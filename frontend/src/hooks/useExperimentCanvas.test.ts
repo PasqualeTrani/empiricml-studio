@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { DragEndEvent } from '@dnd-kit/react';
 import { PipelineEditor } from '../components/CanvasCatalog';
 import { emptyConfiguration } from './usePipelineEditor';
 import { useExperimentCanvas } from './useExperimentCanvas';
@@ -99,62 +98,31 @@ it('opens pending target additions without changing the composition and excludes
   });
   expect(change).not.toHaveBeenCalled();
 });
-it('commits only a valid drop and accepts catalog additions anywhere on the sheet', () => {
-  const { result, change } = setup();
-  const source = { data: { kind: 'transformer', nodeId: 'second' } };
-  const target = { data: { kind: 'transformer', nodeId: 'first' } };
-  const drop = (source: unknown, target: unknown, canceled = false) =>
-    act(() =>
-      result.current.drop({
-        canceled,
-        operation: { source, target },
-      } as DragEndEvent),
-    );
-  drop(source, target, true);
-  drop(source, null);
-  drop(source, { data: { sheet: true } });
-  drop(source, { data: { kind: 'feature', nodeId: 'x' } });
-  expect(change).not.toHaveBeenCalled();
-  drop(source, target);
-  expect(change).toHaveBeenCalledWith({ steps: [second, first] });
-  drop(
-    { data: { catalog: true, kind: 'feature', name: 'new' } },
-    { data: { sheet: true } },
-  );
-  expect(change).toHaveBeenCalledWith({
-    features: ['x', 'generated', 'z', 'new'],
+it('removes by kind and stable identity, including repeated models and baseline', () => {
+  const { result, change, editor } = setup();
+  act(() => result.current.remove('model', 'c'));
+  expect(change).toHaveBeenLastCalledWith({
+    algorithms: editor.config.algorithms.slice(0, 2),
   });
+  act(() => result.current.remove('model', 'b'));
+  expect(change).toHaveBeenLastCalledWith({
+    algorithms: [editor.config.algorithms[0], editor.config.algorithms[2]],
+  });
+  act(() => result.current.remove('transformer', 'first'));
+  expect(change).toHaveBeenLastCalledWith({ steps: [second] });
+  act(() => result.current.remove('feature', 'generated'));
+  expect(change).toHaveBeenLastCalledWith({ features: ['x', 'z'] });
+  editor.config.targetTransforms = ['Log1pTarget'];
+  act(() => result.current.remove('target', 'Log1pTarget'));
+  expect(change).toHaveBeenLastCalledWith({ targetTransforms: [] });
 });
-
-it('cancels a release outside the group even if the dragged card still overlaps a destination', () => {
-  const { result, change } = setup();
-  const group = document.createElement('section');
-  group.className = 'canvas-slot';
-  const viewport = document.createElement('div');
-  viewport.className = 'canvas-viewport';
-  viewport.append(group);
-  const element = document.createElement('div');
-  group.append(element);
-  vi.spyOn(group, 'getBoundingClientRect').mockReturnValue({
-    left: 0,
-    right: 100,
-    top: 0,
-    bottom: 200,
-  } as DOMRect);
-  vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue({
-    left: 0,
-    right: 400,
-    top: 0,
-    bottom: 200,
-  } as DOMRect);
-  const event = {
-    canceled: false,
-    nativeEvent: new MouseEvent('pointerup', { clientX: 110, clientY: 50 }),
-    operation: {
-      source: { data: { kind: 'transformer', nodeId: 'second' } },
-      target: { data: { kind: 'transformer', nodeId: 'first' }, element },
-    },
-  } as unknown as DragEndEvent;
-  act(() => result.current.drop(event));
+it('protects removal while submitting or configuring', () => {
+  const { result, change, editor, rerender } = setup();
+  editor.busy = true;
+  rerender();
+  act(() => result.current.remove('model', 'a'));
+  editor.busy = false;
+  act(() => result.current.setEditing({ kind: 'feature', name: 'x' }));
+  act(() => result.current.remove('model', 'a'));
   expect(change).not.toHaveBeenCalled();
 });

@@ -1,26 +1,10 @@
 import { ReactNode } from 'react';
-import {
-  DragDropProvider,
-  KeyboardSensor,
-  PointerSensor,
-} from '@dnd-kit/react';
+import { ReactFlowProvider } from '@xyflow/react';
 import { useExperimentCanvas } from '../hooks/useExperimentCanvas';
 import { Laboratory } from '../types/empiric';
 import { CanvasCatalog, PipelineEditor, catalogItems } from './CanvasCatalog';
 import { CanvasConfiguration } from './CanvasConfiguration';
 import { ExperimentCanvas } from './ExperimentCanvas';
-
-// Enter activates cards. Space owns keyboard dragging, without double activation.
-const sensors = [
-  PointerSensor,
-  KeyboardSensor.configure({
-    keyboardCodes: {
-      ...KeyboardSensor.defaults.keyboardCodes,
-      start: ['Space'],
-      end: ['Space', 'Tab'],
-    },
-  }),
-];
 
 export function ExperimentWorkspace({
   editor,
@@ -33,7 +17,7 @@ export function ExperimentWorkspace({
 }) {
   const canvas = useExperimentCanvas(editor);
   return (
-    <DragDropProvider sensors={sensors} onDragEnd={canvas.drop}>
+    <ReactFlowProvider>
       <div className="experiment-workspace">
         <div className="experiment-heading">{children}</div>
         <CanvasCatalog
@@ -42,9 +26,6 @@ export function ExperimentWorkspace({
             kind ? canvas.openCatalog(kind) : canvas.setCatalog(null)
           }
           kind={canvas.catalog}
-          dialogOpen={!!canvas.editing}
-          query={canvas.catalogQuery}
-          onQueryChange={canvas.setCatalogQuery}
           items={canvas.catalog ? catalogItems(editor, canvas.catalog) : []}
           onAdd={(name) => {
             if (canvas.catalog) canvas.add(canvas.catalog, name);
@@ -66,6 +47,6 @@ export function ExperimentWorkspace({
           onClose={() => canvas.setEditing(null)}
         />
       )}
-    </DragDropProvider>
+    </ReactFlowProvider>
   );
 }

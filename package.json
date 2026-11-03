@@ -24,7 +24,6 @@
     "test:toolchain": "node --test scripts/install-tools.test.mjs scripts/toolchain.integration.test.mjs"
   },
   "dependencies": {
-    "@dnd-kit/react": "0.5.0",
     "@lexical/code": "0.52.0",
     "@lexical/link": "0.52.0",
     "@lexical/list": "0.52.0",

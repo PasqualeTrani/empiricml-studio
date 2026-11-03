@@ -6,6 +6,7 @@ const nodeTests = [
   'src/etl/canvasInteractions.test.ts',
   'src/etl/flowPositioning.test.ts',
   'src/components/bestScores.test.ts',
+  'src/components/experimentFlow.test.ts',
   'src/hooks/previewSchema.test.ts',
   'src/hooks/experimentComposition.test.ts',
 ];

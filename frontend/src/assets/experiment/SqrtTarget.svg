@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><title>SqrtTarget</title><defs><linearGradient id="rose" x2=".8" y2="1"><stop stop-color="#fff0cc"/><stop offset=".4" stop-color="#ff9691"/><stop offset=".7" stop-color="#b6465f"/><stop offset="1" stop-color="#890620"/></linearGradient><linearGradient id="cream" x2="1" y2="1"><stop stop-color="#fff6db"/><stop offset="1" stop-color="#da9f93"/></linearGradient><radialGradient id="dark"><stop stop-color="#892346"/><stop offset="1" stop-color="#000b29"/></radialGradient></defs><g stroke-linecap="round" stroke-linejoin="round"><ellipse cx="80" cy="80" rx="69" ry="26" transform="rotate(0 80 80)" stroke="url(#rose)" stroke-width="5" fill="none"/><ellipse cx="80" cy="80" rx="69" ry="26" transform="rotate(60 80 80)" stroke="url(#rose)" stroke-width="5" fill="none"/><ellipse cx="80" cy="80" rx="69" ry="26" transform="rotate(120 80 80)" stroke="url(#rose)" stroke-width="5" fill="none"/><circle cx="40" cy="47" r="7" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><circle cx="121" cy="110" r="7" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/><path d="M41 85L56 114L77 57H122" stroke="url(#cream)" stroke-width="10" fill="none"/><circle cx="99" cy="91" r="15" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">√x</title>
+  <defs>
+    <linearGradient id="peach-pink" x1="0" y1="0" x2="0.65" y2="1">
+      <stop stop-color="#fff0bd"/>
+      <stop offset=".3" stop-color="#ffc39f"/>
+      <stop offset=".62" stop-color="#ff7f9f"/>
+      <stop offset="1" stop-color="#e846b4"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-35%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#ee438c" flood-opacity=".45"/>
+    </filter>
+    <filter id="gloss" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="soft"/>
+      <feSpecularLighting in="soft" surfaceScale="5" specularConstant=".7" specularExponent="16" lighting-color="#fffbe6" result="light">
+        <feDistantLight azimuth="225" elevation="50"/>
+      </feSpecularLighting>
+      <feComposite in="light" in2="SourceAlpha" operator="in" result="shine"/>
+      <feComposite in="SourceGraphic" in2="shine" operator="arithmetic" k2="1" k3="1"/>
+    </filter>
+    <g id="letters">
+      <path d="M71.81 231.08Q53.27 231.08 48.3 211.39L30.14 141.63L48.68 155.58H32.05Q24.98 155.58 21.06 151.85Q17.15 148.13 17.15 141.05Q17.15 133.98 21.06 130.26Q24.98 126.53 32.05 126.53H43.33Q50.78 126.53 55.47 130.26Q60.15 133.98 61.68 141.25L73.53 195.53H70.09L95.89 61.93Q98.38 47.98 113.09 47.98Q121.31 47.98 124.94 52.47Q128.57 56.96 126.85 65.18L95.7 211.39Q93.6 221.33 87.48 226.2Q81.37 231.08 71.81 231.08ZM153.23 196.67Q145.77 196.67 141.38 192.56Q136.98 188.45 136.89 182.24Q136.79 176.03 141.95 169.72L168.71 137.61V154.82L144.44 125.38Q139.28 118.88 139.37 112.77Q139.47 106.65 143.86 102.54Q148.26 98.43 155.71 98.43Q162.98 98.43 167.47 100.73Q171.96 103.02 175.97 108.37L190.88 127.87H177.12L192.03 108.37Q196.04 103.02 200.72 100.73Q205.41 98.43 212.29 98.43Q219.93 98.43 224.23 102.54Q228.53 106.65 228.72 112.77Q228.91 118.88 223.56 125.38L199.1 155.01V137.23L226.24 169.72Q231.59 176.03 231.4 182.24Q231.21 188.45 226.72 192.56Q222.23 196.67 214.58 196.67Q207.7 196.67 203.11 194.38Q198.53 192.09 194.32 186.73L177.12 164.75H190.88L173.49 186.73Q169.28 191.89 164.89 194.28Q160.49 196.67 153.23 196.67Z"/>
+    </g>
+  </defs>
+  <g filter="url(#glow)">
+    <use href="#letters" transform="translate(0 3)" fill="#c83c83" stroke="#c83c83" stroke-width="1" stroke-linejoin="round"/>
+    <use href="#letters" fill="url(#peach-pink)" stroke="#ffb7be" stroke-width=".5" filter="url(#gloss)"/>
+  </g>
+</svg>

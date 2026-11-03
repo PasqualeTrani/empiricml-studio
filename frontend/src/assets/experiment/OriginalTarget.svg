@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><title>OriginalTarget</title><defs><linearGradient id="rose" x2=".8" y2="1"><stop stop-color="#fff0cc"/><stop offset=".4" stop-color="#ff9691"/><stop offset=".7" stop-color="#b6465f"/><stop offset="1" stop-color="#890620"/></linearGradient><linearGradient id="cream" x2="1" y2="1"><stop stop-color="#fff6db"/><stop offset="1" stop-color="#da9f93"/></linearGradient><radialGradient id="dark"><stop stop-color="#892346"/><stop offset="1" stop-color="#000b29"/></radialGradient></defs><g stroke-linecap="round" stroke-linejoin="round"><circle cx="80" cy="80" r="55" fill="url(#dark)" stroke="url(#rose)" stroke-width="8"/><circle cx="80" cy="80" r="31" fill="none" stroke="url(#cream)" stroke-width="6"/><circle cx="80" cy="80" r="11" fill="url(#rose)" stroke="#ebd4cb" stroke-width="1"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">x</title>
+  <defs>
+    <linearGradient id="peach-pink" x1="0" y1="0" x2="0.65" y2="1">
+      <stop stop-color="#fff0bd"/>
+      <stop offset=".3" stop-color="#ffc39f"/>
+      <stop offset=".62" stop-color="#ff7f9f"/>
+      <stop offset="1" stop-color="#e846b4"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-35%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#ee438c" flood-opacity=".45"/>
+    </filter>
+    <filter id="gloss" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="soft"/>
+      <feSpecularLighting in="soft" surfaceScale="5" specularConstant=".7" specularExponent="16" lighting-color="#fffbe6" result="light">
+        <feDistantLight azimuth="225" elevation="50"/>
+      </feSpecularLighting>
+      <feComposite in="light" in2="SourceAlpha" operator="in" result="shine"/>
+      <feComposite in="SourceGraphic" in2="shine" operator="arithmetic" k2="1" k3="1"/>
+    </filter>
+    <g id="letters">
+      <path d="M82.27 231.85Q71.16 231.85 64.6 225.72Q58.05 219.6 57.91 210.34Q57.76 201.08 65.46 191.67L105.35 143.81V169.45L69.16 125.57Q61.47 115.88 61.61 106.76Q61.75 97.65 68.31 91.52Q74.86 85.39 85.97 85.39Q96.8 85.39 103.5 88.81Q110.19 92.23 116.18 100.21L138.4 129.27H117.88L140.11 100.21Q146.09 92.23 153.07 88.81Q160.05 85.39 170.31 85.39Q181.71 85.39 188.12 91.52Q194.53 97.65 194.82 106.76Q195.1 115.88 187.12 125.57L150.65 169.73V143.24L191.11 191.67Q199.09 201.08 198.81 210.34Q198.52 219.6 191.82 225.72Q185.13 231.85 173.73 231.85Q163.47 231.85 156.64 228.43Q149.8 225.01 143.53 217.03L117.88 184.27H138.4L112.47 217.03Q106.2 224.73 99.65 228.29Q93.1 231.85 82.27 231.85Z"/>
+    </g>
+  </defs>
+  <g filter="url(#glow)">
+    <use href="#letters" transform="translate(0 3)" fill="#c83c83" stroke="#c83c83" stroke-width="1" stroke-linejoin="round"/>
+    <use href="#letters" fill="url(#peach-pink)" stroke="#ffb7be" stroke-width=".5" filter="url(#gloss)"/>
+  </g>
+</svg>

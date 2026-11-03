@@ -215,9 +215,7 @@ test('empty workspace through a project dataset, generated feature, real trainin
       fullPage: true,
     });
     await closeCatalog(page);
-    await expect(
-      page.getByRole('button', { name: 'Aumenta zoom' }),
-    ).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Zoom In' })).toHaveCount(1);
     const catalog = page.getByRole('complementary');
     expect((await catalog.boundingBox())!.width).toBeGreaterThan(width - 60);
     await expect(
@@ -226,7 +224,8 @@ test('empty workspace through a project dataset, generated feature, real trainin
     await catalog
       .getByRole('button', { name: 'Algoritmi', exact: true })
       .click();
-    await expect(catalog.getByRole('searchbox')).toBeInViewport();
+    await expect(catalog.getByRole('searchbox')).toHaveCount(0);
+    await expect(catalog.locator('.catalog-card').first()).toBeInViewport();
     await expect(
       page.getByRole('button', { name: 'Torna al laboratorio' }),
     ).toBeInViewport();

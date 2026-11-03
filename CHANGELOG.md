@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.10.0 (2026-11-03)
+
+### Feat
+
+- persist ETL flow positioning and refine annotation controls
+
 ## v2.9.0 (2026-10-31)
 
 ### Feat

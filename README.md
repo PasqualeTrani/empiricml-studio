@@ -540,10 +540,15 @@ Python schemas even before the proposed node exists in the saved graph.
 Dataflow names follow source labels and ordered merges. The sole terminal becomes
 the output; multiple terminals use `output: null`, allowing saves and individual
 previews while requiring a merge before full execution. Definitions remain version
-2 with stable node/edge IDs and explicit Join ports. The horizontal default and
-**Disposizione verticale** toggle affect only local layout, never dirty state or
-preview validity. Notebook preserves the orientation across preparation/chart
-tabs. Parallel lanes converge after both inputs; zoom, pan and fit remain available.
+2 with stable node/edge IDs and explicit Join ports. Guided layout is horizontal.
+Dragging Extract, Join or Append translates its entire connected flow, including
+nested upstream branches and downstream transformations. Alt+arrows moves the
+selected source or merge by 24 canvas units. Escape cancels a drag. Other flows
+stay fixed, and translation preserves zoom and pan. Optional `layout.flowOrigins`
+stores absolute group origins keyed by the first Extract in ordered ancestry;
+legacy drafts without metadata keep automatic layout. Inserts and reorder retain
+origins; merging uses the first input's origin and deletion preserves surviving
+branches. Parallel lanes converge after both inputs; zoom, pan and fit remain available.
 Connections have invisible anchors and cannot be edited or deleted manually.
 
 Single-click selects a node for the explicit **Anteprima** action. Double-click
@@ -555,7 +560,7 @@ Drag an ordinary transformation across the original slot midpoints to preview
 reordering in its uninterrupted segment; peers move before release. Release
 commits one graph change; Escape or a drop outside the segment cancels it.
 Alternatively use Alt+Left/Up and
-Alt+Right/Down (also available in the context menu). Sources and merges stay fixed;
+Alt+Right/Down (also available in the context menu). Sources and merges move their connected group;
 drops outside the segment restore the layout. Delete/Backspace or **Elimina nodo**
 reconnects an ordinary transformation's predecessor and successor, preserving Join
 ports. Deleting a merge or a source with descendants asks for confirmation listing
@@ -647,7 +652,7 @@ vectors; the Best medal also appears next to its native ID in compact mode.
 
 The pencil beside the catalog switches between transformations and annotation
 editing. Both share one viewport and keep annotations visible. Annotation mode
-allows selecting ETL nodes as references while disabling graph edits. The toolbar
+allows selecting ETL nodes as references and moving source/merge groups. The toolbar
 shares Notebook's ten text, shape, arrow, line and bracket tools, colors, text
 styles, dimensions, multi-selection, deletion, hand and lock modes. Undo/redo
 applies only to annotations, with one operation per gesture. Keyboard shortcuts
@@ -655,7 +660,7 @@ belong to the active canvas and leave text fields and dialogs alone.
 
 New shapes associate with the selected ETL node, or remain free when no node is
 selected. **Associazione al nodo** changes or removes the association. Shapes
-follow the node's icon through provisional reorder and orientation changes,
+follow the node's icon through provisional reorder and group translation,
 without rotating text. Decorative endpoints can attach to nodes or geometric
 shapes; curved controls retain their offset from the endpoint midpoint. Deleting
 an ETL node frees its annotations and endpoints at their last visible positions.
@@ -666,8 +671,15 @@ through the existing ETL endpoints. Annotation changes mark the draft dirty but
 do not invalidate column analysis, previews or running requests. Legacy graphs
 remain read-only and opening definitions without annotations does not rewrite
 them. Annotation geometry and auxiliary anchors never enter the executable graph.
-The horizontal/vertical switch remains local to the editor; both ETL and Notebook
-chart preparation share node, connection and reorder interactions.
+Both ETL and Notebook chart preparation share horizontal layout, group movement,
+reorder and annotations. Annotation tools, properties and association occupy the same external frame as
+the node catalog. The pencil keeps a fixed position when switching modes, and
+annotation icons match the node catalog (32px icons in 44px buttons). Undo/redo
+and annotation deletion use keyboard shortcuts (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or
+Ctrl/Cmd+Y, and Delete/Backspace); there is no history button row. Select permits source/merge movement;
+Hand, Lock and consultation prevent it. Associated notes follow moved nodes;
+free notes stay fixed. Layout and annotations are excluded from schema/preview
+signatures. Generate/Regenerate and Insert preserve them in Notebook snapshots.
 
 ## Install quality tools
 

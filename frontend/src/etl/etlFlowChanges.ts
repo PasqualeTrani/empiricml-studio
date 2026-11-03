@@ -15,7 +15,7 @@ export function changeEtlNodes(
     'setGeometry' | 'updateDrag' | 'nodes'
   >,
 ) {
-  // Keep measurements and dragging local; only a completed reorder changes the graph.
+  // Keep measurements and dragging local; only a completed gesture changes the saved definition.
   setGeometry((current) => measureEtlNodes(changes, current));
   for (const change of changes) {
     if (change.type !== 'position' || !change.dragging || !change.position)

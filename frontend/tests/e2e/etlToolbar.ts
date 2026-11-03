@@ -59,4 +59,57 @@ export async function verifyEtlToolbar(page: Page, workspace: Locator) {
   const bounds = await toolbar.boundingBox();
   const diagram = await workspace.locator('.etl-diagram').boundingBox();
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(diagram!.y);
+  await verifyAnnotationToolbar(workspace);
+}
+
+async function verifyAnnotationToolbar(workspace: Locator) {
+  const frame = workspace.locator('.etl-catalog-slot');
+  const pencil = workspace.getByRole('button', {
+    name: 'Annotazioni',
+    exact: true,
+  });
+  // Compare page-relative geometry so normal scrolling does not mask layout changes.
+  const position = (element: Locator) =>
+    element.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        x: rect.x + window.scrollX,
+        y: rect.y + window.scrollY,
+        width: rect.width,
+        height: rect.height,
+      };
+    });
+  const frameBefore = await position(frame);
+  const pencilBefore = await position(pencil);
+  await pencil.click();
+  await expect(pencil).toBeFocused();
+  expect(await position(pencil)).toEqual(pencilBefore);
+  expect(await position(frame)).toEqual(frameBefore);
+  const tools = frame.getByRole('complementary', {
+    name: 'Elementi annotazione ETL',
+  });
+  await expect(tools).toBeVisible();
+  await expect(
+    workspace.getByRole('group', { name: 'Catalogo Nodi' }),
+  ).toHaveCount(0);
+  await expect(tools.locator('.diagram-history')).toHaveCount(0);
+  const sizes = await tools
+    .locator('.diagram-toolbar-bar button')
+    .evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const rect = button.getBoundingClientRect();
+        const icon = getComputedStyle(button.querySelector('svg')!);
+        return [
+          rect.width,
+          rect.height,
+          parseFloat(icon.width),
+          parseFloat(icon.height),
+        ];
+      }),
+    );
+  expect(sizes).toHaveLength(13);
+  for (const size of sizes) expect(size).toEqual([44, 44, 32, 32]);
+  await pencil.click();
+  expect(await position(pencil)).toEqual(pencilBefore);
+  expect(await position(frame)).toEqual(frameBefore);
 }

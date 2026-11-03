@@ -1,6 +1,7 @@
+import { preserveFlowOrigins } from './flowPositioning';
 import { supportsGuidedFlows } from './guidedCompatibility';
 import { Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { EtlCatalog } from './EtlCatalog';
 import { EtlDiagram } from './EtlDiagram';
@@ -46,7 +47,10 @@ export function EtlWorkspace({
   annotations?: boolean;
 }) {
   const [annotationMode, setAnnotationMode] = useState(false);
-  const [vertical, setVertical] = useState(false);
+  const [annotationTools, setAnnotationTools] = useState<HTMLDivElement | null>(
+    null,
+  );
+  const displayedLayout = useRef(definition);
   const compatible = supportsGuidedFlows(definition);
   const flows = compatible ? availableFlows(definition) : [];
   const insertion = useNodeInsertion(definition, catalog, flows);
@@ -54,7 +58,9 @@ export function EtlWorkspace({
   const deletion = useNodeDeletion(definition, change);
   function change(next: EtlDefinition) {
     if (!compatible) return;
-    onChange(withGuidedOutput(next));
+    onChange(
+      withGuidedOutput(preserveFlowOrigins(displayedLayout.current, next)),
+    );
     if (selected && !next.nodes.some((node) => node.id === selected))
       onSelect('');
   }
@@ -68,22 +74,7 @@ export function EtlWorkspace({
     <ReactFlowProvider>
       <div className="etl-workspace">
         <section className="etl-canvas-section">
-          <header className="etl-actions">
-            {children}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={vertical}
-              className="etl-orientation"
-              disabled={!compatible}
-              onClick={() => setVertical(!vertical)}
-            >
-              <span className="etl-switch-track" aria-hidden="true">
-                <span />
-              </span>
-              Disposizione verticale
-            </button>
-          </header>
+          <header className="etl-actions">{children}</header>
           {!compatible && (
             <p role="status">
               Questa definizione precedente usa collegamenti non compatibili con
@@ -92,11 +83,21 @@ export function EtlWorkspace({
             </p>
           )}
           <div className="etl-tools-row">
-            {!annotationMode && (
-              <fieldset disabled={!compatible} className="etl-catalog-fieldset">
+            <div className="etl-catalog-slot">
+              <fieldset
+                disabled={!compatible}
+                inert={annotationMode}
+                aria-hidden={annotationMode}
+                className="etl-catalog-fieldset"
+              >
                 <EtlCatalog catalog={catalog} onAdd={insertion.add} />
               </fieldset>
-            )}
+              <div
+                ref={setAnnotationTools}
+                className="etl-annotation-tools"
+                hidden={!annotationMode}
+              />
+            </div>
             {annotations && (
               <button
                 type="button"
@@ -113,12 +114,6 @@ export function EtlWorkspace({
               </button>
             )}
           </div>
-          {flows.length > 1 && (
-            <p role="status">
-              Unisci i dataflow prima di eseguire l’ETL completo. Puoi salvare
-              la bozza e visualizzare ogni ramo in anteprima.
-            </p>
-          )}
           <EtlDiagram
             annotationMode={annotationMode}
             definition={definition}
@@ -128,7 +123,10 @@ export function EtlWorkspace({
             selected={selected}
             onSelect={onSelect}
             previewNodeId={previewNodeId}
-            vertical={vertical}
+            annotationTools={annotationTools}
+            onLayout={(layout) => {
+              displayedLayout.current = layout;
+            }}
             readOnly={!compatible}
             onRemoveNode={annotationMode ? undefined : deletion.remove}
             onAddOperation={

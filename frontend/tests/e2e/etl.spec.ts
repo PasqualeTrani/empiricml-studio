@@ -384,12 +384,9 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expectGraphFits(page);
     await expect(page.locator('.etl-diagram-node .etl-handle')).toHaveCount(12);
     await expect(page.locator('.etl-handle').first()).toHaveCSS('opacity', '0');
-    await page.getByRole('switch', { name: 'Disposizione verticale' }).check();
-    await expectGraphFits(page);
-    await page
-      .getByRole('switch', { name: 'Disposizione verticale' })
-      .uncheck();
-    await expectGraphFits(page);
+    await expect(
+      page.getByRole('switch', { name: 'Disposizione verticale' }),
+    ).toHaveCount(0);
     await expect(async () => {
       await joinCard.hover();
       await expect(
@@ -397,14 +394,15 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       ).toContainText('Output finale');
     }).toPass();
     const tooltip = page.getByRole('tooltip', { name: 'Dettagli Join' });
+    // Focus keeps the tooltip open while viewport fitting finishes after resize.
+    await joinCard.focus();
+    await expect(tooltip).toBeVisible();
     const bounds = await page.locator('.etl-diagram').boundingBox();
     const popup = await tooltip.boundingBox();
     expect(popup!.x).toBeGreaterThanOrEqual(bounds!.x);
     expect(popup!.x + popup!.width).toBeLessThanOrEqual(
       bounds!.x + bounds!.width,
     );
-    await joinCard.focus();
-    await expect(tooltip).toBeVisible();
     let releasePreview!: () => void;
     const heldPreview = new Promise<void>((resolve) => {
       releasePreview = resolve;

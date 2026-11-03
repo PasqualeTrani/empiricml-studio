@@ -255,9 +255,13 @@ def test_foreign_sources_assets_and_invalid_versions_rejected():
 @pytest.mark.parametrize('kind', ['trend', 'bar', 'scatter', 'histogram', 'table'])
 def test_all_five_chart_kinds_roundtrip(kind):
     notebook, _, _, definition = seed()
+    definition['layout'] = {'flowOrigins': {'source': {'x': -48, 'y': 24}}}
+    definition['annotations'] = {'shapes': [], 'connections': []}
     chart = config(kind, columns=['y', 'x'])
     asset = asset_for(notebook, complete(submit(notebook, definition, chart)))
     assert asset['chart'] == chart
+    assert asset['definition']['layout'] == definition['layout']
+    assert asset['definition']['annotations'] == definition['annotations']
     if kind == 'histogram':
         assert sum(item['count'] for item in asset['snapshot']['bins']) == 12
     elif kind == 'table':

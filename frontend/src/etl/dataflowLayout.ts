@@ -1,9 +1,9 @@
 import type { EtlDefinition, EtlNode } from './types';
+import { applyFlowOrigins } from './flowPositioning';
 import { incomingEdges } from './guidedDataflows';
 
 export function layoutDataflows(
   definition: EtlDefinition,
-  vertical: boolean,
   geometry: Record<string, { width: number; height: number }> = {},
 ): EtlDefinition {
   const placements = new Map<string, { depth: number; lanes: number[] }>();
@@ -42,19 +42,18 @@ export function layoutDataflows(
     140,
     ...Object.values(geometry).map((item) => item.height),
   );
-  return {
+  const automatic: EtlDefinition = {
     ...definition,
     nodes: definition.nodes.map((node) => {
       const { depth, lanes } = placements.get(node.id)!;
       const lane = (Math.min(...lanes) + Math.max(...lanes)) / 2;
       return {
         ...node,
-        position: vertical
-          ? { x: lane * (width + 100), y: depth * (height + 100) }
-          : { x: depth * (width + 120), y: lane * (height + 100) },
+        position: { x: depth * (width + 120), y: lane * (height + 100) },
       };
     }),
   };
+  return applyFlowOrigins(automatic);
 }
 
 function firstSourceIndex(definition: EtlDefinition, node: EtlNode): number {

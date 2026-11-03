@@ -1,3 +1,6 @@
+import { etlCanvasKeyboard } from './etlCanvasKeyboard';
+import { etlCanvasNodes } from './etlCanvasNodes';
+import { createPortal } from 'react-dom';
 import { etlCanvasEvents } from './etlCanvasEvents';
 import { etlCanvasChanges } from './etlCanvasChanges';
 import { DiagramContext } from '../knowledge/DiagramContext';
@@ -29,6 +32,8 @@ const edgeTypes = { connection: ConnectionEdge };
 
 export function EtlDiagram(props: EtlDiagramProps) {
   const state = useEtlDiagram(props);
+  const { onLayout } = props;
+  useEffect(() => onLayout?.(state.definition), [onLayout, state.definition]);
   const annotationMode = !!props.annotationMode;
   const annotations = useEtlAnnotations(state, annotationMode);
   const {
@@ -57,10 +62,8 @@ export function EtlDiagram(props: EtlDiagramProps) {
         className={`etl-diagram ${annotationMode ? 'etl-annotation-mode' : 'etl-transform-mode'}`}
         aria-label="Diagramma ETL"
         tabIndex={0}
-        onKeyDown={(event) =>
-          annotationMode
-            ? annotations.keyDown(event)
-            : diagramKeyboard(event, state)
+        onKeyDownCapture={(event) =>
+          etlCanvasKeyboard(event, state, annotations, annotationMode)
         }
         onDragOver={(event) => {
           event.preventDefault();
@@ -79,24 +82,7 @@ export function EtlDiagram(props: EtlDiagramProps) {
         }}
       >
         <ReactFlow
-          nodes={[
-            ...nodes.map((node) => ({
-              ...node,
-              data: {
-                ...node.data,
-                focusable: !annotationMode || annotations.interactive,
-              },
-              style: {
-                pointerEvents:
-                  annotationMode && !annotations.interactive
-                    ? ('none' as const)
-                    : undefined,
-              },
-              draggable: !annotationMode && node.draggable,
-              selectable: !annotationMode || annotations.interactive,
-            })),
-            ...annotations.nodes,
-          ]}
+          nodes={etlCanvasNodes(state, annotations, annotationMode)}
           edges={[...edges, ...annotations.edges]}
           {...(annotationMode ? navigationOptions(annotations.tool) : {})}
           zoomOnDoubleClick={false}
@@ -117,9 +103,7 @@ export function EtlDiagram(props: EtlDiagramProps) {
           <FitOnAdd
             suspended={!!state.dragging || annotations.locked}
             count={nodes.length}
-            layoutKey={JSON.stringify(
-              state.definition.nodes.map((node) => node.position),
-            )}
+            layoutKey={JSON.stringify([state.definition.edges, state.geometry])}
           />
           <Background />
           <div inert={annotations.locked}>
@@ -127,9 +111,12 @@ export function EtlDiagram(props: EtlDiagramProps) {
           </div>
           <EtlNodeDetails state={state} />
         </ReactFlow>
-        {annotationMode && (
-          <EtlAnnotationTools annotations={annotations} state={state} />
-        )}
+        {annotationMode &&
+          props.annotationTools &&
+          createPortal(
+            <EtlAnnotationTools annotations={annotations} state={state} />,
+            props.annotationTools,
+          )}
         {contextMenu && !annotationMode && (
           <div
             className="etl-context-menu"
@@ -147,26 +134,30 @@ export function EtlDiagram(props: EtlDiagramProps) {
             >
               Elimina nodo
             </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                state.moveNode(contextMenu.id, -1);
-                setContextMenu(null);
-              }}
-            >
-              Sposta prima (Alt+←)
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                state.moveNode(contextMenu.id, 1);
-                setContextMenu(null);
-              }}
-            >
-              Sposta dopo (Alt+→)
-            </button>
+            {!state.isFlowOrigin(contextMenu.id) && (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    state.moveNode(contextMenu.id, -1);
+                    setContextMenu(null);
+                  }}
+                >
+                  Sposta prima (Alt+←)
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    state.moveNode(contextMenu.id, 1);
+                    setContextMenu(null);
+                  }}
+                >
+                  Sposta dopo (Alt+→)
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -202,40 +193,4 @@ function FitOnAdd({
     }
   }, [initialized, count, layout, fitView, suspended]);
   return null;
-}
-
-function diagramKeyboard(
-  event: import('react').KeyboardEvent,
-  state: ReturnType<typeof useEtlDiagram>,
-) {
-  if (event.key === 'Escape') {
-    state.setContextMenu(null);
-    if (state.dragging) {
-      event.preventDefault();
-      event.stopPropagation();
-      state.cancelDrag();
-    }
-  }
-  const target = event.target as HTMLElement;
-  if (
-    target.closest('input, textarea, select, [contenteditable="true"]') ||
-    state.readOnly
-  )
-    return;
-  if (event.key === 'Delete' || event.key === 'Backspace') {
-    event.preventDefault();
-    event.stopPropagation();
-    state.removeNode(state.selected);
-  }
-  if (
-    event.altKey &&
-    ['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(event.key)
-  ) {
-    event.preventDefault();
-    event.stopPropagation();
-    state.moveNode(
-      state.selected,
-      ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : 1,
-    );
-  }
 }

@@ -11,14 +11,12 @@ import type { Point } from '../knowledge/types';
 export function useEtlReorder({
   definition,
   savedDefinition,
-  vertical,
   readOnly,
   onChange,
   setPositions,
 }: {
   definition: EtlDefinition;
   savedDefinition: EtlDefinition;
-  vertical: boolean;
   readOnly: boolean;
   onChange: (next: EtlDefinition) => void;
   setPositions: Dispatch<SetStateAction<Record<string, Point>>>;
@@ -33,11 +31,11 @@ export function useEtlReorder({
   }
   function startDrag(node: GraphNode) {
     if (readOnly) return;
-    gesture.current = beginReorder(definition, node.id, vertical);
+    gesture.current = beginReorder(definition, node.id);
     setDragging(node.id);
   }
   function updateDrag(node: GraphNode) {
-    if (gesture.current)
+    if (gesture.current?.id === node.id)
       setPositions(previewReorder(gesture.current, node.position).positions);
   }
   function cancelDrag() {

@@ -11,17 +11,12 @@ export function segmentEdges(definition: EtlDefinition, id: string) {
   );
 }
 
-export function beginReorder(
-  definition: EtlDefinition,
-  id: string,
-  vertical: boolean,
-) {
+export function beginReorder(definition: EtlDefinition, id: string) {
   const segment = transformSegment(definition, id);
   if (!segment.length) return null;
   return {
     id,
     segment,
-    vertical,
     positions: Object.fromEntries(
       definition.nodes.map((node) => [node.id, node.position]),
     ),
@@ -31,9 +26,9 @@ export function beginReorder(
 export type ReorderGesture = NonNullable<ReturnType<typeof beginReorder>>;
 
 export function previewReorder(gesture: ReorderGesture, point: Point) {
-  const { id, segment, positions, vertical } = gesture;
-  const axis = vertical ? 'y' : 'x';
-  const lane = vertical ? 'x' : 'y';
+  const { id, segment, positions } = gesture;
+  const axis = 'x';
+  const lane = 'y';
   const slots = segment.map((key) => positions[key]);
   const valid =
     Math.abs(point[lane] - positions[id][lane]) < 100 &&

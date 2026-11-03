@@ -24,7 +24,12 @@ function onNodesChange(
       state,
     );
     annotations.changeNodes(
-      changes.filter((change) => 'id' in change && !graphIds.has(change.id)),
+      changes.filter(
+        (change) =>
+          'id' in change &&
+          !graphIds.has(change.id) &&
+          (!state.graphGestureActive() || change.type === 'dimensions'),
+      ),
     );
   };
 }

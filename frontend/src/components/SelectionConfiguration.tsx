@@ -41,10 +41,9 @@ export function SelectionConfiguration({
         </p>
       ) : (
         <p>
-          {
-            editor.catalog?.targetTransforms?.find((t) => t.name === selection)
-              ?.domain
-          }
+          Alternativa indipendente applicata al target originale. Dominio:{' '}
+          {editor.catalog?.targetTransforms?.find((t) => t.name === selection)
+            ?.domain || 'Target originale, nessuna trasformazione'}
         </p>
       )}
       <label>
@@ -59,15 +58,17 @@ export function SelectionConfiguration({
           ))}
         </select>
       </label>
-      <button
-        type="button"
-        onClick={() => {
-          updateSelection(editor, editing);
-          onClose();
-        }}
-      >
-        Rimuovi
-      </button>
+      {(feature || editing.mode === 'edit') && (
+        <button
+          type="button"
+          onClick={() => {
+            updateSelection(editor, editing);
+            onClose();
+          }}
+        >
+          Rimuovi
+        </button>
+      )}
     </CanvasDialog>
   );
 }
@@ -86,7 +87,9 @@ function updateSelection(
   const updated =
     next === undefined
       ? values.filter((name) => name !== editing.name)
-      : values.map((name) => (name === editing.name ? next : name));
+      : editing.kind === 'target' && editing.mode === 'add'
+        ? [...values, next]
+        : values.map((name) => (name === editing.name ? next : name));
   const distinct = [...new Set(updated)];
   editor.change(
     feature

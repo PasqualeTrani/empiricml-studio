@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-labelledby="tit desc">
+<title id="tit">InverseFeatures</title><desc id="desc">InverseFeatures transformer</desc>
+<defs>
+  <radialGradient id="ambient" cx="78%" cy="13%" r="105%"><stop offset="0%" stop-color="#890620" stop-opacity=".56"/><stop offset="62%" stop-color="#000b29" stop-opacity="0"/></radialGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#da9f93" stop-opacity=".31"/><stop offset="100%" stop-color="#da9f93" stop-opacity=".08"/></linearGradient>
+</defs>
+<rect width="160" height="160" rx="34" fill="#000b29"/>
+<rect width="160" height="160" rx="34" fill="url(#ambient)"/>
+<rect x="9" y="9" width="142" height="142" rx="29" fill="none" stroke="url(#edge)" stroke-width="1.5"/>
+<circle cx="137" cy="24" r="3.1" fill="#da9f93" opacity=".8"/>
+<circle cx="24" cy="136" r="2.4" fill="#b6465f" opacity=".8"/>
+<g><line x1="37" y1="117" x2="129" y2="117" stroke="#da9f93" stroke-width="2.5" stroke-linecap="round" /><line x1="37" y1="117" x2="37" y2="36" stroke="#da9f93" stroke-width="2.5" stroke-linecap="round" /><path d="M 52 41 Q 56 64 73 80 Q 93 98 126 106" fill="none" stroke="#ebd4cb" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" /><circle cx="52" cy="42" r="5" fill="#b6465f" stroke="none" stroke-width="0" /><text x="96" y="49" text-anchor="middle" font-family="Inter, system-ui, Arial, sans-serif" font-size="22" font-weight="700" fill="#da9f93" >1/x</text></g>
+</svg>

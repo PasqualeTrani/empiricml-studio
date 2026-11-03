@@ -1,3 +1,4 @@
+import { addBaseline } from './canvasActions';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
 import { addFeature, addCanvasItem, confirmCanvas } from './canvasActions';
 import { expect, test, Page } from '@playwright/test';
@@ -53,10 +54,7 @@ for (const width of [1280]) {
       await page
         .getByRole('textbox', { name: 'Nome esperimento', exact: true })
         .fill('Baseline comparison');
-      await page
-        .getByRole('button', { name: 'Aggiungi baseline', exact: true })
-        .click();
-      await expect(page.locator('.baseline-recipes article')).toHaveCount(10);
+      await addBaseline(page);
       await expect(
         page.getByRole('button', { name: /Lancia Esperimento/ }),
       ).toBeInViewport();
@@ -185,6 +183,9 @@ for (const width of [1000, 1920]) {
       await page
         .getByRole('button', { name: 'Aggiungi Preprocessing', exact: true })
         .click();
+      await page
+        .getByRole('searchbox', { name: 'Cerca nel catalogo' })
+        .fill('StandardScaler');
       const handle = page.getByRole('button', {
         name: 'StandardScaler',
         exact: true,
@@ -197,7 +198,10 @@ for (const width of [1000, 1920]) {
         );
         await expect(
           page.getByRole('dialog', { name: 'StandardScaler' }),
-        ).toHaveCount(0);
+        ).toBeVisible();
+        await page
+          .getByRole('button', { name: 'Annulla', exact: true })
+          .click();
       }
       await dragTo(
         page,
@@ -219,7 +223,7 @@ for (const width of [1000, 1920]) {
       await page
         .getByRole('complementary')
         .getByText('StandardScaler', { exact: true })
-        .dblclick();
+        .click();
       await confirmCanvas(page);
       await addCanvasItem(page, 'Preprocessing', 'PowerFeatures');
       await confirmCanvas(page);
@@ -248,13 +252,13 @@ for (const width of [1000, 1920]) {
           .getByRole('button', { name: '1. PowerFeatures', exact: true })
           .locator('..');
         for (let press = 0; press < 30; press++) {
-          await page.keyboard.press('ArrowLeft');
+          await page.keyboard.press('ArrowUp');
           if (
             (await destination.getAttribute('class'))?.includes('drop-target')
           )
             break;
         }
-        await expect(destination).toHaveClass('drop-target');
+        await expect(destination).toHaveClass(/drop-target/);
         await page.keyboard.press('Space');
         await expect(
           page.getByRole('button', { name: '1. StandardScaler', exact: true }),

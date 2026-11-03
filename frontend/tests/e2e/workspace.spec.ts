@@ -206,7 +206,7 @@ test('empty workspace through a project dataset, generated feature, real trainin
       x: margin,
       y: navbar!.y + navbar!.height + 12,
       width: width - margin * 2,
-      height: 941 - navbar!.height - margin - 12,
+      height: 941 - navbar!.height - 24,
     });
     await expect(modal.getByRole('navigation')).toHaveCount(0);
     await expect(modal.getByText('EmpiricML')).toHaveCount(0);
@@ -219,14 +219,14 @@ test('empty workspace through a project dataset, generated feature, real trainin
       page.getByRole('button', { name: 'Aumenta zoom' }),
     ).toHaveCount(0);
     const catalog = page.getByRole('complementary');
-    expect((await catalog.boundingBox())!.width).toBe(56);
+    expect((await catalog.boundingBox())!.width).toBeGreaterThan(width - 60);
     await expect(
-      catalog.getByRole('button', { name: 'Mostra catalogo' }),
-    ).toBeInViewport();
-    await catalog.getByRole('button', { name: 'Mostra catalogo' }).click();
-    await expect(
-      catalog.getByRole('button', { name: 'Nascondi catalogo' }),
-    ).toBeInViewport();
+      catalog.getByRole('button', { name: 'Tutte le categorie' }),
+    ).toBeDisabled();
+    await catalog
+      .getByRole('button', { name: 'Algoritmi', exact: true })
+      .click();
+    await expect(catalog.getByRole('searchbox')).toBeInViewport();
     await expect(
       page.getByRole('button', { name: 'Torna al laboratorio' }),
     ).toBeInViewport();

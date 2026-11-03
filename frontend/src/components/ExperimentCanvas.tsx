@@ -1,9 +1,10 @@
 import { Laboratory } from '../types/empiric';
 import { useExperimentCanvas } from '../hooks/useExperimentCanvas';
 import { PipelineEditor } from './CanvasCatalog';
-import { CanvasSlot, NodeActions, TransformerNode } from './CanvasNodes';
+import { CanvasSlot, SheetNode, TransformerNode } from './CanvasNodes';
 import { CanvasViewport } from './CanvasViewport';
 import { AlgorithmCards } from './AlgorithmCards';
+import { ExperimentIcon } from './ExperimentIcon';
 
 export function ExperimentCanvas({
   editor,
@@ -14,7 +15,7 @@ export function ExperimentCanvas({
   laboratory: Laboratory;
   canvas: ReturnType<typeof useExperimentCanvas>;
 }) {
-  const { config, change, preview } = editor;
+  const { config, preview } = editor;
   return (
     <CanvasViewport>
       <CanvasSlot
@@ -27,6 +28,7 @@ export function ExperimentCanvas({
             key={step.id}
             step={step}
             index={index}
+            status={editor.schemaStatus(index + 1)}
             error={
               preview?.blockedStep?.stepId === step.id
                 ? preview.blockedStep.message
@@ -36,70 +38,106 @@ export function ExperimentCanvas({
           />
         ))}
       </CanvasSlot>
+      <GroupArrow
+        visible={!!config.steps.length && !!config.features.length}
+        className="transformer-feature-arrow"
+      />
       <CanvasSlot
         kind="feature"
         count={config.features.length}
         onAdd={() => canvas.openCatalog('feature')}
       >
-        {config.features.map((name) => (
-          <article
-            className="canvas-node"
+        {canvas.featureOrder.map((name, index) => (
+          <SheetNode
             key={name}
-            onDoubleClick={() => canvas.setEditing({ kind: 'feature', name })}
-          >
-            <strong>{name}</strong>
-            {preview?.invalidFeatures.includes(name) && (
-              <p role="alert">Non disponibile</p>
-            )}
-            <NodeActions
-              onEdit={() => canvas.setEditing({ kind: 'feature', name })}
-              onRemove={() =>
-                change({ features: config.features.filter((f) => f !== name) })
-              }
-            />
-          </article>
+            id={name}
+            kind="feature"
+            index={index}
+            name={name}
+            detail={`${(preview?.columns || editor.dataset?.columns)?.find((c) => c.name === name)?.type || 'Non disponibile'} · ${editor.generated(config.steps.length).includes(name) ? 'Generata' : 'Originale'}`}
+            error={
+              preview?.invalidFeatures.includes(name)
+                ? 'Non disponibile'
+                : undefined
+            }
+            onEdit={() => canvas.setEditing({ kind: 'feature', name })}
+          />
         ))}
       </CanvasSlot>
-      <AlgorithmCards editor={editor} canvas={canvas} />
-      <CanvasSlot
-        kind="target"
-        populated={config.targetTransforms.length > 0}
-        revision={JSON.stringify(config.targetTransforms)}
-        count={Math.max(1, config.targetTransforms.length)}
-        disabled={laboratory.problem === 'binary'}
-        onAdd={() => canvas.openCatalog('target')}
-      >
-        {laboratory.problem === 'binary' ? (
-          <p>Target originale · Non applicabile ai problemi binari.</p>
-        ) : config.targetTransforms.length ? (
-          config.targetTransforms.map((target) => {
-            const name = target ?? 'Nessuna trasformazione';
-            return (
-              <article
-                className="canvas-node"
-                key={name}
-                onDoubleClick={() =>
-                  canvas.setEditing({ kind: 'target', name })
+      <GroupArrow
+        visible={!!config.features.length && !!config.algorithms.length}
+        className="feature-model-arrow"
+      />
+      <div className="sheet-model-column">
+        <AlgorithmCards editor={editor} canvas={canvas} />
+        <div className="target-connector">
+          <GroupArrow
+            visible={!!config.algorithms.length}
+            className="target-model-arrow"
+          />
+          <span>Alternative target</span>
+        </div>
+        <CanvasSlot
+          kind="target"
+          count={config.targetTransforms.length}
+          disabled={laboratory.problem === 'binary'}
+          onAdd={() => canvas.openCatalog('target')}
+        >
+          {config.targetTransforms.length ? (
+            config.targetTransforms.map((target, index) => (
+              <SheetNode
+                key={target ?? 'original'}
+                id={target ?? 'original'}
+                kind="target"
+                index={index}
+                name={target ?? 'Nessuna trasformazione'}
+                detail={
+                  editor.catalog?.targetTransforms?.find(
+                    (t) => t.name === target,
+                  )?.domain || 'Target originale'
                 }
-              >
-                <strong>{name}</strong>
-                <NodeActions
-                  onEdit={() => canvas.setEditing({ kind: 'target', name })}
-                  onRemove={() =>
-                    change({
-                      targetTransforms: config.targetTransforms.filter(
-                        (t) => t !== target,
-                      ),
-                    })
-                  }
-                />
-              </article>
-            );
-          })
-        ) : (
-          <p>Target originale</p>
-        )}
-      </CanvasSlot>
+                onEdit={() =>
+                  canvas.setEditing({
+                    kind: 'target',
+                    name: target ?? 'Nessuna trasformazione',
+                    mode: 'edit',
+                  })
+                }
+              />
+            ))
+          ) : (
+            <div className="original-target">
+              <ExperimentIcon name="OriginalTarget" size={64} />
+              <strong>Target originale</strong>
+            </div>
+          )}
+          {laboratory.problem === 'binary' && (
+            <p>Non applicabile ai problemi binari.</p>
+          )}
+        </CanvasSlot>
+      </div>
     </CanvasViewport>
+  );
+}
+function GroupArrow({
+  visible,
+  className,
+}: {
+  visible: boolean;
+  className: string;
+}) {
+  return (
+    <div className={`group-connector ${className}`}>
+      {visible && (
+        <svg className="group-arrow" viewBox="0 0 60 24" aria-hidden="true">
+          <path
+            d="M2 12H54M46 4L54 12L46 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+        </svg>
+      )}
+    </div>
   );
 }

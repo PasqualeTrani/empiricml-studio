@@ -35,14 +35,14 @@ export function ExperimentWorkspace({
   return (
     <DragDropProvider sensors={sensors} onDragEnd={canvas.drop}>
       <div className="experiment-workspace">
+        <div className="experiment-heading">{children}</div>
         <CanvasCatalog
           targetDisabled={laboratory.problem === 'binary'}
           onCategory={(kind) =>
             kind ? canvas.openCatalog(kind) : canvas.setCatalog(null)
           }
           kind={canvas.catalog}
-          hidden={!canvas.catalogVisible}
-          onToggle={() => canvas.setCatalogVisible(!canvas.catalogVisible)}
+          dialogOpen={!!canvas.editing}
           query={canvas.catalogQuery}
           onQueryChange={canvas.setCatalogQuery}
           items={canvas.catalog ? catalogItems(editor, canvas.catalog) : []}
@@ -51,7 +51,6 @@ export function ExperimentWorkspace({
           }}
         />
         <div className="experiment-main">
-          {children}
           <ExperimentCanvas
             editor={editor}
             laboratory={laboratory}

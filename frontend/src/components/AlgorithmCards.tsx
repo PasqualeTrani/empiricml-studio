@@ -1,6 +1,7 @@
+import { AlgorithmConfiguration } from '../types/empiric';
 import { PipelineEditor } from './CanvasCatalog';
 import { useExperimentCanvas } from '../hooks/useExperimentCanvas';
-import { CanvasSlot, NodeActions } from './CanvasNodes';
+import { CanvasSlot, SheetNode } from './CanvasNodes';
 import { hpoCounts } from './HpoSettings';
 
 export function AlgorithmCards({
@@ -10,98 +11,51 @@ export function AlgorithmCards({
   editor: PipelineEditor;
   canvas: ReturnType<typeof useExperimentCanvas>;
 }) {
-  const { config, change } = editor;
-  const removeAlgorithm = (id: string) =>
-    change({ algorithms: config.algorithms.filter((a) => a.id !== id) });
   return (
     <CanvasSlot
       kind="model"
-      count={config.algorithms.reduce(
-        (sum, a) =>
-          sum +
-          (a.kind === 'baseline' ? editor.catalog?.baselines?.length || 0 : 1),
-        0,
-      )}
-      action={
-        !config.algorithms.some((a) => a.kind === 'baseline') && (
-          <button
-            type="button"
-            className="add-baseline"
-            onClick={() =>
-              change({
-                algorithms: [
-                  ...config.algorithms,
-                  { kind: 'baseline', id: crypto.randomUUID() },
-                ],
-              })
-            }
-          >
-            Aggiungi baseline
-          </button>
-        )
-      }
+      count={editor.config.algorithms.length}
       onAdd={() => canvas.openCatalog('model')}
     >
-      {config.algorithms.map((algorithm) =>
-        algorithm.kind === 'baseline' ? (
-          <div key={algorithm.id} className="baseline-battery">
-            <header>
-              <strong>Baseline native</strong>
-              <button
-                type="button"
-                onClick={() => removeAlgorithm(algorithm.id)}
-              >
-                Rimuovi baseline
-              </button>
-            </header>
-            <div className="baseline-recipes">
-              {editor.catalog?.baselines?.map((preset) => (
-                <article className="canvas-node" key={preset.id}>
-                  <strong>{preset.modelAlgorithm}</strong>
-                  <small>{preset.id}</small>
-                  <details>
-                    <summary>Parametri fissi</summary>
-                    <pre>
-                      {JSON.stringify(preset.parameters || {}, null, 2)}
-                    </pre>
-                  </details>
-                </article>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <article
-            key={algorithm.id}
-            className="canvas-node"
-            onDoubleClick={() =>
-              canvas.setEditing({
-                kind: 'model',
-                name: algorithm.modelAlgorithm,
-                id: algorithm.id,
-              })
-            }
-          >
-            <div>
-              <strong>{algorithm.modelAlgorithm}</strong>
-              <small>
-                {algorithm.search
-                  ? `${algorithm.search.searchType === 'grid' ? 'Grid' : 'Random'} · ${hpoCounts(algorithm.search).trials} prove`
-                  : 'Parametri fissi · 1 prova'}
-              </small>
-            </div>
-            <NodeActions
-              onEdit={() =>
-                canvas.setEditing({
-                  kind: 'model',
-                  name: algorithm.modelAlgorithm,
-                  id: algorithm.id,
-                })
-              }
-              onRemove={() => removeAlgorithm(algorithm.id)}
-            />
-          </article>
-        ),
-      )}
+      {editor.config.algorithms.map((algorithm, index) => (
+        <SheetNode
+          key={algorithm.id}
+          id={algorithm.id}
+          kind="model"
+          index={index}
+          name={
+            algorithm.kind === 'baseline'
+              ? 'Baseline native'
+              : algorithm.modelAlgorithm
+          }
+          detail={algorithmDetail(
+            algorithm,
+            editor.catalog?.baselines?.length || 0,
+          )}
+          onEdit={() =>
+            canvas.setEditing(
+              algorithm.kind === 'baseline'
+                ? { kind: 'baseline', id: algorithm.id }
+                : {
+                    kind: 'model',
+                    name: algorithm.modelAlgorithm,
+                    id: algorithm.id,
+                  },
+            )
+          }
+        />
+      ))}
     </CanvasSlot>
   );
+}
+
+function algorithmDetail(
+  algorithm: AlgorithmConfiguration,
+  baselineCount: number,
+) {
+  if (algorithm.kind === 'baseline') return `${baselineCount} ricette fisse`;
+  const trials = algorithm.search
+    ? `${algorithm.search.searchType === 'grid' ? 'Grid' : 'Random'} · ${hpoCounts(algorithm.search).trials} prove`
+    : 'Parametri fissi · 1 prova';
+  return `${trials} · ${JSON.stringify(algorithm.hyperparameters)}`;
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.11.0 (2026-11-03)
+
+### Feat
+
+- redesign experiment editor as an ordered pipeline sheet
+
 ## v2.10.0 (2026-11-03)
 
 ### Feat

@@ -1,14 +1,10 @@
-import {
-  Database,
-  Layers,
-  Network,
-  Target,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react';
-import { useDraggable } from '@dnd-kit/react';
-import { useCardActivation } from '../hooks/useCardActivation';
+import { ArrowLeft, Ellipsis } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useDraggable, useDragDropMonitor } from '@dnd-kit/react';
 import { usePipelineEditor } from '../hooks/usePipelineEditor';
+import { ExperimentIcon } from './ExperimentIcon';
+import { useExperimentTooltip } from './ExperimentTooltip';
+import { useCatalogScroll } from '../hooks/useCatalogScroll';
 
 export type CatalogKind = 'transformer' | 'feature' | 'model' | 'target';
 export const catalogTitles: Record<CatalogKind, string> = {
@@ -20,6 +16,7 @@ export const catalogTitles: Record<CatalogKind, string> = {
 export interface CatalogItem {
   name: string;
   detail?: string;
+  disabled?: boolean;
 }
 export type PipelineEditor = ReturnType<typeof usePipelineEditor>;
 
@@ -28,9 +25,19 @@ export function catalogItems(
   kind: CatalogKind,
 ): CatalogItem[] {
   const { catalog, config, preview, dataset } = editor;
-  if (kind === 'transformer') return catalog?.transformers || [];
+  if (kind === 'transformer')
+    return (catalog?.transformers || []).filter((t) => t.name !== 'Identity');
   if (kind === 'model')
-    return Object.keys(catalog?.models || {}).map((name) => ({ name }));
+    return [
+      ...Object.keys(catalog?.models || {}).map((name) => ({ name })),
+      {
+        name: 'Baseline native',
+        detail: `${catalog?.baselines?.length || 0} ricette fisse`,
+        disabled:
+          config.algorithms.some((a) => a.kind === 'baseline') ||
+          !catalog?.baselines?.length,
+      },
+    ];
   if (kind === 'target')
     return [
       { name: 'Nessuna trasformazione', detail: 'Target originale' },
@@ -54,99 +61,127 @@ export function CanvasCatalog({
   kind,
   items,
   onAdd,
-  hidden,
-  onToggle,
   query,
   onQueryChange,
   onCategory,
   targetDisabled = false,
+  dialogOpen = false,
 }: {
   targetDisabled?: boolean;
+  dialogOpen?: boolean;
   onCategory: (kind: CatalogKind | null) => void;
   kind: CatalogKind | null;
   items: CatalogItem[];
   onAdd: (name: string) => void;
-  hidden: boolean;
-  onToggle: () => void;
   query: string;
   onQueryChange: (query: string) => void;
 }) {
   const matches = items.filter((item) =>
     item.name.toLowerCase().includes(query.toLowerCase()),
   );
+  const scroll = useCatalogScroll(
+    `${kind}:${query}`,
+    dialogOpen,
+    matches.length,
+  );
+  const [returnFocus, setReturnFocus] = useState<CatalogKind | null>(null);
+  const categories = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!kind && returnFocus)
+      categories.current
+        ?.querySelector<HTMLButtonElement>(`[data-category="${returnFocus}"]`)
+        ?.focus();
+  }, [kind, returnFocus]);
   return (
     <aside
-      className={`canvas-catalog${hidden ? ' collapsed' : ''}`}
+      className="canvas-catalog"
       aria-label={kind ? `Catalogo ${catalogTitles[kind]}` : 'Catalogo'}
     >
-      <header>
-        <h2 hidden={hidden}>Catalogo Componenti</h2>
-        <button
-          type="button"
-          aria-label={hidden ? 'Mostra catalogo' : 'Nascondi catalogo'}
-          title={hidden ? 'Mostra catalogo' : 'Nascondi catalogo'}
-          aria-expanded={!hidden}
-          aria-controls="experiment-catalog"
-          onClick={onToggle}
-        >
-          {hidden ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
-        </button>
-      </header>
-      <div id="experiment-catalog" className="catalog-content" hidden={hidden}>
+      <div className="catalog-content">
         {!kind ? (
-          <div className="catalog-categories">
+          <div className="catalog-categories" ref={categories}>
             {(Object.keys(catalogTitles) as CatalogKind[]).map((category) => (
               <button
                 type="button"
                 key={category}
+                data-category={category}
                 disabled={targetDisabled && category === 'target'}
                 onClick={() => onCategory(category)}
+                aria-label={catalogTitles[category]}
               >
                 <CategoryIcon kind={category} />
-                <span>
-                  <strong>
-                    {category === 'transformer'
-                      ? 'Trasformazioni'
-                      : catalogTitles[category]}
-                  </strong>
-                  <small>{categoryDescriptions[category]}</small>
-                </span>
-                <ChevronRight size={18} />
+                <span>{catalogTitles[category]}</span>
               </button>
             ))}
           </div>
         ) : (
           <>
-            <button type="button" onClick={() => onCategory(null)}>
-              ← Tutte le categorie
-            </button>
-            <h3>{catalogTitles[kind]}</h3>
-            <p>
-              Doppio clic o Invio per aggiungere. Spazio e frecce per
-              trascinare.
-            </p>
-            <label>
-              Cerca nel catalogo
+            <label className="catalog-search">
+              <span>{catalogTitles[kind]}</span>
               <input
+                autoFocus
                 type="search"
+                aria-label="Cerca nel catalogo"
+                placeholder="Cerca…"
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
               />
             </label>
-            <div className="catalog-items">
+            <button
+              type="button"
+              className="catalog-scroll"
+              aria-label="Elementi precedenti"
+              disabled={!scroll.before}
+              onClick={() => scroll.step(-1)}
+              onPointerEnter={() => scroll.start(-1)}
+              onPointerLeave={scroll.stop}
+              onBlur={scroll.stop}
+            >
+              <Ellipsis size={24} />
+            </button>
+            <div
+              className="catalog-items"
+              ref={scroll.ref}
+              onScroll={scroll.measure}
+            >
               {matches.map((item) => (
                 <CatalogCard
-                  key={item.name}
+                  key={`${kind}-${item.name}`}
                   kind={kind}
                   item={item}
                   onAdd={onAdd}
                 />
               ))}
+              {!matches.length && <p>Nessun elemento disponibile.</p>}
             </div>
-            {!matches.length && <p>Nessun elemento disponibile.</p>}
+            <button
+              type="button"
+              className="catalog-scroll"
+              aria-label="Elementi successivi"
+              disabled={!scroll.after}
+              onClick={() => scroll.step(1)}
+              onPointerEnter={() => scroll.start(1)}
+              onPointerLeave={scroll.stop}
+              onBlur={scroll.stop}
+            >
+              <Ellipsis size={24} />
+            </button>
           </>
         )}
       </div>
+      <button
+        type="button"
+        className="catalog-back"
+        aria-label="Tutte le categorie"
+        title="Tutte le categorie"
+        disabled={!kind}
+        onClick={() => {
+          setReturnFocus(kind);
+          onCategory(null);
+        }}
+      >
+        <ArrowLeft size={24} />
+      </button>
     </aside>
   );
 }
@@ -160,39 +195,72 @@ function CatalogCard({
   item: CatalogItem;
   onAdd: (name: string) => void;
 }) {
-  const activate = useCardActivation(() => onAdd(item.name));
+  const dragged = useRef(false);
+  const tooltip = useExperimentTooltip(
+    [item.name, item.detail].filter(Boolean).join(' · '),
+  );
   const { ref } = useDraggable({
     id: `catalog-${kind}-${item.name}`,
-    type: kind,
-    data: { kind, name: item.name },
+    type: 'catalog',
+    disabled: item.disabled,
+    data: { kind, name: item.name, catalog: true },
   });
+  useDragDropMonitor({
+    onDragStart: () => {
+      dragged.current = true;
+    },
+  });
+  const activate = () => {
+    if (!dragged.current && !item.disabled) onAdd(item.name);
+  };
   return (
-    <article
-      ref={ref}
-      className="catalog-card"
-      role="button"
-      aria-label={item.name}
-      tabIndex={0}
-      {...activate}
-    >
-      <strong>{item.name}</strong>
-      {item.detail && <small>{item.detail}</small>}
-    </article>
+    <>
+      <button
+        ref={ref}
+        {...tooltip.props}
+        type="button"
+        className={`catalog-card ${kind === 'feature' ? 'catalog-feature' : ''}`}
+        aria-label={item.name}
+        disabled={item.disabled}
+        onPointerDown={() => {
+          dragged.current = false;
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (!event.repeat) {
+              dragged.current = false;
+              activate();
+            }
+          }
+        }}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          activate();
+        }}
+      >
+        {kind !== 'feature' && <ExperimentIcon name={item.name} />}
+        <span className="catalog-name">
+          {item.name}
+          {item.disabled && <small>Già presente o non disponibile</small>}
+        </span>
+      </button>
+      {tooltip.tooltip}
+    </>
   );
 }
 
-export const categoryDescriptions: Record<CatalogKind, string> = {
-  transformer: 'Pulisci e prepara i dati',
-  feature: 'Selezione e configurazione delle feature',
-  model: 'Modelli di machine learning',
-  target: 'Alternative applicate al target originale',
-};
 export function CategoryIcon({ kind }: { kind: CatalogKind }) {
-  const Icon = {
-    transformer: Database,
-    feature: Layers,
-    model: Network,
-    target: Target,
-  }[kind];
-  return <Icon aria-hidden="true" size={28} />;
+  return (
+    <ExperimentIcon
+      name={
+        {
+          transformer: 'CategoryTransformer',
+          feature: 'CategoryFeature',
+          model: 'CategoryModel',
+          target: 'CategoryTarget',
+        }[kind]
+      }
+    />
+  );
 }

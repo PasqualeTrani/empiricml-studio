@@ -40,7 +40,7 @@ test('returns from both pages with laboratory search, sort, selection, compact m
     page.getByRole('textbox', { name: 'Nome esperimento' }),
   ).toHaveValue(`${name} · Copia`);
   await expect(
-    page.getByRole('button', { name: 'Comprimi Features' }),
+    page.getByRole('region', { name: 'Features', exact: true }),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(copy).toBeFocused();

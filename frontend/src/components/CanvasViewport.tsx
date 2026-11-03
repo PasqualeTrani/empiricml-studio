@@ -1,10 +1,16 @@
 import { ReactNode } from 'react';
-
+import { useDroppable } from '@dnd-kit/react';
 export function CanvasViewport({ children }: { children: ReactNode }) {
+  const { ref, isDropTarget } = useDroppable({
+    id: 'experiment-sheet',
+    accept: 'catalog',
+    data: { sheet: true },
+  });
   return (
     <div className="canvas-workarea">
       <div
-        className="canvas-viewport"
+        ref={ref}
+        className={`canvas-viewport${isDropTarget ? ' sheet-drop-target' : ''}`}
         aria-label="Canvas esperimento"
         tabIndex={0}
       >

@@ -2,14 +2,14 @@ import { expect, Page } from '@playwright/test';
 
 export async function addCanvasItem(page: Page, kind: string, name: string) {
   await closeCatalog(page);
-  await page
-    .getByRole('button', { name: `Aggiungi ${kind}`, exact: true })
-    .click();
-  await page.getByRole('button', { name, exact: true }).dblclick();
+  const catalog = page.getByRole('complementary');
+  await catalog.getByRole('button', { name: kind, exact: true }).click();
+  await catalog.getByRole('searchbox').fill(name);
+  await catalog.getByRole('button', { name, exact: true }).click();
 }
 export async function closeCatalog(page: Page) {
-  const close = page.getByRole('button', { name: 'Nascondi catalogo' });
-  if (await close.count()) await close.click();
+  const back = page.getByRole('button', { name: 'Tutte le categorie' });
+  if (await back.isEnabled()) await back.click();
 }
 export async function confirmCanvas(page: Page) {
   await page
@@ -17,7 +17,6 @@ export async function confirmCanvas(page: Page) {
     .last()
     .getByRole('button', { name: 'Conferma', exact: true })
     .click();
-  await closeCatalog(page);
 }
 export async function addModel(page: Page, name: string, count?: string) {
   await addCanvasItem(page, 'Algoritmi', name);
@@ -56,4 +55,17 @@ export async function launch(page: Page) {
     page.getByRole('button', { name: /Lancia Esperimento/ }),
   ).toBeEnabled({ timeout: 30000 });
   await page.getByRole('button', { name: /Lancia Esperimento/ }).click();
+}
+
+export async function addBaseline(page: Page) {
+  await addCanvasItem(page, 'Algoritmi', 'Baseline native');
+  await expect(page.locator('.baseline-recipes article')).toHaveCount(10);
+  await confirmCanvas(page);
+}
+export async function removeBaseline(page: Page) {
+  await page
+    .getByRole('region', { name: 'Algoritmi', exact: true })
+    .getByRole('button', { name: 'Baseline native' })
+    .press('Enter');
+  await page.getByRole('button', { name: 'Rimuovi passaggio' }).click();
 }

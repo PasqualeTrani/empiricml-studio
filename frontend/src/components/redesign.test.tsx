@@ -35,30 +35,16 @@ it('opens a project when clicking its card and isolates card deletion from navig
   expect(open).toHaveBeenCalledWith('p');
 });
 
-it('starts empty sections collapsed and expands when contents arrive', () => {
+it('keeps empty groups identifiable and populated groups always expanded', () => {
   const view = render(<CanvasSlot kind="feature" count={0} onAdd={vi.fn()} />);
-  expect(
-    screen
-      .getByRole('button', { name: 'Espandi Features' })
-      .getAttribute('aria-expanded'),
-  ).toBe('false');
+  expect(screen.getByText('Nessun elemento')).toBeTruthy();
   view.rerender(
     <CanvasSlot kind="feature" count={1} onAdd={vi.fn()}>
       feature
     </CanvasSlot>,
   );
-  expect(
-    screen
-      .getByRole('button', { name: 'Comprimi Features' })
-      .getAttribute('aria-expanded'),
-  ).toBe('true');
-  fireEvent.click(screen.getByRole('button', { name: 'Comprimi Features' }));
-  view.rerender(
-    <CanvasSlot kind="feature" count={1} onAdd={vi.fn()}>
-      feature
-    </CanvasSlot>,
-  );
-  expect(screen.getByRole('button', { name: 'Espandi Features' })).toBeTruthy();
+  expect(screen.getByText('feature')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Espandi|Comprimi/ })).toBeNull();
 });
 
 it('uses a left origin for nonnegative importance and a centered origin for negatives, preserving nulls', () => {

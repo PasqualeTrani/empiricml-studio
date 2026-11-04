@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.13.0 (2026-11-04)
+
+### Feat
+
+- refine experiment canvas layout and live reordering
+
 ## v2.12.0 (2026-11-03)
 
 ### Feat

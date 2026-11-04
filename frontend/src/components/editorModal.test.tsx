@@ -12,6 +12,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 it('replaces the toolbar contents and returns focus to the active category', async () => {
   await openEditor();
+  expect(screen.queryByText('Anteprima pronta')).toBeNull();
+  expect(screen.queryByText('Seleziona almeno una feature.')).toBeNull();
+  expect(screen.queryByText(/valutazioni sui fold/)).toBeNull();
   const back = screen.getByRole('button', { name: 'Tutte le categorie' });
   expect(back).toHaveProperty('disabled', true);
   fireEvent.click(

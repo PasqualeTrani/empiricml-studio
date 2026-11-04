@@ -1,4 +1,11 @@
-import { Background, Controls, ReactFlow } from '@xyflow/react';
+import {
+  Background,
+  BaseEdge,
+  Controls,
+  ReactFlow,
+  type Edge,
+  type EdgeProps,
+} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { Laboratory } from '../types/empiric';
 import { useExperimentFlow } from '../hooks/useExperimentFlow';
@@ -8,13 +15,25 @@ import {
   type CatalogKind,
   type PipelineEditor,
 } from './CanvasCatalog';
-import { experimentFlow, type CanvasController } from './experimentFlow';
+import {
+  experimentFlow,
+  type CanvasController,
+  type StageEdgeData,
+} from './experimentFlow';
 import {
   ExperimentFlowNode,
   ExperimentInteraction,
 } from './ExperimentFlowNode';
 
+function StageEdge({ id, data, markerEnd }: EdgeProps<Edge<StageEdgeData>>) {
+  const y = data?.centerY ?? 0;
+  const path = `M ${data?.sourceX ?? 0},${y} L ${data?.targetX ?? 0},${y}`;
+  return <BaseEdge id={id} path={path} markerEnd={markerEnd} />;
+}
+
 const nodeTypes = { component: ExperimentFlowNode };
+const edgeTypes = { stage: StageEdge };
+
 export function ExperimentCanvas({
   editor,
   laboratory,
@@ -70,6 +89,7 @@ export function ExperimentCanvas({
           nodes={view.nodes}
           edges={graph.edges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onNodesChange={view.onNodesChange}
           onNodeDragStart={view.start}
           onNodeDrag={view.drag}

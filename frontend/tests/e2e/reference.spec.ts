@@ -1,4 +1,5 @@
 import { expect, test, Page, TestInfo } from '@playwright/test';
+import { waitForPreview } from './canvasActions';
 import { referenceFixture, referenceProject } from './referenceFixture';
 
 async function capture(page: Page, info: TestInfo, name: string) {
@@ -47,9 +48,7 @@ for (const viewport of [
     await page
       .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
       .click();
-    await expect(
-      page.getByText('Anteprima pronta', { exact: true }),
-    ).toBeVisible();
+    await waitForPreview(page);
     await expect(
       page.locator('.canvas-viewport .react-flow__node'),
     ).toHaveCount(0);

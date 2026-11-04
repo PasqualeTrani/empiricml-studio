@@ -176,6 +176,17 @@ button.catalog-card:not(.catalog-feature) {
   opacity: 0;
   pointer-events: none;
 }
+.canvas-viewport .react-flow__edge-path {
+  stroke: var(--accent-primary);
+  stroke-width: 2;
+}
+.canvas-viewport .react-flow__node-component:not(.dragging) {
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+.canvas-viewport .react-flow__node-component.dragging {
+  z-index: 10;
+  transition: none;
+}
 .canvas-viewport .react-flow__controls-button {
   width: 36px;
   height: 36px;
@@ -189,16 +200,77 @@ button.catalog-card:not(.catalog-feature) {
   position: fixed;
   z-index: 100;
   width: max-content;
-  max-width: min(320px, calc(100vw - 16px));
-  padding: 10px 12px;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 12px 14px;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bg-surface);
   box-shadow: var(--card-shadow);
   color: var(--text-primary);
   font-size: 12px;
   overflow-wrap: anywhere;
   pointer-events: none;
+}
+.experiment-tooltip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.experiment-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.experiment-tooltip-header strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+.experiment-tooltip-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-subtle);
+  color: var(--accent-primary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.experiment-tooltip-error {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--status-danger-fg);
+  border-radius: 6px;
+  background: var(--status-danger-bg);
+  color: var(--status-danger-fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+.experiment-tooltip-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.experiment-tooltip-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.experiment-tooltip-row dt {
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.experiment-tooltip-row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 .canvas-node [role='alert'] {
   color: var(--text-primary);
@@ -346,7 +418,8 @@ button.catalog-card:not(.catalog-feature) {
 @media (prefers-reduced-motion: reduce) {
   .experiment-icon,
   .experiment-page button > svg,
-  .canvas-dialog button > svg {
+  .canvas-dialog button > svg,
+  .canvas-viewport .react-flow__node-component:not(.dragging) {
     transition: none;
   }
 }

@@ -26,6 +26,14 @@ export function useExperimentCanvas(editor: PipelineEditor) {
     const algorithms = reordered(editor.config.algorithms, from, to);
     if (algorithms) editor.change({ algorithms });
   };
+  const moveTarget = (from: number, to: number) => {
+    const targetTransforms = reordered(
+      editor.config.targetTransforms,
+      from,
+      to,
+    );
+    if (targetTransforms) editor.change({ targetTransforms });
+  };
   const remove = (kind: CatalogKind, id: string) => {
     if (editor.busy || editing) return;
     removeComponent(editor, kind, id);
@@ -40,6 +48,7 @@ export function useExperimentCanvas(editor: PipelineEditor) {
     move,
     moveAlgorithm,
     moveFeature,
+    moveTarget,
     featureOrder,
     remove,
   };

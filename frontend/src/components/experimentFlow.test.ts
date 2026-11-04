@@ -1,7 +1,9 @@
 import { expect, it, vi } from 'vitest';
 import {
   experimentFlow,
+  previewExperimentPositions,
   reorderDestination,
+  STAGE_X,
   type CanvasController,
 } from './experimentFlow';
 import { emptyConfiguration } from '../hooks/usePipelineEditor';
@@ -15,7 +17,11 @@ function graph() {
     ...emptyConfiguration(),
     features: [' x ', 'long'.repeat(100)],
     steps: [
-      { id: 'one', transformer: 'StandardScaler', parameters: {} },
+      {
+        id: 'one',
+        transformer: 'StandardScaler',
+        parameters: { features: [' x '], suffix: '_scaled' },
+      },
       { id: 'two', transformer: 'StandardScaler', parameters: {} },
     ],
     algorithms: [{ id: 'model', kind: 'baseline' }],
@@ -33,24 +39,48 @@ function graph() {
   } as unknown as CanvasController;
   return experimentFlow(editor, canvas);
 }
-it('derives stable identities, separates target alternatives and accommodates long features', () => {
+
+it('places the four categories in centered horizontal columns with single stage arrows', () => {
   const { nodes, edges } = graph();
   expect(new Set(nodes.map((node) => node.id)).size).toBe(nodes.length);
+  for (const node of nodes) {
+    expect(node.position.x).toBe(STAGE_X[node.data.kind]);
+    expect(node.draggable).toBe(true);
+  }
   const targets = nodes.filter((node) => node.data.kind === 'target');
   expect(targets).toHaveLength(2);
+  expect(edges.map((edge) => edge.id)).toEqual([
+    'stage:transformer->feature',
+    'stage:feature->model',
+    'stage:model->target',
+  ]);
   expect(
-    edges
-      .filter((edge) => edge.source.startsWith('target:'))
-      .map((edge) => edge.target),
-  ).toEqual(['model:model', 'model:model']);
+    edges.some(
+      (edge) =>
+        edge.source.startsWith('transformer:') &&
+        edge.target.startsWith('transformer:'),
+    ),
+  ).toBe(false);
   expect(nodes.find((node) => node.id === 'feature: x ')?.data.name).toBe(
     ' x ',
   );
   expect(
     nodes.find((node) => node.data.name === 'long'.repeat(100))?.initialHeight,
   ).toBeGreaterThan(200);
+  const firstStep = nodes.find((node) => node.id === 'transformer:one')!;
+  expect(firstStep.data.tooltip).toEqual({
+    title: 'Standard Scaler',
+    category: 'Passaggio 1',
+    error: undefined,
+    rows: [
+      { label: 'Stato schema', value: 'Ready' },
+      { label: 'features', value: ' x ' },
+      { label: 'suffix', value: '_scaled' },
+    ],
+  });
 });
-it('uses initial flow slots and rejects positions outside the dragged group', () => {
+
+it('uses initial flow slots, live-shifts sibling positions and rejects positions outside the dragged group', () => {
   const { nodes } = graph();
   const first = nodes.find((node) => node.id === 'transformer:one')!;
   const second = nodes.find((node) => node.id === 'transformer:two')!;
@@ -63,9 +93,27 @@ it('uses initial flow slots and rejects positions outside the dragged group', ()
   expect(
     reorderDestination(nodes, second, { x: 350, y: first.position.y }),
   ).toBeNull();
-  expect(reorderDestination(nodes, second, { x: 80, y: -30 })).toBeNull();
+  expect(
+    reorderDestination(nodes, second, { x: 80, y: first.position.y - 120 }),
+  ).toBeNull();
+
+  const dragPoint = { x: first.position.x + 12, y: first.position.y + 10 };
+  const live = previewExperimentPositions(nodes, {
+    id: second.id,
+    to: 0,
+    keyboard: false,
+    point: dragPoint,
+  });
+  expect(live[second.id]).toEqual(dragPoint);
+  expect(live[first.id]).toEqual(second.position);
 });
-it('keeps standalone text SVGs identical to accessible labels', () => {
+
+it('keeps standalone text SVGs identical to accessible labels with uniform character height', () => {
+  const sources = import.meta.glob('../assets/experiment/*.svg', {
+    eager: true,
+    query: '?raw',
+    import: 'default',
+  }) as Record<string, string>;
   for (const name of Object.keys(experimentIcons).filter(
     (name) => !name.startsWith('Category'),
   )) {
@@ -75,12 +123,8 @@ it('keeps standalone text SVGs identical to accessible labels', () => {
       SVR: 'SVM',
       SVC: 'SVM',
     };
-    const sources = import.meta.glob('../assets/experiment/*.svg', {
-      eager: true,
-      query: '?raw',
-      import: 'default',
-    });
-    const svg = sources[`../assets/experiment/${aliases[name] || name}.svg`];
+    const file = aliases[name] || name;
+    const svg = sources[`../assets/experiment/${file}.svg`];
     expect(svg).toContain(`>${experimentLabel(name)}</title>`);
     expect(svg).not.toMatch(/<(rect|circle|image|script|foreignObject)\b/);
   }

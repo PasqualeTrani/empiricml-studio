@@ -1,16 +1,19 @@
-import { openCatalog } from './canvasActions';
-import { addBaseline } from './canvasActions';
+import {
+  addBaseline,
+  addCanvasItem,
+  addFeature,
+  confirmCanvas,
+  openCatalog,
+  waitForPreview,
+} from './canvasActions';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
-import { addFeature, addCanvasItem, confirmCanvas } from './canvasActions';
 import { expect, test, Page } from '@playwright/test';
 
 async function openEditor(page: Page) {
   await page
     .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
     .click();
-  await expect(page.getByText('Anteprima pronta', { exact: true })).toBeVisible(
-    { timeout: 30000 },
-  );
+  await waitForPreview(page);
   await addFeature(page, 'x');
 }
 async function completed(page: Page, labId: string, total: number) {
@@ -179,7 +182,7 @@ for (const width of [1000, 1920]) {
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();
-      await page.getByText('Anteprima pronta', { exact: true }).waitFor();
+      await waitForPreview(page);
       await expect(page.getByText('Vista', { exact: true })).toHaveCount(0);
       await openCatalog(page, 'Preprocessing');
       const handle = page.getByRole('button', {

@@ -6,6 +6,7 @@ import {
   launch,
   addCanvasItem,
   closeCatalog,
+  waitForPreview,
 } from './canvasActions';
 import { expectFieldFocus } from './fieldFocus';
 import { expect, test } from '@playwright/test';
@@ -186,9 +187,7 @@ test('empty workspace through a project dataset, generated feature, real trainin
     await page
       .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
       .click();
-    await expect(
-      page.getByText('Anteprima pronta', { exact: true }),
-    ).toBeVisible({ timeout: 30000 });
+    await waitForPreview(page);
     await addCanvasItem(page, 'Features', 'x');
     const modal = page.getByRole('region', { name: 'Editor esperimento' });
     await expect(

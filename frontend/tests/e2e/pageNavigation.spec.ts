@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { referenceFixture, referenceProject } from './referenceFixture';
-import { addFeature, addModel } from './canvasActions';
+import { addFeature, addModel, waitForPreview } from './canvasActions';
 
 async function enter(page: import('@playwright/test').Page) {
   await referenceFixture(page);
@@ -79,9 +79,7 @@ test('blocks navbar and page dismissal during a submission and restores navigati
   await page
     .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
     .click();
-  await expect(
-    page.getByText('Anteprima pronta', { exact: true }),
-  ).toBeVisible();
+  await waitForPreview(page);
   await addFeature(page, 'home_rate_win_overall');
   await addModel(page, 'CatBoost');
   let release!: () => void;

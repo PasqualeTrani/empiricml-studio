@@ -27,7 +27,7 @@ export function ExperimentFlowNode({ id, data }: NodeProps<FlowNode>) {
   const label =
     data.kind === 'feature' ? data.name : experimentLabel(data.name);
   const tooltip = useExperimentTooltip(
-    [label, data.detail].filter(Boolean).join(' · '),
+    data.tooltip || [label, data.detail].filter(Boolean).join(' · '),
   );
   const classes = ['canvas-node', `slot-${data.kind}`];
   if (data.kind === 'transformer') classes.push('transformer-node');
@@ -49,7 +49,6 @@ export function ExperimentFlowNode({ id, data }: NodeProps<FlowNode>) {
       >
         <ComponentContent data={data} />
       </article>
-      {data.kind === 'transformer' && <SequenceHandles />}
       {!interaction.dragging && tooltip.tooltip}
       <Handle type="source" position={Position.Right} isConnectable={false} />
     </>
@@ -109,23 +108,4 @@ function nodeKey(
     const rect = event.currentTarget.getBoundingClientRect();
     interaction.menu(id, rect.left, rect.bottom);
   }
-}
-
-function SequenceHandles() {
-  return (
-    <>
-      <Handle
-        id="sequence-in"
-        type="target"
-        position={Position.Top}
-        isConnectable={false}
-      />
-      <Handle
-        id="sequence-out"
-        type="source"
-        position={Position.Bottom}
-        isConnectable={false}
-      />
-    </>
-  );
 }

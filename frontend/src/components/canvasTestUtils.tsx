@@ -97,7 +97,7 @@ export async function initializePreview(initialize: () => void) {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(700);
     });
-    screen.getByText('Anteprima pronta');
+    await act(async () => {});
   } finally {
     vi.useRealTimers();
   }

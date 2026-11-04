@@ -1,9 +1,10 @@
-import { openCatalog } from './canvasActions';
 import {
   addStep,
   addCanvasItem,
   confirmCanvas,
   closeCatalog,
+  openCatalog,
+  waitForPreview,
 } from './canvasActions';
 import { expectFieldFocus } from './fieldFocus';
 import { expect, test, Page, TestInfo } from '@playwright/test';
@@ -223,9 +224,7 @@ for (const viewport of [
     await expect(
       page.getByText(/Seleziona le feature del modello\./),
     ).toHaveCount(0);
-    await expect(
-      page.getByText('Anteprima pronta', { exact: true }),
-    ).toBeVisible();
+    await waitForPreview(page);
     await capture(page, info, 'experiment-initial-dark');
     await closeCatalog(page);
     await openCatalog(page, 'Features');

@@ -72,6 +72,11 @@ it('moves repeated algorithms and the entire baseline without changing their obj
   expect(change.mock.calls[1][0].algorithms[0]).toBe(
     editor.config.algorithms[1],
   );
+  editor.config.targetTransforms = ['Log1pTarget', 'SqrtTarget'];
+  act(() => result.current.moveTarget(1, 0));
+  expect(change).toHaveBeenLastCalledWith({
+    targetTransforms: ['SqrtTarget', 'Log1pTarget'],
+  });
 });
 it('keeps feature order local and reconciles removals and additions', () => {
   const { result, editor, change, rerender } = setup();

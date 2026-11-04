@@ -69,11 +69,7 @@ test('composes 34 experiments and keeps the footer reachable after desktop resiz
     await confirmCanvas(page);
     await closeCatalog(page);
     await addBaseline(page);
-    await expect(
-      page.getByText('34 esperimenti · 68 valutazioni sui fold', {
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expect(page.getByText(/valutazioni sui fold/)).toHaveCount(0);
     const launch = page.getByRole('button', {
       name: 'Lancia Esperimento',
       exact: true,

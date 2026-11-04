@@ -6,6 +6,7 @@ import {
   addModel,
   confirmCanvas,
   closeCatalog,
+  waitForPreview,
 } from './canvasActions';
 
 async function sheet(
@@ -57,9 +58,7 @@ async function sheet(
   await page
     .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
     .click();
-  await expect(
-    page.getByText('Anteprima pronta', { exact: true }),
-  ).toBeVisible();
+  await waitForPreview(page);
 }
 async function drag(
   page: Page,
@@ -105,9 +104,7 @@ test('shows the requested vertical pipeline and preserves toolbar, footer and ic
     .getByRole('button', { name: 'category', exact: true })
     .click();
   await confirmCanvas(page);
-  await expect(
-    page.getByText('Anteprima pronta', { exact: true }),
-  ).toBeVisible();
+  await waitForPreview(page);
   for (const name of ['a', 'b', 'c', 'd', 'e']) await addFeature(page, name);
   await addModel(page, 'LightGBM');
   await closeCatalog(page);
@@ -120,8 +117,18 @@ test('shows the requested vertical pipeline and preserves toolbar, footer and ic
   );
   expect(first.x).toBe(second.x);
   expect(second.y).toBeGreaterThan(first.y + first.height);
+  const featureBox = (await page
+    .locator('.canvas-node.slot-feature')
+    .first()
+    .boundingBox())!;
+  const modelBox = (await page
+    .locator('.canvas-node.slot-model')
+    .first()
+    .boundingBox())!;
+  expect(featureBox.x).toBeGreaterThan(first.x);
+  expect(modelBox.x).toBeGreaterThan(featureBox.x);
   await expect(page.locator('.canvas-node.slot-feature')).toHaveCount(5);
-  // A straight vertical SVG edge has a zero-width bounding box despite its visible stroke.
+  await expect(page.locator('.react-flow__edge-path')).toHaveCount(2);
   await expect
     .poll(() =>
       page
@@ -135,6 +142,9 @@ test('shows the requested vertical pipeline and preserves toolbar, footer and ic
   await expect(icon).toHaveAttribute('width', '64');
   await expect(icon).toHaveAttribute('height', '64');
   await nodes.first().hover();
+  await expect(
+    page.getByRole('tooltip').locator('.experiment-tooltip-card'),
+  ).toBeVisible();
   await expect(page.getByRole('tooltip')).toContainText('average');
   await page.mouse.move(0, 0);
   await page.screenshot({ path: info.outputPath('experiment-sheet.png') });
@@ -259,6 +269,13 @@ test('commits algorithm order but only displays feature order, cancels invalid d
   await expect(page.getByRole('dialog', { name: 'XGBoost' })).toHaveCount(1);
   await confirmCanvas(page);
   await expect(models).toHaveCount(3);
+  for (const name of ['Log1pTarget', 'SqrtTarget']) {
+    await addCanvasItem(page, 'Trasformazioni Target', name);
+    await confirmCanvas(page);
+  }
+  const targets = page.locator('.canvas-node.slot-target');
+  await drag(page, targets.nth(1), targets.nth(0));
+  await expect(targets.first()).toHaveAttribute('aria-label', '√x');
   let payload: Record<string, unknown> = {};
   await page.route('**/experiment-batches', async (route) => {
     payload = route.request().postDataJSON();
@@ -271,6 +288,7 @@ test('commits algorithm order but only displays feature order, cancels invalid d
   await expect(page.getByRole('alert')).toContainText('Captured configuration');
   expect(payload).toMatchObject({
     common: { features: ['a', 'b', 'c'] },
+    targetTransforms: ['SqrtTarget', 'Log1pTarget'],
     algorithms: [
       { modelAlgorithm: 'LightGBM' },
       { modelAlgorithm: 'XGBoost', hyperparameters: { n_estimators: 2 } },
@@ -294,7 +312,8 @@ test('contains long feature names and fits long groups while keeping exact featu
   await nodes.last().focus();
   await expect(nodes.last()).toBeInViewport();
   await expect(nodes.last().locator('strong')).toHaveText(names[7]);
-  await expect(page.getByRole('tooltip')).toContainText('Float64 · Originale');
+  await expect(page.getByRole('tooltip')).toContainText('Float64');
+  await expect(page.getByRole('tooltip')).toContainText('Originale');
   await expect(
     page.getByRole('button', { name: 'Tutte le categorie' }),
   ).toBeInViewport();

@@ -1,10 +1,11 @@
-import { openCatalog } from './canvasActions';
 import { projectDataset } from './datasetFixture';
 import {
   addCanvasItem,
   closeCatalog,
   confirmCanvas,
   launch,
+  openCatalog,
+  waitForPreview,
 } from './canvasActions';
 import { expect, Page, test } from '@playwright/test';
 
@@ -88,9 +89,7 @@ for (const problem of ['regression', 'binary'] as const) {
           .click();
       await page.getByLabel('suffix', { exact: true }).fill('_sq');
       await confirmCanvas(page);
-      await expect(
-        page.getByText('Anteprima pronta', { exact: true }),
-      ).toBeVisible({ timeout: 30000 });
+      await waitForPreview(page);
       await openCatalog(page, 'Features');
       for (let i = 0; i < 10; i++) {
         await page

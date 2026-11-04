@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { useReactFlow, type NodeChange } from '@xyflow/react';
+import { useReactFlow, type NodeChange, type XYPosition } from '@xyflow/react';
 import type { ExperimentFlowNode } from '../components/experimentFlow';
 
 export function useExperimentViewport(
   base: ExperimentFlowNode[],
   container: RefObject<HTMLDivElement | null>,
   paused: boolean,
+  positions: Record<string, XYPosition> = {},
 ) {
   const flow = useReactFlow<ExperimentFlowNode>();
   const [geometry, setGeometry] = useState<
@@ -33,10 +34,13 @@ export function useExperimentViewport(
   }, [signature, resize, paused, flow, geometry]);
   return {
     flow,
-    nodes: base.map((node) => ({ ...node, measured: geometry[node.id] })),
-    onNodesChange: (changes: NodeChange<ExperimentFlowNode>[]) => {
-      setGeometry((previous) => updatedGeometry(previous, changes));
-    },
+    nodes: base.map((node) => ({
+      ...node,
+      position: positions[node.id] || node.position,
+      measured: geometry[node.id],
+    })),
+    onNodesChange: (changes: NodeChange<ExperimentFlowNode>[]) =>
+      setGeometry((previous) => updatedGeometry(previous, changes)),
   };
 }
 function updatedGeometry(

@@ -23,6 +23,7 @@ export function useExperimentFlow(
     base,
     container,
     !!reorder.gesture || blocked,
+    reorder.positions,
   );
   useExperimentShortcuts({
     blocked,
@@ -38,13 +39,6 @@ export function useExperimentFlow(
       reorder.cancel();
     },
   });
-  const point = (event: MouseEvent | TouchEvent) =>
-    'clientX' in event
-      ? viewport.flow.screenToFlowPosition({
-          x: event.clientX,
-          y: event.clientY,
-        })
-      : null;
   return {
     ...viewport,
     ...selection,
@@ -66,12 +60,13 @@ export function useExperimentFlow(
       selection.setMenu(null);
       reorder.start(node);
     },
-    drag: (event: MouseEvent | TouchEvent) => reorder.point(point(event)),
-    stop: (event: MouseEvent | TouchEvent) => {
-      reorder.point(
-        insideViewport(event, container.current) ? point(event) : null,
-      );
-      reorder.commit();
+    drag: (_event: MouseEvent | TouchEvent, node: ExperimentFlowNode) =>
+      reorder.point(node.position),
+    stop: (event: MouseEvent | TouchEvent, node: ExperimentFlowNode) => {
+      if (insideViewport(event, container.current)) {
+        reorder.point(node.position);
+        reorder.commit();
+      } else reorder.cancel();
     },
   };
 }
@@ -80,7 +75,6 @@ function keyboardReorder(
   key: string,
   reorder: ReturnType<typeof useExperimentReorder>,
 ) {
-  if (node.data.kind === 'target') return false;
   if (key === 'Tab') {
     reorder.cancel();
     return false;

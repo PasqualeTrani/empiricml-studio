@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
-import { closeCatalog, confirmCanvas } from './canvasActions';
+import { closeCatalog, confirmCanvas, waitForPreview } from './canvasActions';
 import { Experiment } from '../../src/types/empiric';
 
 for (const width of [1440]) {
@@ -63,9 +63,7 @@ for (const width of [1440]) {
       await expect(
         page.getByRole('textbox', { name: 'Descrizione', exact: true }),
       ).toHaveValue(source.configuration.description);
-      await expect(
-        page.getByText('Anteprima pronta', { exact: true }),
-      ).toBeVisible({ timeout: 30000 });
+      await waitForPreview(page);
       await closeCatalog(page);
       await page
         .getByLabel('Canvas esperimento', { exact: true })

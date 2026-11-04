@@ -1,12 +1,27 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export function useExperimentTooltip(text: string) {
+export type ExperimentTooltipRow = {
+  label: string;
+  value: string;
+};
+
+export type ExperimentTooltipData = {
+  title: string;
+  category: string;
+  error?: string;
+  rows: ExperimentTooltipRow[];
+};
+
+export type TooltipContent = string | ExperimentTooltipData;
+
+export function useExperimentTooltip(content: TooltipContent) {
   const id = useId();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const active = typeof content === 'string' ? !!content : !!content.title;
   return {
     props: {
-      'aria-describedby': anchor ? id : undefined,
+      'aria-describedby': anchor && active ? id : undefined,
       onPointerEnter: (event: React.PointerEvent<HTMLElement>) =>
         setAnchor(event.currentTarget),
       onPointerLeave: (event: React.PointerEvent<HTMLElement>) => {
@@ -17,19 +32,20 @@ export function useExperimentTooltip(text: string) {
       onBlur: () => setAnchor(null),
     },
     tooltip:
-      anchor && text ? (
-        <ExperimentTooltip anchor={anchor} id={id} text={text} />
+      anchor && active ? (
+        <ExperimentTooltip anchor={anchor} id={id} content={content} />
       ) : null,
   };
 }
+
 function ExperimentTooltip({
   anchor,
   id,
-  text,
+  content,
 }: {
   anchor: HTMLElement;
   id: string;
-  text: string;
+  content: TooltipContent;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: 0, top: 0 });
@@ -70,7 +86,7 @@ function ExperimentTooltip({
       window.removeEventListener('scroll', update, true);
       window.removeEventListener('resize', update);
     };
-  }, [anchor, text]);
+  }, [anchor, content]);
   return createPortal(
     <div
       ref={ref}
@@ -79,8 +95,33 @@ function ExperimentTooltip({
       className="experiment-tooltip"
       style={position}
     >
-      {text}
+      <TooltipBody content={content} />
     </div>,
     document.body,
+  );
+}
+
+function TooltipBody({ content }: { content: TooltipContent }) {
+  if (typeof content === 'string') return <>{content}</>;
+  return (
+    <div className="experiment-tooltip-card">
+      <div className="experiment-tooltip-header">
+        <strong>{content.title}</strong>
+        <span className="experiment-tooltip-badge">{content.category}</span>
+      </div>
+      {content.error && (
+        <p className="experiment-tooltip-error">{content.error}</p>
+      )}
+      {!!content.rows.length && (
+        <dl className="experiment-tooltip-list">
+          {content.rows.map((row) => (
+            <div key={row.label} className="experiment-tooltip-row">
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }

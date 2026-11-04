@@ -68,6 +68,7 @@ export function ExperimentEditorPage({
       className="experiment-page"
       role="region"
       aria-label="Editor esperimento"
+      data-preview-ready={editor.previewReady}
     >
       <section className="editor-panel experiment-modal">
         <div inert={busy} aria-busy={busy} className="experiment-editable">
@@ -139,13 +140,6 @@ export function ExperimentEditorPage({
                 </label>
               </div>
             )}
-            <p role="status">{editor.previewStatus}</p>
-            {!config.features.length && <p>Seleziona almeno una feature.</p>}
-            <p>
-              {counts.total} esperimenti ·{' '}
-              {counts.total * (laboratory.partitionCount ?? laboratory.cvFolds)}{' '}
-              valutazioni sui fold
-            </p>
             {counts.error && <p role="alert">{counts.error}</p>}
             {error && <p role="alert">{error}</p>}
             {!!editor.preview?.invalidFeatures.length && (

@@ -43,6 +43,11 @@ export async function addFeature(page: Page, name: string) {
   await addCanvasItem(page, 'Features', name);
   await closeCatalog(page);
 }
+export async function waitForPreview(page: Page) {
+  await expect(
+    page.getByRole('region', { name: 'Editor esperimento' }),
+  ).toHaveAttribute('data-preview-ready', 'true', { timeout: 30000 });
+}
 export async function addStep(
   page: Page,
   transformer: string,
@@ -57,9 +62,7 @@ export async function addStep(
   await picker.getByRole('button', { name: feature, exact: true }).click();
   if (suffix) await page.getByLabel('suffix', { exact: true }).fill(suffix);
   await confirmCanvas(page);
-  await expect(page.getByText('Anteprima pronta', { exact: true })).toBeVisible(
-    { timeout: 30000 },
-  );
+  await waitForPreview(page);
 }
 export async function launch(page: Page) {
   await expect(

@@ -1,4 +1,4 @@
-"""Notebook subprocess supervision, isolated from ML imports and ETL previews."""
+"""Schema subprocess supervision, isolated from ML imports and ETL previews."""
 
 import json
 import multiprocessing
@@ -55,18 +55,18 @@ def check_process(job, memory, timing, query):
     deadline, timeout = timing
     if peak > budget:
         raise MemoryError(
-            f'Notebook subprocess exceeded {budget} bytes of memory; filter or simplify the data'
+            f'Schema subprocess exceeded {budget} bytes of memory; filter or simplify the data'
         )
     if time.monotonic() > deadline:
         raise TimeoutError(
-            f'Notebook {"query" if query else "generation"} exceeded {timeout} seconds'
+            f'Schema {"query" if query else "generation"} exceeded {timeout} seconds'
         )
     if not query:
         check_storage(storage_directory(job['notebookId'], job['id']))
     with session() as db:
         record = db.get(Record, job['id'])
         if record is None or record.data['status'] == 'cancelled':
-            raise InterruptedError('Notebook query cancelled')
+            raise InterruptedError('Schema query cancelled')
 
 
 def supervised_execute(job, kind):
@@ -95,7 +95,7 @@ def supervised_execute(job, kind):
             (DATA_DIR / 'notebook-worker.heartbeat').touch()
         if process.exitcode != 0 or not result_path.exists():
             raise ValueError(
-                'Notebook subprocess stopped without a complete result (memory or process limit)'
+                'Schema subprocess stopped without a complete result (memory or process limit)'
             )
         payload = json.loads(result_path.read_text())
         if 'error' in payload:

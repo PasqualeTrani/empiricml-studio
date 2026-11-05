@@ -271,7 +271,7 @@ it('requires a new preview after edits and preserves the original on failure', a
   });
   expect(
     screen
-      .getByRole('button', { name: 'Inserisci nel Notebook' })
+      .getByRole('button', { name: 'Inserisci nello Schema' })
       .hasAttribute('disabled'),
   ).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Rigenera' }));
@@ -407,7 +407,7 @@ it('requires a loaded PNG and confirms the identical preview resource', async ()
     />,
   );
   await act(() => vi.advanceTimersByTimeAsync(350));
-  const insert = screen.getByRole('button', { name: 'Inserisci nel Notebook' });
+  const insert = screen.getByRole('button', { name: 'Inserisci nello Schema' });
   expect(insert.hasAttribute('disabled')).toBe(true);
   const image = screen.getByRole('img');
   fireEvent.load(image);

@@ -1,4 +1,10 @@
-import { Database, GitBranch, Plus, Table2 } from 'lucide-react';
+import {
+  Database,
+  GitBranch,
+  Plus,
+  Table2,
+  LayoutDashboard,
+} from 'lucide-react';
 import { ConnectionCard, DatasetCard, EtlCard } from './DataCards';
 import { DataForms, DeleteDataResource } from './ProjectDataDialogs';
 import {
@@ -13,7 +19,15 @@ const subTabs: { id: DataSubTab; label: string; icon: typeof Database }[] = [
   { id: 'connections', label: 'Connessioni', icon: Database },
   { id: 'datasets', label: 'Dataset', icon: Table2 },
   { id: 'etl', label: 'ETL', icon: GitBranch },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
 ];
+
+const createLabels = {
+  connections: 'Nuova connessione',
+  datasets: 'Nuovo dataset',
+  etl: 'Nuovo ETL',
+  dashboard: 'Nuova dashboard',
+};
 
 export function ProjectData(props: ProjectDataProps) {
   const state = useProjectData(props);
@@ -72,11 +86,11 @@ export function ProjectData(props: ProjectDataProps) {
         </div>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || subTab === 'dashboard'}
           onClick={() => {
             if (subTab === 'connections') setEditingConnector('new');
             else if (subTab === 'datasets') setEditingDataset('new');
-            else void createEtl();
+            else if (subTab === 'etl') void createEtl();
           }}
           className="btn-primary primary-action group"
         >
@@ -84,11 +98,7 @@ export function ProjectData(props: ProjectDataProps) {
             size={16}
             className="transition group-hover:rotate-90 duration-300"
           />
-          {subTab === 'connections'
-            ? 'Nuova connessione'
-            : subTab === 'datasets'
-              ? 'Nuovo dataset'
-              : 'Nuovo ETL'}
+          {createLabels[subTab]}
         </button>
       </div>
 
@@ -129,6 +139,12 @@ export function ProjectData(props: ProjectDataProps) {
               ))}
             </div>
           )}
+        </div>
+      )}
+      {subTab === 'dashboard' && (
+        <div className="card p-16 text-center">
+          <h2>Dashboard</h2>
+          <p>Le dashboard arriveranno presto.</p>
         </div>
       )}
       <DataForms state={state} />

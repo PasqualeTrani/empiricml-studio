@@ -77,7 +77,7 @@ async function prepare(page: Page, datasetId: string) {
     .getByRole('button', { name: 'Aggiungi grafico', exact: true })
     .click();
   const builder = page.getByRole('dialog', {
-    name: 'Grafico Notebook',
+    name: 'Grafico Schema',
     exact: true,
   });
   await verifyEtlToolbar(page, builder);
@@ -148,9 +148,9 @@ for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table', 'pivot']) {
         .filter({ hasText: project.name })
         .click();
       await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-      await page.getByRole('tab', { name: 'Notebook', exact: true }).click();
+      await page.getByRole('tab', { name: 'Schema', exact: true }).click();
       await page
-        .getByRole('button', { name: 'Nuovo notebook', exact: true })
+        .getByRole('button', { name: 'Nuovo schema', exact: true })
         .click();
       const builder = await prepare(page, dataset.id);
       await builder.getByLabel('Tipo di grafico').selectOption(kind);
@@ -192,7 +192,7 @@ for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table', 'pivot']) {
         .getByRole('button', { name: 'Genera anteprima', exact: true })
         .click();
       await expect(
-        builder.getByRole('button', { name: 'Inserisci nel Notebook' }),
+        builder.getByRole('button', { name: 'Inserisci nello Schema' }),
       ).toBeEnabled({ timeout: 30000 });
       if (kind === 'table') {
         await expect(builder.getByText('60 righe · 2 colonne')).toBeVisible();
@@ -222,7 +222,7 @@ for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table', 'pivot']) {
         ? null
         : await builder.getByRole('img').getAttribute('src');
       await builder
-        .getByRole('button', { name: 'Inserisci nel Notebook' })
+        .getByRole('button', { name: 'Inserisci nello Schema' })
         .click();
       if (imageUrl)
         await expect(page.locator('.notebook-chart img')).toHaveAttribute(
@@ -252,7 +252,7 @@ for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table', 'pivot']) {
       ).toHaveLength(1);
       await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
       await page
-        .getByRole('button', { name: /Nuovo notebook Modificato/ })
+        .getByRole('button', { name: /Nuovo schema Modificato/ })
         .click();
       await expect(page.locator('.notebook-chart h3')).toHaveText(
         `Saved ${kind}`,
@@ -309,7 +309,7 @@ for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table', 'pivot']) {
             .snapshotId,
         ).toBe(oldId);
         await builder
-          .getByRole('button', { name: 'Inserisci nel Notebook' })
+          .getByRole('button', { name: 'Inserisci nello Schema' })
           .click();
         await expect(page.getByText('Salvato', { exact: true })).toBeVisible();
         expect(

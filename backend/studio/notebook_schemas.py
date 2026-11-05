@@ -1,4 +1,4 @@
-"""Notebook chart configuration contracts, independent of execution."""
+"""Schema chart configuration contracts, independent of execution."""
 
 from typing import Literal
 

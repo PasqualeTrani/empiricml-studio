@@ -95,18 +95,16 @@ test('notebook supports catalog, inline text, deletion, history, attachments and
   const project = await enter(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.getByRole('tab', { name: 'Notebook', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Nuovo notebook', exact: true })
-    .click();
+  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
+  await page.getByRole('button', { name: 'Nuovo schema', exact: true }).click();
   await expect(
-    page.getByRole('region', { name: 'Canvas Notebook' }),
+    page.getByRole('region', { name: 'Canvas Schema' }),
   ).toBeVisible();
   await page
-    .getByRole('textbox', { name: 'Titolo Notebook' })
+    .getByRole('textbox', { name: 'Titolo Schema' })
     .fill('Architecture');
   const catalog = page.getByRole('complementary', {
-    name: 'Elementi Notebook',
+    name: 'Elementi Schema',
   });
   await catalog
     .getByRole('button', { name: 'Rettangolo con testo', exact: true })
@@ -136,7 +134,7 @@ test('notebook supports catalog, inline text, deletion, history, attachments and
   await catalog
     .getByLabel('Aggancio inizio')
     .selectOption({ label: 'Source · destra' });
-  await page.getByRole('region', { name: 'Canvas Notebook' }).focus();
+  await page.getByRole('region', { name: 'Canvas Schema' }).focus();
   await page.keyboard.press('Delete');
   await expect(page.locator('.react-flow__edge')).toHaveCount(0);
   await page.getByRole('button', { name: 'Annulla', exact: true }).click();
@@ -159,9 +157,7 @@ test('notebook supports catalog, inline text, deletion, history, attachments and
     shapeId: diagram.definition.shapes[0].id,
     port: 'right',
   });
-  await page
-    .getByRole('button', { name: 'Nuovo notebook', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Nuovo schema', exact: true }).click();
   await expect(page.locator('.react-flow__node-shape')).toHaveCount(0);
   await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
   await page.getByRole('button', { name: /Architecture Modificato/ }).click();
@@ -202,7 +198,7 @@ test('notebook supports catalog, inline text, deletion, history, attachments and
   await expect(catalog.getByLabel('Aggancio inizio')).toHaveValue('');
   expect(errors).toEqual([]);
   const canvasBounds = await page
-    .getByRole('region', { name: 'Canvas Notebook' })
+    .getByRole('region', { name: 'Canvas Schema' })
     .boundingBox();
   const catalogBounds = await catalog.boundingBox();
   expect(catalogBounds!.y).toBeLessThan(canvasBounds!.y + 80);
@@ -282,15 +278,13 @@ test('canvas gestures preserve zoom coordinates, circle proportions and one-step
   await enter(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.getByRole('tab', { name: 'Notebook', exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Nuovo notebook', exact: true })
-    .click();
-  const canvas = page.getByRole('region', { name: 'Canvas Notebook' });
+  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
+  await page.getByRole('button', { name: 'Nuovo schema', exact: true }).click();
+  const canvas = page.getByRole('region', { name: 'Canvas Schema' });
   await page.locator('.react-flow__controls-zoomin').click();
   await page.locator('.react-flow__controls-zoomin').click();
   const catalog = page.getByRole('complementary', {
-    name: 'Elementi Notebook',
+    name: 'Elementi Schema',
   });
   await catalog
     .getByRole('button', { name: 'Cerchio con testo', exact: true })
@@ -362,7 +356,7 @@ test('canvas gestures preserve zoom coordinates, circle proportions and one-step
   await expect(page.locator('.react-flow__edge')).toHaveCount(4);
   await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
   await expect(
-    page.getByRole('button', { name: 'Nuovo notebook', exact: true }),
+    page.getByRole('button', { name: 'Nuovo schema', exact: true }),
   ).toBeFocused();
   expect(errors).toEqual([]);
 });
@@ -408,9 +402,9 @@ test('notebook modes guard edits and navigation, with mixed and box selection un
       },
     },
   });
-  await page.getByRole('tab', { name: 'Notebook', exact: true }).click();
+  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
   await page.getByRole('button', { name: /Modes Modificato/ }).click();
-  const canvas = page.getByRole('region', { name: 'Canvas Notebook' });
+  const canvas = page.getByRole('region', { name: 'Canvas Schema' });
   const nodes = page.locator('.react-flow__node-shape');
   const viewport = page.locator('.react-flow__viewport');
   await expect(nodes).toHaveCount(2);

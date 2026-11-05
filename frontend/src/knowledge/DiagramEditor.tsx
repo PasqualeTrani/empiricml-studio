@@ -85,7 +85,7 @@ function Canvas({
         className={`diagram-canvas ${tool === 'hand' ? 'diagram-hand-mode' : ''} ${locked ? 'diagram-locked' : ''}`}
         tabIndex={0}
         role="region"
-        aria-label="Canvas Notebook"
+        aria-label="Canvas Schema"
         onKeyDown={(event) => handleDiagramKey(event, state)}
         onDragOver={(event) => {
           if (!interactive) return;

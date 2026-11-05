@@ -1,0 +1,8 @@
+notebook==7.6.4
+jupyter-server==2.21.1
+jupyter-client==8.10.0
+jupyterlab==4.6.5
+nbformat==5.11.1
+docker==7.2.0
+sqlalchemy==2.0.48
+fastapi==0.135.1

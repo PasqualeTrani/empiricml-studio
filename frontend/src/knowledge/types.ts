@@ -75,3 +75,6 @@ export function payload(resource: Resource) {
     ? { title: resource.title, markdown: resource.markdown }
     : { title: resource.title, definition: resource.definition };
 }
+
+export type PythonNotebook = Summary & { resourceType: 'python-notebook' };
+export type KnowledgeResource = Resource | PythonNotebook;

@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.15.0 (2026-11-05)
+
+### Feat
+
+- add Python notebooks and project environments
+
 ## v2.14.0 (2026-11-05)
 
 ### Feat

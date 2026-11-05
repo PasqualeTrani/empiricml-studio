@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "empiricml-studio-jupyter"
+version = "1.0.0"
+requires-python = ">=3.12"
+
+[project.entry-points."jupyter_client.kernel_provisioners"]
+studio-container = "studio_jupyter.provisioner:ContainerProvisioner"
+
+[tool.setuptools.packages.find]
+include = ["studio_jupyter*", "studio_kernel*"]

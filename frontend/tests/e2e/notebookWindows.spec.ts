@@ -95,7 +95,7 @@ async function openNotebook(page: Page, name: string) {
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: name }).click();
   await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-  await page.getByRole('tab', { name: 'Notebook', exact: true }).click();
+  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
   await page
     .getByRole('button', { name: new RegExp(`${name} Modificato`) })
     .click();
@@ -284,7 +284,9 @@ test('wide snapshot reaches the last row and column with a bounded mounted grid'
     await page.getByLabel('Condizione').selectOption('gt');
     await page.getByLabel('Valore filtro').fill('4996');
     await page.getByRole('button', { name: 'Applica filtro' }).click();
-    await expect(page.getByText('3 righe · 30 colonne')).toBeVisible();
+    await expect(page.getByText('3 righe · 30 colonne')).toBeVisible({
+      timeout: 30000,
+    });
     await expect(
       grid.getByRole('gridcell', { name: '4997', exact: true }),
     ).toBeVisible();

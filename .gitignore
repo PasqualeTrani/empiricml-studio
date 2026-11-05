@@ -30,3 +30,6 @@ sources/*
 
 *.svg
 !frontend/src/assets/experiment/*.svg
+
+notebook/lib/
+notebook/labextension/

@@ -564,3 +564,29 @@
     transition: none;
   }
 }
+
+.studio-jupyter-frame {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: white;
+}
+
+.studio-environment {
+  position: fixed;
+  inset: 12% 4% 4% auto;
+  width: min(560px, 90vw);
+  max-height: 84vh;
+  overflow: auto;
+  padding: 24px;
+  z-index: 100;
+}
+
+.studio-environment form,
+.studio-environment label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block: 16px;
+}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 import type { Connector, ConnectorCatalog, Etl, ProjectDataset } from './types';
 
-export type DataSubTab = 'connections' | 'datasets' | 'etl';
+export type DataSubTab = 'connections' | 'datasets' | 'etl' | 'dashboard';
 
 export interface ProjectDataProps {
   projectId: string;
@@ -123,6 +123,7 @@ export function useProjectData({
     connections: connectors.length,
     datasets: datasets.length,
     etl: etls.length,
+    dashboard: 0,
   };
 
   const activeDataset =

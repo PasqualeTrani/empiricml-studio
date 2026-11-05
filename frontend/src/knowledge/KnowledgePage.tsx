@@ -5,10 +5,16 @@ import { formatTimestamp } from '../components/formatTimestamp';
 import './knowledge.css';
 import { exportMarkdown } from './markdownFiles';
 import { navigateStudio } from './navigation';
-import { collectionOf, payload, type Resource } from './types';
+import {
+  collectionOf,
+  payload,
+  type Resource,
+  type KnowledgeResource,
+} from './types';
 import { useAutosave } from './useAutosave';
 
 const DocumentEditor = lazy(() => import('./DocumentEditor'));
+const PythonNotebookPage = lazy(() => import('./PythonNotebookPage'));
 const DiagramEditor = lazy(() => import('./DiagramEditor'));
 const labels = {
   saved: 'Salvato',
@@ -19,6 +25,22 @@ const labels = {
 };
 
 export function KnowledgePage({
+  initial,
+  onClose,
+}: {
+  initial: KnowledgeResource;
+  onClose: () => void;
+}) {
+  if ('resourceType' in initial)
+    return (
+      <Suspense fallback={<p role="status">Caricamento Notebook…</p>}>
+        <PythonNotebookPage initial={initial} onClose={onClose} />
+      </Suspense>
+    );
+  return <LegacyKnowledgePage initial={initial} onClose={onClose} />;
+}
+
+function LegacyKnowledgePage({
   initial,
   onClose,
 }: {
@@ -68,7 +90,7 @@ function ResourcePage({
   return (
     <section
       className="knowledge-page"
-      aria-label={'markdown' in value ? 'Editor documento' : 'Editor Notebook'}
+      aria-label={'markdown' in value ? 'Editor documento' : 'Editor Schema'}
     >
       <header className="knowledge-page-header">
         <button
@@ -156,7 +178,7 @@ function ResourcePage({
             <>
               <input
                 autoFocus
-                aria-label="Titolo Notebook"
+                aria-label="Titolo Schema"
                 maxLength={240}
                 value={value.title}
                 onChange={(event) =>

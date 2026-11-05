@@ -17,8 +17,15 @@ function run(command, options) {
     env: {
       ...process.env,
       STUDIO_FRONTEND_PORT: '3001',
+      STUDIO_NOTEBOOK_PORT: '3003',
+      COMPOSE_PROJECT_NAME: 'empiricml-e2e',
+      STUDIO_DOCKER_SOCKET:
+        process.env.STUDIO_DOCKER_SOCKET ||
+        process.env.DOCKER_HOST?.replace('unix://', '') ||
+        '/var/run/docker.sock',
       STUDIO_SOURCE_DIR: './.e2e-sources',
       E2E_BASE_URL: 'http://localhost:3001',
+      E2E_CLEANUP: '1',
     },
   });
   if (result.status !== 0)
@@ -26,6 +33,14 @@ function run(command, options) {
 }
 try {
   const build = process.env.E2E_SKIP_BUILD === '1' ? [] : ['--build'];
+  if (build.length)
+    run('docker', [
+      ...args,
+      '--profile',
+      'notebook-build',
+      'build',
+      'python-kernel-image',
+    ]);
   run('docker', [...args, 'up', '-d', ...build, '--wait']);
   if (process.env.E2E_LOCAL_BROWSER === '1') {
     run('npx', [
@@ -34,7 +49,7 @@ try {
       '--config',
       'frontend/playwright.config.ts',
     ]);
-  } else
+  } else {
     run('docker', [
       ...args,
       '--profile',
@@ -44,6 +59,7 @@ try {
       '--rm',
       'browser-tests',
     ]);
+  }
 } finally {
   run('docker', [...args, 'down', '--volumes']);
 }

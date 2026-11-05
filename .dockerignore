@@ -6,3 +6,9 @@ node_modules
 .agents
 .aws
 .empiric-inspect
+
+notebook/lib
+notebook/labextension
+**/__pycache__
+**/.pytest_cache
+frontend/test-results

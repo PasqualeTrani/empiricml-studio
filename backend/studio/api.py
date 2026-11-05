@@ -33,6 +33,9 @@ from studio.knowledge_api import router as knowledge_router
 from studio.laboratories import create_laboratory
 from studio.metrics import METRIC_CATALOG
 from studio.native_lab import empty_results
+from studio.notebook_access import separate_notebook_origin
+from studio.project_environments import environment as project_environment
+from studio.python_notebook_api import router as python_notebook_router
 from studio.records import records, require
 from studio.schemas import (
     BaseExperimentsInput,
@@ -59,8 +62,10 @@ app = FastAPI(
     openapi_url='/api/v1/openapi.json',
     docs_url='/api/v1/docs',
 )
+app.middleware('http')(separate_notebook_origin)
 PREFIX = '/api/v1'
 app.include_router(knowledge_router)
+app.include_router(python_notebook_router)
 app.include_router(etl_router)
 app.include_router(browser_dataset_router)
 
@@ -120,7 +125,9 @@ def projects():
 @app.post(PREFIX + '/projects', status_code=201)
 def create_project(body: ProjectInput):
     with session() as db:
-        return {**insert(db, 'project', body.model_dump()), 'laboratories': []}
+        project = insert(db, 'project', body.model_dump())
+        project_environment(db, project['id'])
+        return {**project, 'laboratories': []}
 
 
 @app.get(PREFIX + '/datasets')

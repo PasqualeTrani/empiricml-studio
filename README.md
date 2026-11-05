@@ -440,7 +440,7 @@ are emitted under `frontend/test-results/` during the isolated end-to-end suite.
 Browser regression coverage targets desktop mouse/trackpad and keyboard use,
 with windows at least 1000px wide. The matrix includes 1000x360 short windows,
 resizing with unfinished inputs, focus and keyboard navigation, overflow and
-footer reachability, experiment canvas zoom/pan, and Notebook canvas navigation.
+footer reachability, experiment canvas zoom/pan, and Schema canvas navigation.
 The browser cases keep distinct functional workflows, including real backend
 training, binary classification, derived experiments, feature selection, and
 external test evaluation. Mobile/touch replicas are outside this test scope;
@@ -544,7 +544,7 @@ still require substantial computation. Each ETL owns one output Dataset, named f
 the ETL on its first execution. Subsequent runs add versions to that same Dataset.
 Outputs can feed other ETLs in the project.
 
-ETL and Notebook preparation share a guided dataflow workspace and a centered,
+ETL and Schema preparation share a guided dataflow workspace and a centered,
 wrapping toolbar with all 21 operations. Each button shows an external SVG and a
 hover/focus name; click, Enter/Space and drop all open the same configuration flow.
 Extract creates a separate dataflow after confirmation. Other operations require
@@ -670,7 +670,7 @@ vectors; the Best medal also appears next to its native ID in compact mode.
 The pencil beside the catalog switches between transformations and annotation
 editing. Both share one viewport and keep annotations visible. Annotation mode
 allows selecting ETL nodes as references and moving source/merge groups. The toolbar
-shares Notebook's ten text, shape, arrow, line and bracket tools, colors, text
+shares Schema's ten text, shape, arrow, line and bracket tools, colors, text
 styles, dimensions, multi-selection, deletion, hand and lock modes. Undo/redo
 applies only to annotations, with one operation per gesture. Keyboard shortcuts
 belong to the active canvas and leave text fields and dialogs alone.
@@ -688,7 +688,7 @@ through the existing ETL endpoints. Annotation changes mark the draft dirty but
 do not invalidate column analysis, previews or running requests. Legacy graphs
 remain read-only and opening definitions without annotations does not rewrite
 them. Annotation geometry and auxiliary anchors never enter the executable graph.
-Both ETL and Notebook chart preparation share horizontal layout, group movement,
+Both ETL and Schema chart preparation share horizontal layout, group movement,
 reorder and annotations. Annotation tools, properties and association occupy the same external frame as
 the node catalog. The pencil keeps a fixed position when switching modes, and
 annotation icons match the node catalog (32px icons in 44px buttons). Undo/redo
@@ -696,7 +696,7 @@ and annotation deletion use keyboard shortcuts (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or
 Ctrl/Cmd+Y, and Delete/Backspace); there is no history button row. Select permits source/merge movement;
 Hand, Lock and consultation prevent it. Associated notes follow moved nodes;
 free notes stay fixed. Layout and annotations are excluded from schema/preview
-signatures. Generate/Regenerate and Insert preserve them in Notebook snapshots.
+signatures. Generate/Regenerate and Insert preserve them in Schema snapshots.
 
 ## Install quality tools
 
@@ -957,11 +957,11 @@ jobs protect ancestors from deletion; completed histories cascade with the sourc
 Restarts interrupt running jobs and preserve queued jobs; failures publish no
 partial results. No SQL migration or rewriting of historical records is required.
 
-## Knowledge: Docs, Notebook and Dashboard
+## Knowledge: Docs, Schema and Notebook
 
-Each project has independent Docs and Notebook collections. Open a card to edit it
+Each project has independent Docs, Schema and Python Notebook collections. Open a card to edit it
 below the shared navbar, and return to the collection to restore the selected tab.
-Dashboard remains a placeholder. Resource deletion uses a confirmation dialog;
+Dashboard is a placeholder under Data, after Connections, Dataset and ETL. Resource deletion uses a confirmation dialog;
 deleting a project also deletes its documents and diagrams.
 
 Docs uses a visual Markdown editor with headings, bold, italic, strikethrough,
@@ -980,7 +980,7 @@ Markdown delimiters while preserving supported formatting. Undo/redo applies to
 the current editing session. The sheet fills available width. The mode button
 shows a pencil while editing and a lock while reading; its tooltip describes the switch.
 
-Notebook has three exclusive toolbar modes: lock blocks all edits and navigation;
+Schema has three exclusive toolbar modes: lock blocks all edits and navigation;
 hand allows pan, zoom and fit but no edits, insertion, deletion or undo/redo;
 select allows editing and navigation. Choosing a tool activates it directly.
 In select mode, Shift/Ctrl/Cmd-click selects mixed shapes/connections; dragging
@@ -1011,16 +1011,16 @@ in SQLite. Dedicated collection/detail endpoints keep document bodies and
 versioned diagram JSON out of workspace polling. Technical canvas nodes are not
 persisted.
 
-### Notebook PNG charts and interactive snapshots
+### Schema PNG charts and interactive snapshots
 
 The chart dialog keeps **Prepara i dati → Configura il grafico → Genera
-anteprima → Inserisci nel Notebook**. Preparation shares the ETL catalog,
+anteprima → Inserisci nello Schema**. Preparation shares the ETL catalog,
 canvas, schema analysis and five-row node previews without publishing a Dataset
 or saving an ETL. Generation evaluates the complete ETL output.
 
 Trend, side-by-side Bars, Scatter and Histogram render on the server as
 1600 × 1000 PNGs using Matplotlib Agg. Polars selects and transforms the required
-columns; individual Series become NumPy arrays. The Notebook path does not use
+columns; individual Series become NumPy arrays. The Schema path does not use
 pandas, whole-frame NumPy conversion or observation dictionaries. Trends retain
 time ordering and missing-value gaps; bars reject duplicate categories within a
 series. Histograms aggregate the full input into 1–100 equal-width bins (default
@@ -1041,7 +1041,7 @@ The [TanStack Virtual grid](https://tanstack.com/virtual/latest/docs/introductio
 virtualizes both axes, keeps headers visible and requests at most 200 rows and
 20 columns at a time. Sorting and typed filters execute in Polars; the physical
 snapshot row index breaks sort ties and identifies full-cell requests. Each table
-caches at most five windows; the Notebook cache uses a conservative UTF-16 payload
+caches at most five windows; the Schema cache uses a conservative UTF-16 payload
 and row-overhead accounting capped at 16 MiB. Row navigation and 250,000-row scroll
 segments avoid browser scroll-height limits. Cells open selectable, copyable full
 values; values exceeding the inline budget explicitly offer a separate download.
@@ -1064,13 +1064,13 @@ Canvas versions and resource versions are independent. `formatVersion: 2`
 resources hold PNG or Parquet file descriptors, configuration, the ETL definition,
 source versions, generation timestamp and statistics. Files publish durably before
 record references. Failed/interrupted jobs remove their partial output. Resources
-remain until Notebook deletion to preserve undo; copies own independent files.
+remain until Schema deletion to preserve undo; copies own independent files.
 Legacy JSON snapshots remain readable without migration and load the original
 SVG/HTML renderer on demand. Explicit regeneration produces the new resource
 format; legacy aggregated tables cannot restore absent source detail.
 
 Generation and reading retain `/diagrams/{id}/charts` and
-`/diagrams/{id}/charts/{assetId}`. Additional Notebook-scoped routes are:
+`/diagrams/{id}/charts/{assetId}`. Additional Schema-scoped routes are:
 
 - `GET .../charts/{assetId}?summary=true` for lightweight canvas descriptors.
 - `GET .../charts/{assetId}/image` for immutable PNG delivery.
@@ -1104,7 +1104,7 @@ Data responses are capped at 1 MiB, reducing the returned window with an explici
 Subprocess supervision checks memory/disk/deadlines every 100 ms; the
 [Compose container limit](https://docs.docker.com/reference/compose-file/services/#mem_limit)
 is the additional hard memory protection. These are configurable resource budgets,
-not fixed input-row limits. Source deletion never removes saved Notebook content.
+not fixed input-row limits. Source deletion never removes saved Schema content.
 
 ### Persistent laboratory Best and execution controls
 
@@ -1146,3 +1146,96 @@ retain their behavior when the new execution options are absent.
 `POST /api/v1/projects/{id}/documents/upload` accepts multipart field `file`, returns
 the created document with status 201, and returns 422 without creation on validation
 failure. Document collection responses remain summary-only.
+
+### Python notebooks and project environments
+
+Knowledge's **Notebook** collection embeds the original Jupyter Notebook 7.6.4
+editor, backed by Jupyter Server 2.21.1. **Schema** retains the existing diagram,
+PNG chart and interactive snapshot features and their `/diagrams` and
+`notebook-chart` contracts. Python notebooks use independent
+`/api/v1/projects/{id}/python-notebooks` resources. The workspace poll includes
+neither their documents nor environment package inventories.
+
+Create a notebook or upload a standard `.ipynb`. Code cells use Python; Markdown
+cells keep native Jupyter editing and rendering. Raw cells and non-Python kernels
+are unsupported. Native menus, completion, execution, interrupt and restart remain
+available. Saving persists cells, output and metadata as immutable `.ipynb` files
+under `workspace:/data/python-notebooks`, with a transactional database revision
+pointer. A stale save fails explicitly; reload or use **Salva una copia** to retain
+local edits. Returning to Studio waits for a successful save. Imports do not run
+code or acquire trusted-output status. The document/output limit is 16 MiB.
+The native completion provider allows 30 seconds for cold Jedi responses under
+the kernel CPU budget; subsequent requests reuse its warm state.
+
+The kernel name opens **Ambiente del progetto**. Each project shares one persistent
+Miniforge Python 3.12 environment across its notebooks, while each notebook has a
+separate kernel session and variables. Project creation queues preparation; an
+idempotent worker also discovers existing projects. Preparation does not block
+Docs, Schema, Data or laboratories. The supported base includes EmpiricML 0.2.3
+(imported as `empml`), ipykernel, Polars and Pandas. Server requirements and kernel
+requirements are pinned separately in `notebook/`.
+
+Package installation accepts a package name and optional exact version. It builds
+and validates a candidate at its final versioned prefix before asking permission
+to stop affected kernels and discard their in-memory variables. Cancelling or a
+failed installation preserves the active environment. Reset recreates the base
+without deleting notebooks or saved output. Packages must have compatible wheels;
+arbitrary URLs, paths and shell commands are rejected. `%pip` and `%conda` direct
+the user to the environment panel. Active environments are mounted read-only.
+
+The Dataset panel inserts a loading cell without executing it. References include
+stable Dataset and version IDs; updates never silently select a newer version.
+`studio_data.load_dataset(dataset_id, version_id)` returns a Polars DataFrame;
+`format='pandas'` selects Pandas and `studio_data.scan_dataset(...)` returns a
+Polars LazyFrame. Available historical versions are read directly from the
+project's read-only Parquet mount. Restart the kernel to refresh its manifest
+when new versions are published. Missing, unready and foreign Dataset versions
+fail explicitly. Analysis does not publish or alter project Datasets.
+
+Code-cell timers distinguish queued, running, completed, failed and interrupted
+requests. Durations use kernel/server clocks, excluding queue wait. The browser
+refreshes the display every 100 ms; completed timings are saved in notebook
+metadata. Reconnection reads active request state from the runtime service;
+an unexpectedly terminated kernel shows interruption without a fabricated end
+time. No cell is automatically rerun after service failure.
+
+`make up` builds the kernel image before starting the services. The `jupyter`
+manager is the only notebook component with Docker control access. Kernel
+containers run without privileges or networking, with a read-only system and
+project environment, a project-only Dataset mount and bounded temporary work
+space. The installer receives only its candidate prefix, without project data,
+notebooks or application credentials. A wheel-only downloader has network access;
+installation and package import validation run without networking.
+
+The notebook gateway uses a separate browser origin on port **3002**, configurable
+with `STUDIO_NOTEBOOK_PORT` or an explicit `STUDIO_NOTEBOOK_ORIGIN`. Keep both the
+Studio and Notebook forwarded ports private in Codespaces and authenticate to
+both forwarded origins before embedding. The loading view provides **Autorizza
+Notebook** and **Riprova apertura** for GitHub's initial access confirmation.
+Short-lived launch grants create
+project-scoped HttpOnly cookies; native HTTP and WebSocket requests are checked
+at the gateway. Studio rejects API requests from the notebook origin. Parent/frame
+messages validate both origin and source window.
+
+Default resource controls are `STUDIO_MAX_KERNELS=2`,
+`STUDIO_KERNEL_MEMORY=1g`, `STUDIO_KERNEL_CPUS=0.5`,
+`STUDIO_KERNEL_IDLE_SECONDS=1800`, `STUDIO_INSTALL_MEMORY=1g`,
+`STUDIO_INSTALL_CPUS=0.5`, `STUDIO_INSTALL_TIMEOUT=1200` and
+`STUDIO_OUTPUT_BYTES=8388608`. The single installer lane has a separate budget.
+Idle culling excludes busy kernels and kernels with connected editors. Kernel
+work space is 256 MiB, temporary files 128 MiB, and the shared runtime volume
+256 MiB. Saves reserve `STUDIO_NOTEBOOK_MIN_FREE_BYTES=268435456` of free disk;
+candidate preparation requires `STUDIO_ENVIRONMENT_MIN_FREE_BYTES=3221225472`.
+Allow additional persistent storage for each project's environment and notebook
+revisions before enabling Notebook on a large workspace.
+
+Back up the `workspace` and `python-environments` named volumes together while
+services are stopped. The `python-runtime` volume contains ephemeral IPC sockets
+and active timing state and must not be restored as running sessions. Deleting
+notebooks/projects stops their containers and removes their owned storage through
+reconciliation. Cleanup is scoped to the Compose instance's labels. `make test`
+includes real Docker kernel and environment tests with unique disposable volumes;
+`NOTEBOOK_TEST_DOCKER_HOST` can select an isolated local Unix-socket daemon for
+that suite without changing the backend test daemon. `STUDIO_DOCKER_SOCKET`
+selects the manager socket when using a separate local daemon. Browser fixtures
+release their projects after verification.

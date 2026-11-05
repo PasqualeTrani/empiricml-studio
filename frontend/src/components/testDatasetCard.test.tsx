@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { LaboratoryDetailView } from './LaboratoryDetailView';
 import { Laboratory, Project } from '../types/empiric';
@@ -147,7 +153,7 @@ it('keeps errors actionable and blocks dismissal while association is pending', 
   expect(
     screen.getByRole('button', { name: 'Annulla' }).hasAttribute('disabled'),
   ).toBe(true);
-  fail(new Error('Incompatible dataset'));
+  await act(async () => fail(new Error('Incompatible dataset')));
   expect((await screen.findByRole('alert')).textContent).toContain(
     'Incompatible dataset',
   );

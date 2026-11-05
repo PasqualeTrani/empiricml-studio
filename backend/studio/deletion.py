@@ -55,7 +55,7 @@ def delete_record(db, identifier):
             remove_artifacts(child.id)
         elif child.kind == 'experiment':
             remove_artifacts(f'{child.parent_id}/{child.id}')
-        cleanup_etl_artifacts(child)
+        cleanup_etl_artifacts(child, db)
         db.delete(child)
 
 

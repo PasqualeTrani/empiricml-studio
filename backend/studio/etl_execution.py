@@ -12,7 +12,7 @@ from studio.browser_inputs import cleanup_input, input_path
 from studio.connector_secrets import safe_error
 from studio.connectors import connector, extract, scan_file
 from studio.dataset_paths import dataset_path
-from studio.db import DATA_DIR, Record, insert, insert_record, now, session, update
+from studio.db import DATA_DIR, Record, insert_record, now, session, update
 from studio.etl_graph import compile_graph
 from studio.etl_schemas import FileExtract
 from studio.serialization import json_safe
@@ -159,13 +159,13 @@ def controlled_execute(job, kind):
 
 
 def process_etl(job, kind):
+    if kind == 'notebook-run':
+        from studio.notebook_execution import process_notebook
+
+        return process_notebook(job, kind)
     try:
         result = controlled_execute(job, kind)
         with session() as db:
-            if kind == 'notebook-run':
-                owner = db.get(Record, job['id']).parent_id
-                resource = insert(db, 'notebook-chart', result, owner)
-                result = {'snapshotId': resource['id']}
             if kind in {'etl-run', 'dataset-refresh'}:
                 if not dataset_path(result).is_file():
                     raise ValueError('Output file is missing')

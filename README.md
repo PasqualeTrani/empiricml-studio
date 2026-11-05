@@ -1011,47 +1011,100 @@ in SQLite. Dedicated collection/detail endpoints keep document bodies and
 versioned diagram JSON out of workspace polling. Technical canvas nodes are not
 persisted.
 
-### Static Notebook charts
+### Notebook PNG charts and interactive snapshots
 
-The trend button opens a large dialog with **Prepara i dati** and
-**Configura il grafico**. Data preparation shares the ordinary ETL catalog,
-canvas, node dialogs, schema analysis and five-row node previews. It accepts
-an Extract-only graph and never saves an ETL or publishes a Dataset. Chart
-execution uses the complete output, independently of the node preview.
+The chart dialog keeps **Prepara i dati → Configura il grafico → Genera
+anteprima → Inserisci nel Notebook**. Preparation shares the ETL catalog,
+canvas, schema analysis and five-row node previews without publishing a Dataset
+or saving an ETL. Generation evaluates the complete ETL output.
 
-Five chart types are available: Trend (numeric or temporal X), side-by-side
-Bars (categorical X), Scatter (numeric X/Y), equal-width Histogram (1–100 bins,
-default 20), and Table/Pivot (ordered columns, 50 rows per page). Trend, Bars
-and Scatter support multiple measures and optional series grouping. They do
-not aggregate: duplicate categories in a bar series require explicit ETL
-aggregation. Prepare pivots in the ETL. Missing and nonfinite observations
-are reported; lines preserve missing-value gaps and empty results have an
-explicit empty state. SVG charts expose values through hover and arrow keys.
+Trend, side-by-side Bars, Scatter and Histogram render on the server as
+1600 × 1000 PNGs using Matplotlib Agg. Polars selects and transforms the required
+columns; individual Series become NumPy arrays. The Notebook path does not use
+pandas, whole-frame NumPy conversion or observation dictionaries. Trends retain
+time ordering and missing-value gaps; bars reject duplicate categories within a
+series. Histograms aggregate the full input into 1–100 equal-width bins (default
+20). Missing/nonfinite observations are counted. There is no row sampling or
+silent truncation. The maximum is 100 combined group/measure series, with an
+explicit count and corrective suggestion on failure.
 
-Generate a preview and confirm **Inserisci nel Notebook** to insert or replace
-a chart as one undoable operation. Double-click or **Modifica grafico** reopens
-the dialog. **Rigenera** explicitly snapshots current Dataset versions at job
-submission. Source changes never update a saved chart automatically. Closing,
-cancelling, errors and obsolete responses leave the previous canvas unchanged.
+The preview is the final saved image. Insert is enabled only after its image
+loads successfully and links that same resource. Edits, errors and obsolete
+completions require another valid preview. The previous canvas element remains
+until confirmation; closing the dialog never inserts a result. Pan, zoom and
+resize preserve the image and its aspect ratio without rerunning generation.
+Images load on visibility, decode asynchronously and have immutable HTTP caching.
+Canvas reads request summary descriptors; the editor loads the full configuration.
 
-Notebook uses the existing `diagrams` identifiers and endpoints. Version-1
-canvases remain readable without migration on opening; inserting a chart uses
-version 2. Chart elements retain lightweight immutable resource references.
-Notebook-owned `notebook-chart` records hold only the rendering snapshot, ETL
-and chart configuration, source version IDs and generation timestamp; they load
-through dedicated endpoints, outside workspace polling. Old snapshots remain
-until Notebook deletion, supporting undo and concurrent editing. Copying a
-Notebook duplicates all referenced resources, including locally unsaved edits.
-Charts survive source deletion; new runs still require valid project-owned
-sources. Deleting a Notebook deletes its resources and jobs.
+**Tabella** stores the complete ETL output through streaming Parquet writes.
+The [TanStack Virtual grid](https://tanstack.com/virtual/latest/docs/introduction)
+virtualizes both axes, keeps headers visible and requests at most 200 rows and
+20 columns at a time. Sorting and typed filters execute in Polars; the physical
+snapshot row index breaks sort ties and identifies full-cell requests. Each table
+caches at most five windows; the Notebook cache uses a conservative UTF-16 payload
+and row-overhead accounting capped at 16 MiB. Row navigation and 250,000-row scroll
+segments avoid browser scroll-height limits. Cells open selectable, copyable full
+values; values exceeding the inline budget explicitly offer a separate download.
 
-Notebook schema and node-preview jobs belong to the preview worker; full chart
-runs use the main worker. They share ETL subprocess supervision, timeout,
-interruption recovery and active-source deletion protection. Each snapshot is
-limited to 10,000 total points, 20 series, 50,000 table cells and 2 MiB including
-configuration. Histogram limits apply to its aggregated bins. Exceeding a limit
-fails explicitly and asks for ETL filters or aggregation; there is no sampling,
-silent truncation, automatic refresh or cross-filtering.
+**Pivot** is independent of the ETL Pivot operation. Configure and reorder row
+and column dimensions, then select row count, sum, mean, minimum or maximum
+measures. Open/close groups, filter, sort and inspect contributing ETL rows.
+Details cannot recover rows removed by earlier ETL transformations. Measures
+exclude missing/nonfinite values and return null when no valid values remain.
+Totals aggregate the relevant original snapshot rows, including means. Queries
+window groups and resulting columns without constructing a dense pivot matrix.
+Default guardrails are 200 resulting columns (including totals) and 100,000
+groups at each requested level; errors suggest filtering or changing dimensions.
+**Anteprima sullo snapshot salvato** creates an immutable table/pivot view on the
+existing Parquet, without requiring the source datasets. Confirmation replaces
+one canvas reference and supports undo/redo. Group navigation and scrolling are
+transient consultation state.
+
+Canvas versions and resource versions are independent. `formatVersion: 2`
+resources hold PNG or Parquet file descriptors, configuration, the ETL definition,
+source versions, generation timestamp and statistics. Files publish durably before
+record references. Failed/interrupted jobs remove their partial output. Resources
+remain until Notebook deletion to preserve undo; copies own independent files.
+Legacy JSON snapshots remain readable without migration and load the original
+SVG/HTML renderer on demand. Explicit regeneration produces the new resource
+format; legacy aggregated tables cannot restore absent source detail.
+
+Generation and reading retain `/diagrams/{id}/charts` and
+`/diagrams/{id}/charts/{assetId}`. Additional Notebook-scoped routes are:
+
+- `GET .../charts/{assetId}?summary=true` for lightweight canvas descriptors.
+- `GET .../charts/{assetId}/image` for immutable PNG delivery.
+- `POST .../charts/{assetId}/queries` for row, pivot or full-cell jobs.
+- `DELETE .../queries/{queryId}` to cancel a superseded query.
+- `GET .../queries/{queryId}/cell` to download a requested large cell.
+- `POST .../charts/{assetId}/views` to validate and create an immutable saved view.
+
+The dedicated `notebook-worker` imports no ML training modules. It supervises one
+generation subprocess and one query subprocess concurrently, independently of the
+ETL preview worker. Job results use the existing polling protocol. Equivalent
+queries reuse cached results; cancelled consumers have separate job identities.
+Restarted running jobs become interrupted without automatic retries. Existing
+assets and the API remain available after a subprocess budget failure.
+
+| Setting                          | Default      | Purpose                                       |
+| -------------------------------- | ------------ | --------------------------------------------- |
+| `NOTEBOOK_CONTAINER_MEMORY`      | `2g`         | Compose memory and swap ceiling               |
+| `NOTEBOOK_PROCESS_MEMORY_BYTES`  | `805306368`  | 768 MiB resident-memory budget per subprocess |
+| `NOTEBOOK_TIMEOUT_SECONDS`       | `300`        | Generation deadline                           |
+| `NOTEBOOK_QUERY_TIMEOUT_SECONDS` | `30`         | Query/view deadline                           |
+| `NOTEBOOK_MAX_SNAPSHOT_BYTES`    | `2147483648` | 2 GiB per snapshot file                       |
+| `NOTEBOOK_MIN_FREE_BYTES`        | `1073741824` | Minimum free disk space during generation     |
+| `NOTEBOOK_QUERY_CACHE_BYTES`     | `268435456`  | Shared 256 MiB query-result cache             |
+| `NOTEBOOK_QUERY_CACHE_SECONDS`   | `600`        | Ten-minute query-result lifetime              |
+| `NOTEBOOK_MAX_PIVOT_COLUMNS`     | `200`        | Resulting pivot columns including totals      |
+| `NOTEBOOK_MAX_PIVOT_GROUPS`      | `100000`     | Groups per requested hierarchy level          |
+
+Data responses are capped at 1 MiB, reducing the returned window with an explicit
+`nextOffset`; full-cell downloads use their separate endpoint and cache budget.
+Subprocess supervision checks memory/disk/deadlines every 100 ms; the
+[Compose container limit](https://docs.docker.com/reference/compose-file/services/#mem_limit)
+is the additional hard memory protection. These are configurable resource budgets,
+not fixed input-row limits. Source deletion never removes saved Notebook content.
 
 ### Persistent laboratory Best and execution controls
 

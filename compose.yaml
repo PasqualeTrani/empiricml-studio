@@ -73,6 +73,40 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  notebook-worker:
+    image: empiricml-studio-backend
+    pull_policy: never
+    network_mode: service:api
+    command: [python, -m, studio.notebook_worker]
+    mem_limit: ${NOTEBOOK_CONTAINER_MEMORY:-2g}
+    memswap_limit: ${NOTEBOOK_CONTAINER_MEMORY:-2g}
+    environment:
+      DATA_DIR: /data
+      NOTEBOOK_PROCESS_MEMORY_BYTES: ${NOTEBOOK_PROCESS_MEMORY_BYTES:-805306368}
+      NOTEBOOK_TIMEOUT_SECONDS: ${NOTEBOOK_TIMEOUT_SECONDS:-300}
+      NOTEBOOK_QUERY_TIMEOUT_SECONDS: ${NOTEBOOK_QUERY_TIMEOUT_SECONDS:-30}
+      NOTEBOOK_MAX_SNAPSHOT_BYTES: ${NOTEBOOK_MAX_SNAPSHOT_BYTES:-2147483648}
+      NOTEBOOK_MIN_FREE_BYTES: ${NOTEBOOK_MIN_FREE_BYTES:-1073741824}
+      NOTEBOOK_QUERY_CACHE_BYTES: ${NOTEBOOK_QUERY_CACHE_BYTES:-268435456}
+      NOTEBOOK_QUERY_CACHE_SECONDS: ${NOTEBOOK_QUERY_CACHE_SECONDS:-600}
+      NOTEBOOK_MAX_PIVOT_COLUMNS: ${NOTEBOOK_MAX_PIVOT_COLUMNS:-200}
+      NOTEBOOK_MAX_PIVOT_GROUPS: ${NOTEBOOK_MAX_PIVOT_GROUPS:-100000}
+    volumes:
+      - workspace:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import time; from pathlib import Path; assert time.time()-Path('/data/notebook-worker.heartbeat').stat().st_mtime < 60",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
   frontend:
     build:
       context: .

@@ -157,3 +157,86 @@
 .chart-builder > footer > span {
   margin-right: auto;
 }
+
+.chart-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  object-fit: contain;
+  aspect-ratio: 8 / 5;
+}
+.chart-preview .chart-image {
+  height: auto;
+}
+.snapshot-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  font-size: 12px;
+  gap: 4px;
+}
+.snapshot-table-scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 160px;
+  height: 320px;
+  max-height: 600px;
+  contain: strict;
+  user-select: text;
+}
+.snapshot-table-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #071632;
+  font-weight: 600;
+}
+.snapshot-row,
+.snapshot-cell {
+  position: absolute;
+}
+.snapshot-cell {
+  top: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.snapshot-group {
+  position: sticky;
+  left: 0;
+  overflow: hidden;
+  background: #071632;
+  z-index: 1;
+  height: 32px;
+  padding: 5px;
+}
+.snapshot-table nav,
+.table-controls[open] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.snapshot-table input,
+.snapshot-table select {
+  background: #071632;
+  border: 1px solid var(--border-subtle);
+  max-width: 160px;
+}
+.snapshot-cell-detail,
+.pivot-detail {
+  padding: 8px;
+  border: 1px solid var(--border-subtle);
+  max-height: 400px;
+  overflow: auto;
+}
+.snapshot-cell-detail textarea {
+  width: 100%;
+  height: 120px;
+  background: #071632;
+}

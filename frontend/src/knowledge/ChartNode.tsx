@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { NodeResizer, type NodeProps } from '@xyflow/react';
 import { useDiagram } from './DiagramContext';
 import type { ShapeFlowNode } from './ShapeNode';
@@ -7,9 +8,27 @@ import { PORTS } from './geometry';
 import './charts.css';
 export function ChartNode({ data, selected }: NodeProps<ShapeFlowNode>) {
   const diagram = useDiagram();
-  const state = useChartAsset(diagram.notebookId || '', data.shape.snapshotId);
+  const element = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    });
+    if (element.current) observer.observe(element.current);
+    return () => observer.disconnect();
+  }, []);
+  const state = useChartAsset(
+    diagram.notebookId || '',
+    data.shape.snapshotId,
+    true,
+    visible,
+  );
   return (
     <div
+      ref={element}
       className="notebook-chart"
       style={{ borderColor: data.shape.color }}
       onDoubleClick={(event) => {
@@ -25,7 +44,11 @@ export function ChartNode({ data, selected }: NodeProps<ShapeFlowNode>) {
         onResizeEnd={diagram.end}
       />
       {state?.asset ? (
-        <ChartView key={state.asset.id} asset={state.asset} />
+        <ChartView
+          key={state.asset.id}
+          asset={state.asset}
+          notebookId={diagram.notebookId}
+        />
       ) : (
         <p role={state?.error ? 'alert' : 'status'}>
           {state?.error || 'Caricamento grafico…'}

@@ -32,7 +32,7 @@ export function ChartBuilder(props: {
       className="editor-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Grafico Notebook"
+      aria-label="Grafico Schema"
     >
       <section className="chart-builder">
         <header>
@@ -308,7 +308,7 @@ function ChartActions({
         disabled={busy || !ready}
         onClick={onConfirm}
       >
-        Inserisci nel Notebook
+        Inserisci nello Schema
       </button>
     </footer>
   );

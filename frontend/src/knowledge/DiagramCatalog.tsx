@@ -198,7 +198,7 @@ export function DiagramCatalog({
   updateConnection,
   addChart,
   inspector,
-  label = 'Elementi Notebook',
+  label = 'Elementi Schema',
 }: {
   addChart?: () => void;
   inspector?: ReactNode;

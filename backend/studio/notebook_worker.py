@@ -28,7 +28,7 @@ def recover():
                 update(
                     record,
                     status='interrupted',
-                    error='Notebook worker restarted; submit a new request to retry.',
+                    error='Schema worker restarted; submit a new request to retry.',
                     finishedAt=now(),
                 )
     shutil.rmtree(DATA_DIR / 'notebook-jobs', ignore_errors=True)

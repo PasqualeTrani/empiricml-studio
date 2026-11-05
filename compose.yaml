@@ -6,6 +6,9 @@ services:
       - '${STUDIO_FRONTEND_PORT:-3000}:3000'
     environment:
       DATA_DIR: /data
+      STUDIO_NOTEBOOK_PORT: ${STUDIO_NOTEBOOK_PORT:-3002}
+      STUDIO_NOTEBOOK_ORIGIN: ${STUDIO_NOTEBOOK_ORIGIN:-}
+      STUDIO_NOTEBOOK_MIN_FREE_BYTES: ${STUDIO_NOTEBOOK_MIN_FREE_BYTES:-268435456}
       ETL_TIMEOUT_SECONDS: ${ETL_TIMEOUT_SECONDS:-300}
       ETL_EXTERNAL_TIMEOUT_SECONDS: ${ETL_EXTERNAL_TIMEOUT_SECONDS:-60}
     volumes:
@@ -120,6 +123,54 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+  python-kernel-image:
+    profiles: [notebook-build]
+    image: empiricml-studio-python-kernel
+    build:
+      context: .
+      dockerfile: docker/python-kernel.Dockerfile
+  jupyter:
+    stop_grace_period: 30s
+    container_name: ${COMPOSE_PROJECT_NAME:-empiricml-studio}-jupyter
+    build:
+      context: .
+      dockerfile: docker/jupyter.Dockerfile
+    image: empiricml-studio-jupyter
+    ports:
+      - '${STUDIO_NOTEBOOK_PORT:-3002}:3002'
+    environment:
+      DATA_DIR: /data
+      STUDIO_MANAGER_CONTAINER: ${COMPOSE_PROJECT_NAME:-empiricml-studio}-jupyter
+      STUDIO_NOTEBOOK_INSTANCE: ${COMPOSE_PROJECT_NAME:-empiricml-studio}
+      STUDIO_MAX_KERNELS: ${STUDIO_MAX_KERNELS:-2}
+      STUDIO_KERNEL_MEMORY: ${STUDIO_KERNEL_MEMORY:-1g}
+      STUDIO_KERNEL_CPUS: ${STUDIO_KERNEL_CPUS:-0.5}
+      STUDIO_KERNEL_IDLE_SECONDS: ${STUDIO_KERNEL_IDLE_SECONDS:-1800}
+      STUDIO_INSTALL_MEMORY: ${STUDIO_INSTALL_MEMORY:-1g}
+      STUDIO_INSTALL_CPUS: ${STUDIO_INSTALL_CPUS:-0.5}
+      STUDIO_INSTALL_TIMEOUT: ${STUDIO_INSTALL_TIMEOUT:-1200}
+      STUDIO_OUTPUT_BYTES: ${STUDIO_OUTPUT_BYTES:-8388608}
+      STUDIO_NOTEBOOK_MIN_FREE_BYTES: ${STUDIO_NOTEBOOK_MIN_FREE_BYTES:-268435456}
+      STUDIO_ENVIRONMENT_MIN_FREE_BYTES: ${STUDIO_ENVIRONMENT_MIN_FREE_BYTES:-3221225472}
+    volumes:
+      - workspace:/data
+      - python-environments:/environments
+      - python-runtime:/runtime
+      - ${STUDIO_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import urllib.request; urllib.request.urlopen('http://localhost:3002/health')",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
   backend-tests:
     profiles: [test]
     image: empiricml-studio-backend
@@ -131,3 +182,9 @@ services:
       - /tmp/studio-tests
 volumes:
   workspace:
+  python-environments:
+  python-runtime:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=268435456

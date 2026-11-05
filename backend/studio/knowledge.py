@@ -21,7 +21,7 @@ def create(db, project_id, kind, body):
     if kind == 'diagram' and any(
         shape.kind == 'chart' for shape in body.definition.shapes
     ):
-        raise HTTPException(422, 'Copy charts through the Notebook copy endpoint')
+        raise HTTPException(422, 'Copy charts through the Schema copy endpoint')
     return insert(
         db,
         kind,

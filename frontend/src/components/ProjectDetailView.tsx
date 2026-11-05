@@ -12,7 +12,7 @@ import { ProjectData, type DataSubTab } from '../etl/ProjectData';
 import '../etl/etl.css';
 import type { Etl } from '../etl/types';
 import { KnowledgePage } from '../knowledge/KnowledgePage';
-import type { Resource } from '../knowledge/types';
+import type { KnowledgeResource as Resource } from '../knowledge/types';
 import type { Laboratory, Project } from '../types/empiric';
 import { CardDeleteButton } from './CardDeleteButton';
 import { KnowledgeSection } from './KnowledgeSection';

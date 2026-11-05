@@ -31,6 +31,12 @@ repos:
       - id: check-vcs-permalinks
       - id: check-xml
       - id: check-yaml
+        exclude: ^docker/compose\.e2e\.yaml$
+      - id: check-yaml
+        name: check Compose override YAML syntax
+        files: ^docker/compose\.e2e\.yaml$
+        # Compose's !reset tag is valid syntax but has no generic YAML constructor.
+        args: [--unsafe]
       - id: debug-statements
       - id: destroyed-symlinks
       - id: detect-aws-credentials

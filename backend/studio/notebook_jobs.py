@@ -1,4 +1,4 @@
-"""Notebook-owned jobs and immutable chart resources; no reusable datasets."""
+"""Schema-owned jobs and immutable chart resources; no reusable datasets."""
 
 import shutil
 from copy import deepcopy
@@ -53,7 +53,7 @@ def asset(db, notebook_id, asset_id):
     require(db, notebook_id, 'diagram')
     resource = require(db, asset_id, 'notebook-chart')
     if resource.parent_id != notebook_id:
-        raise HTTPException(404, 'Chart does not belong to this Notebook')
+        raise HTTPException(404, 'Chart does not belong to this Schema')
     return resource.data
 
 
@@ -137,7 +137,7 @@ def cancel_query(db, notebook_id, query_id):
     require(db, notebook_id, 'diagram')
     record = require(db, query_id, 'notebook-query')
     if record.parent_id != notebook_id:
-        raise HTTPException(404, 'Query does not belong to this Notebook')
+        raise HTTPException(404, 'Query does not belong to this Schema')
     if record.data['status'] in {'queued', 'running'}:
         update(record, status='cancelled', error='Query cancelled')
 

@@ -2,8 +2,12 @@ import { Trash2, Upload, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
 import '../knowledge/knowledge.css';
+import { COLLECTION_LABELS } from '../knowledge/collectionLabels';
 import { importMarkdown } from '../knowledge/markdownFiles';
-import type { Collection, Resource, Summary } from '../knowledge/types';
+import type {
+  KnowledgeResource as Resource,
+  Summary,
+} from '../knowledge/types';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { formatTimestamp } from './formatTimestamp';
 
@@ -18,7 +22,9 @@ function useKnowledgeSection({
   onOpen,
   refreshKey = 0,
 }: KnowledgeSectionProps) {
-  const [tab, setTab] = useState<Collection | 'dashboard'>('documents');
+  const [tab, setTab] = useState<'documents' | 'diagrams' | 'python-notebooks'>(
+    'documents',
+  );
   const [items, setItems] = useState<Summary[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -32,7 +38,6 @@ function useKnowledgeSection({
     if (loadedCollection.current !== collectionKey) setLoading(true);
     loadedCollection.current = collectionKey;
     setError('');
-    if (tab === 'dashboard') return;
     api<Summary[]>(`/projects/${projectId}/${tab}`)
       .then((result) => {
         if (active) {
@@ -99,8 +104,8 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
           {(
             [
               ['documents', 'Docs'],
-              ['diagrams', 'Notebook'],
-              ['dashboard', 'Dashboard'],
+              ['diagrams', 'Schema'],
+              ['python-notebooks', 'Notebook'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -115,17 +120,17 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
         </div>
         <KnowledgeActions state={state} />
       </div>
-      {tab !== 'dashboard' && (
+      {
         <h2 className="text-xl font-semibold mb-5">
-          {tab === 'documents' ? 'Docs' : 'Notebook'}
+          {COLLECTION_LABELS[tab].label}
         </h2>
-      )}
+      }
       {error && <p role="alert">{error}</p>}
       <KnowledgeCollection state={state} />
       <ConfirmDeleteModal
         isOpen={!!deleting}
-        title={tab === 'documents' ? 'Elimina documento' : 'Elimina notebook'}
-        itemType={tab === 'documents' ? 'documento' : 'notebook'}
+        title={COLLECTION_LABELS[tab].delete}
+        itemType={COLLECTION_LABELS[tab].singular}
         itemName={deleting?.title || ''}
         onCancel={() => setDeleting(null)}
         onConfirm={async () => {
@@ -152,25 +157,25 @@ function KnowledgeActions({
   const { tab, file, perform, projectId, busy } = state;
   return (
     <>
-      {tab !== 'dashboard' && (
+      {
         <div className="flex gap-2">
-          {tab === 'documents' && (
+          {tab !== 'diagrams' && (
             <>
               <input
                 ref={file}
                 type="file"
-                accept=".md,text/markdown"
+                accept={tab === 'documents' ? '.md,text/markdown' : '.ipynb'}
                 hidden
                 onChange={(event) => {
                   const selected = event.target.files?.[0];
                   event.target.value = '';
                   if (selected)
                     void perform(async () => {
-                      await importMarkdown(selected);
+                      if (tab === 'documents') await importMarkdown(selected);
                       const body = new FormData();
                       body.append('file', selected);
                       return api<Resource>(
-                        `/projects/${projectId}/documents/upload`,
+                        `/projects/${projectId}/${tab}/upload`,
                         { method: 'POST', body },
                       );
                     });
@@ -192,10 +197,7 @@ function KnowledgeActions({
               void perform(
                 () =>
                   post<Resource>(`/projects/${projectId}/${tab}`, {
-                    title:
-                      tab === 'documents'
-                        ? 'Nuovo documento'
-                        : 'Nuovo notebook',
+                    title: COLLECTION_LABELS[tab].create,
                   }),
                 event.currentTarget,
               )
@@ -206,10 +208,10 @@ function KnowledgeActions({
               className="new-experiment-plus"
               aria-hidden="true"
             />
-            {tab === 'documents' ? 'Nuovo documento' : 'Nuovo notebook'}
+            {COLLECTION_LABELS[tab].create}
           </button>
         </div>
-      )}
+      }
     </>
   );
 }
@@ -225,22 +227,14 @@ function KnowledgeCollection({
   const { tab, loading, items, busy, perform, setDeleting } = state;
   return (
     <>
-      {tab === 'dashboard' ? (
-        <div className="card p-16 text-center">
-          <h2>Dashboard</h2>
-          <p>Le dashboard arriveranno presto.</p>
-          <button disabled className="btn-secondary mt-6">
-            Nuova dashboard
-          </button>
-        </div>
-      ) : loading ? (
+      {loading ? (
         <p role="status">Caricamento…</p>
       ) : (
         <div className="knowledge-grid">
           {items.length === 0 && (
             <p>
-              Nessun {tab === 'documents' ? 'documento' : 'notebook'}. Crea il
-              primo per iniziare.
+              Nessun {COLLECTION_LABELS[tab].singular}. Crea il primo per
+              iniziare.
             </p>
           )}
           {items.map((item) => (
@@ -261,7 +255,7 @@ function KnowledgeCollection({
               </button>
               <button
                 className="card-delete"
-                aria-label={`Elimina ${tab === 'documents' ? 'documento' : 'notebook'} ${item.title}`}
+                aria-label={`Elimina ${COLLECTION_LABELS[tab].singular} ${item.title}`}
                 onClick={() => setDeleting(item)}
               >
                 <Trash2 size={16} />

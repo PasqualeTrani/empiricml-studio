@@ -1,4 +1,4 @@
-"""Immutable Notebook files; publication follows durable file completion."""
+"""Immutable Schema files; publication follows durable file completion."""
 
 import os
 import shutil
@@ -14,7 +14,7 @@ def storage_directory(notebook_id, job_id):
 def asset_path(descriptor):
     path = (DATA_DIR / descriptor['path']).resolve()
     if not path.is_relative_to((DATA_DIR / 'notebooks').resolve()):
-        raise ValueError('Invalid Notebook storage path')
+        raise ValueError('Invalid Schema storage path')
     return path
 
 
@@ -41,9 +41,9 @@ def check_storage(directory):
     minimum = int(os.environ.get('NOTEBOOK_MIN_FREE_BYTES', 1024**3))
     maximum = int(os.environ.get('NOTEBOOK_MAX_SNAPSHOT_BYTES', 2 * 1024**3))
     if shutil.disk_usage(DATA_DIR).free < minimum:
-        raise ValueError(f'Notebook free disk space fell below {minimum} bytes')
+        raise ValueError(f'Schema free disk space fell below {minimum} bytes')
     if directory.exists() and any(file_size(p) > maximum for p in directory.iterdir()):
-        raise ValueError(f'Notebook snapshot exceeded {maximum} bytes; filter the data')
+        raise ValueError(f'Schema snapshot exceeded {maximum} bytes; filter the data')
 
 
 def cleanup_job(job):

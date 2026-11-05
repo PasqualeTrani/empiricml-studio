@@ -55,6 +55,7 @@ def delete_record(db, identifier):
             remove_artifacts(child.id)
         elif child.kind == 'experiment':
             remove_artifacts(f'{child.parent_id}/{child.id}')
+        cleanup_python_notebook(child)
         cleanup_etl_artifacts(child, db)
         db.delete(child)
 
@@ -64,3 +65,16 @@ def protect_active_selection(db, record):
     selection = db.get(Record, selection_id) if selection_id else None
     if selection and selection.data['status'] in {'queued', 'running'}:
         raise HTTPException(409, 'Experiment belongs to an active feature selection')
+
+
+def cleanup_python_notebook(record):
+    if record.kind in {'python-notebook', 'project'}:
+        import shutil
+
+        from studio.db import DATA_DIR
+
+        directory = DATA_DIR / 'python-notebooks'
+        directory /= record.id if record.kind == 'project' else record.parent_id
+        if record.kind == 'python-notebook':
+            directory /= record.id
+        shutil.rmtree(directory, ignore_errors=True)

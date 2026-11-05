@@ -329,13 +329,19 @@ test('nested sources and merges move one component at zoom with mixed annotation
       await expect(canvas.locator('[data-id="free"]')).toHaveClass(/selected/);
       const before = await canvasPositions(page);
       const viewBefore = await viewport.getAttribute('style');
-      await origin.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+      // Finish scrolling before taking coordinates for the manual drag.
+      await origin.evaluate((node) =>
+        node.scrollIntoView({ block: 'center', behavior: 'instant' }),
+      );
       const bounds = await origin.boundingBox();
-      await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + 15);
+      await page.mouse.move(
+        bounds!.x + bounds!.width / 2,
+        bounds!.y + bounds!.height / 2,
+      );
       await page.mouse.down();
       await page.mouse.move(
         bounds!.x + bounds!.width / 2 + 25,
-        bounds!.y + 30,
+        bounds!.y + bounds!.height / 2 + 15,
         { steps: 12 },
       );
       await page.mouse.up();

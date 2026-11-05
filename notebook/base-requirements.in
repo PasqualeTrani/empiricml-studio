@@ -1,0 +1,4 @@
+empiricml==0.2.3
+ipykernel==7.4.0
+polars==2.0.0
+pandas==3.0.3

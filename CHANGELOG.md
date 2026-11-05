@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.14.0 (2026-11-05)
+
+### Feat
+
+- add Notebook PNG charts and interactive snapshots
+
 ## v2.13.0 (2026-11-04)
 
 ### Feat

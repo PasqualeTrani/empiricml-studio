@@ -67,8 +67,15 @@ def protect_active_jobs(db, deleting):
                     raise HTTPException(409, 'Resource is referenced by an active job')
 
 
-def cleanup_etl_artifacts(record):
-    if record.kind == 'dataset':
+def cleanup_etl_artifacts(record, db):
+    if record.kind == 'diagram':
+        from sqlalchemy import event
+        from studio.notebook_storage import remove_notebook_files
+
+        event.listen(
+            db, 'after_commit', lambda _: remove_notebook_files(record.id), once=True
+        )
+    elif record.kind == 'dataset':
         dataset_path(record.data).unlink(missing_ok=True)
     elif record.kind == 'project' and record.data.get('storageKey'):
         shutil.rmtree(

@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
+type Generated = { signature: string; asset: ChartAsset } | null;
 import { api } from '../api';
 import { awaitJob, type JobResult } from '../etl/awaitJob';
 import type { ChartAsset } from './chartTypes';
@@ -11,37 +19,27 @@ export function useChartGeneration(
 ) {
   const current = useRef(signature);
   current.current = signature;
-  const request = useRef<AbortController | null>(null);
+  const request = useRef(new AbortController());
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
     signature: string;
     asset: ChartAsset;
   } | null>(initial ? { signature, asset: initial } : null);
-  useEffect(() => () => request.current?.abort(), []);
-  useEffect(() => {
-    request.current?.abort();
-    setBusy(false);
-  }, [signature]);
+  useGenerationLifecycle(signature, request, setBusy, setResult);
   const generated = result?.signature === signature ? result.asset : null;
-  async function generate() {
-    request.current?.abort();
+  async function generate(useSnapshot = false) {
+    request.current.abort();
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
     setError('');
+    setResult(null);
     try {
-      const job = await api<JobResult<{ snapshotId: string }>>(
-        `/diagrams/${notebookId}/charts`,
-        {
-          method: 'POST',
-          body: signature,
-          signal: controller.signal,
-        },
-      );
-      const { snapshotId } = await awaitJob(job, controller.signal);
-      const asset = await api<ChartAsset>(
-        `/diagrams/${notebookId}/charts/${snapshotId}`,
-        { signal: controller.signal },
+      const asset = await generateAsset(
+        notebookId,
+        signature,
+        controller.signal,
+        useSnapshot ? initial?.id : undefined,
       );
       if (!controller.signal.aborted && current.current === signature)
         setResult({ signature, asset });
@@ -51,5 +49,48 @@ export function useChartGeneration(
       if (!controller.signal.aborted) setBusy(false);
     }
   }
-  return { busy, generated, result, generate };
+  return {
+    busy,
+    generated,
+    result,
+    generate,
+    invalidate: () => setResult(null),
+  };
+}
+
+async function generateAsset(
+  notebookId: string,
+  signature: string,
+  signal: AbortSignal,
+  snapshotId?: string,
+) {
+  const route = snapshotId ? `/${snapshotId}/views` : '';
+  const body = snapshotId
+    ? JSON.stringify(JSON.parse(signature).chart)
+    : signature;
+  const job = await api<JobResult<{ snapshotId: string }>>(
+    `/diagrams/${notebookId}/charts${route}`,
+    { method: 'POST', body, signal },
+  );
+  const result = await awaitJob(job, signal);
+  return api<ChartAsset>(
+    `/diagrams/${notebookId}/charts/${result.snapshotId}`,
+    { signal },
+  );
+}
+
+function useGenerationLifecycle(
+  signature: string,
+  request: RefObject<AbortController>,
+  setBusy: Dispatch<SetStateAction<boolean>>,
+  setResult: Dispatch<SetStateAction<Generated>>,
+) {
+  const previous = useRef(signature);
+  useEffect(() => () => request.current.abort(), [request]);
+  useEffect(() => {
+    request.current.abort();
+    setBusy(false);
+    if (previous.current !== signature) setResult(null);
+    previous.current = signature;
+  }, [signature, request, setBusy, setResult]);
 }

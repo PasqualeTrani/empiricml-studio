@@ -6,6 +6,7 @@ services:
     working_dir: /app
     volumes:
       - ./:/app
+      - ./node_modules:/app/node_modules:ro
     environment:
       E2E_BASE_URL: http://127.0.0.1:3000
     command: [npx, playwright, test, --config, frontend/playwright.config.ts]

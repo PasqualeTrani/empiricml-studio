@@ -6,7 +6,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ChartView } from './ChartView';
+import { LegacyChartView as ChartView } from './LegacyChartView';
 import { ChartBuilder } from './ChartBuilder';
 import { EMPTY_CHART, type ChartAsset } from './chartTypes';
 import { api, post } from '../api';
@@ -380,4 +380,43 @@ it('keeps a Notebook preview attached to its requested node after selecting anot
     screen.getByRole('heading', { name: 'Anteprima dati (Source)' }),
   ).toBeTruthy();
   expect(screen.getByText(/Anteprima obsoleta/)).toBeTruthy();
+});
+
+it('requires a loaded PNG and confirms the identical preview resource', async () => {
+  vi.useFakeTimers();
+  mockBuilder(Promise.resolve({}));
+  const implementation = vi.mocked(api).getMockImplementation()!;
+  const png = {
+    ...asset,
+    formatVersion: 2,
+    snapshot: { type: 'png' as const, missing: 0, observations: 1000000 },
+  };
+  vi.mocked(api).mockImplementation((path, options) =>
+    path === '/diagrams/notebook/charts/asset'
+      ? (Promise.resolve(png) as never)
+      : implementation(path, options),
+  );
+  const confirm = vi.fn();
+  render(
+    <ChartBuilder
+      notebookId="notebook"
+      projectId="project"
+      snapshotId="asset"
+      onClose={vi.fn()}
+      onConfirm={confirm}
+    />,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(350));
+  const insert = screen.getByRole('button', { name: 'Inserisci nel Notebook' });
+  expect(insert.hasAttribute('disabled')).toBe(true);
+  const image = screen.getByRole('img');
+  fireEvent.load(image);
+  expect(insert.hasAttribute('disabled')).toBe(false);
+  fireEvent.click(insert);
+  expect(confirm).toHaveBeenCalledWith(png);
+  fireEvent.error(image);
+  expect(insert.hasAttribute('disabled')).toBe(true);
+  expect(screen.getByRole('alert').textContent).toContain(
+    'Impossibile caricare',
+  );
 });

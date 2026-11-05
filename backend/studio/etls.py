@@ -16,7 +16,7 @@ from studio.records import records, require
 NOTEBOOK_PREVIEWS = {'notebook-preview', 'notebook-schemas'}
 ETL_JOBS = (
     NOTEBOOK_PREVIEWS
-    | {'notebook-run'}
+    | {'notebook-run', 'notebook-query'}
     | {'etl-run', 'etl-preview', 'connector-test', 'dataset-refresh'}
 )
 
@@ -95,11 +95,32 @@ def project_sources(db, project_id):
 
 
 def public_job(data):
+    if data.get('cacheKey') and data.get('status') == 'completed':
+        from studio.notebook_cache import read_result
+
+        result = read_result(data)
+        data = {**data, 'result': result}
+        if result is None:
+            data = {
+                **data,
+                'status': 'expired',
+                'error': 'Query expired; request the window again',
+            }
     return {
         key: value
         for key, value in data.items()
         if key
-        not in {'connectors', 'configuration', 'datasets', 'output', 'localInput'}
+        not in {
+            'connectors',
+            'configuration',
+            'datasets',
+            'output',
+            'localInput',
+            'asset',
+            'query',
+            'cacheKey',
+            'viewConfiguration',
+        }
     }
 
 

@@ -1,6 +1,12 @@
 import { verifyEtlToolbar } from './etlToolbar';
 import { expect, test, type Page, type Locator } from '@playwright/test';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', (route) =>
+    route.fulfill({ contentType: 'text/css', body: '' }),
+  );
+});
+
 async function waitJob(page: Page, id: string) {
   await expect
     .poll(
@@ -123,7 +129,7 @@ async function addColumn(group: Locator, value: string, index: number) {
   await group.getByRole('option', { name: value, exact: true }).click();
 }
 
-for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table']) {
+for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table', 'pivot']) {
   test(`Notebook ${kind}: prepare, preview, save, reopen and cancel edits`, async ({
     page,
   }) => {
@@ -149,7 +155,20 @@ for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table']) {
       const builder = await prepare(page, dataset.id);
       await builder.getByLabel('Tipo di grafico').selectOption(kind);
       await builder.getByLabel('Titolo', { exact: true }).fill(`Saved ${kind}`);
-      if (kind === 'table') {
+      if (kind === 'pivot') {
+        await addColumn(
+          builder.getByRole('group', { name: 'Dimensioni di riga' }),
+          'group',
+          1,
+        );
+        await builder
+          .getByRole('button', { name: 'Aggiungi misura', exact: true })
+          .click();
+        await builder.getByLabel('Aggregazione 1').selectOption('mean');
+        await builder
+          .getByRole('combobox', { name: 'Misura 1', exact: true })
+          .selectOption('y');
+      } else if (kind === 'table') {
         const fields = builder.getByRole('group', {
           name: 'Colonne in ordine',
         });
@@ -176,18 +195,40 @@ for (const kind of ['trend', 'bar', 'scatter', 'histogram', 'table']) {
         builder.getByRole('button', { name: 'Inserisci nel Notebook' }),
       ).toBeEnabled({ timeout: 30000 });
       if (kind === 'table') {
-        await expect(builder.getByText('1 / 2 · 60 righe')).toBeVisible();
-        await builder.getByRole('button', { name: 'Successiva' }).click();
-        await expect(builder.getByText('2 / 2 · 60 righe')).toBeVisible();
+        await expect(builder.getByText('60 righe · 2 colonne')).toBeVisible();
+        await builder.getByLabel('Vai alla riga').fill('60');
+        await builder.getByRole('button', { name: 'Vai', exact: true }).click();
+        await expect(
+          builder.getByRole('gridcell', { name: '118', exact: true }),
+        ).toBeVisible();
+      } else if (kind === 'pivot') {
+        await expect(
+          builder.getByRole('gridcell', { name: '60', exact: true }),
+        ).toBeVisible();
+        await builder
+          .getByRole('gridcell', { name: '60', exact: true })
+          .click();
+        await expect(
+          builder.getByRole('grid', { name: 'Righe di dettaglio ETL' }),
+        ).toBeVisible();
+        await builder.getByRole('button', { name: 'Chiudi dettaglio' }).click();
       } else if (kind !== 'histogram') {
         await expect(builder.getByRole('img')).toHaveAttribute(
           'aria-label',
           /120 valori/,
         );
       }
+      const imageUrl = ['table', 'pivot'].includes(kind)
+        ? null
+        : await builder.getByRole('img').getAttribute('src');
       await builder
         .getByRole('button', { name: 'Inserisci nel Notebook' })
         .click();
+      if (imageUrl)
+        await expect(page.locator('.notebook-chart img')).toHaveAttribute(
+          'src',
+          imageUrl,
+        );
       await expect(builder).toHaveCount(0);
       await expect(
         page.locator('.react-flow__node-chart.selected'),

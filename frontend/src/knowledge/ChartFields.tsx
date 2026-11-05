@@ -1,3 +1,4 @@
+import { PivotFields } from './PivotFields';
 import type { Column } from '../types/empiric';
 import { OrderedColumns } from '../etl/OperationFields';
 import { CHART_KINDS, type ChartConfig, type ChartKind } from './chartTypes';
@@ -39,7 +40,9 @@ export function ChartFields({
           ))}
         </select>
       </label>
-      {value.kind === 'table' ? (
+      {value.kind === 'pivot' ? (
+        <PivotFields value={value} onChange={onChange} columns={columns} />
+      ) : value.kind === 'table' ? (
         <fieldset>
           <legend>Colonne in ordine</legend>
           <OrderedColumns
@@ -94,8 +97,9 @@ export function ChartFields({
         </>
       )}
       <p>
-        Nessuna aggregazione automatica. Prepara aggregazioni e pivot nell’ETL.
-        Limiti: 10.000 punti, 20 serie, 50.000 celle, 2 MiB.
+        I grafici sono immagini statiche dei dati completi (massimo 100 serie).
+        Tabelle e pivot consultano lo snapshot salvato. Il dettaglio contiene
+        solo le righe dell’output ETL.
       </p>
     </div>
   );

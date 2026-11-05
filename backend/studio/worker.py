@@ -23,7 +23,11 @@ def worker_kinds():
     if os.environ.get('STUDIO_WORKER_ROLE') == 'preview':
         return ['etl-preview', *NOTEBOOK_PREVIEWS]
     return [
-        *(ETL_JOBS - {'etl-preview'} - NOTEBOOK_PREVIEWS),
+        *(
+            ETL_JOBS
+            - {'etl-preview', 'notebook-run', 'notebook-query'}
+            - NOTEBOOK_PREVIEWS
+        ),
         'experiment',
         'preview',
         'feature-importance',

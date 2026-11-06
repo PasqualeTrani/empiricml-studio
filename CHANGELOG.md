@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.15.1 (2026-11-06)
+
+### Refactor
+
+- remove unused frontend code and simplify onboarding
+
 ## v2.15.0 (2026-11-05)
 
 ### Feat

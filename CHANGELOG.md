@@ -2,6 +2,10 @@
 
 ## v2.15.1 (2026-11-06)
 
+### Fix
+
+- upgrade oauthlib to 4.0.1 to address CVE-2026-49272
+
 ### Refactor
 
 - remove unused frontend code and simplify onboarding

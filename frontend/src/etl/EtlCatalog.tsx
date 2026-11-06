@@ -3,24 +3,6 @@ import { OperationIcon } from './OperationIcon';
 
 export const ETL_DRAG_MIME = 'application/x-empiric-etl-operation';
 
-const CATEGORY_LABELS: Record<string, string> = {
-  source: 'Sorgente dati',
-  columns: 'Colonne',
-  filter: 'Filtro',
-  rows: 'Righe',
-  missing: 'Valori mancanti',
-  text: 'Testo',
-  date: 'Data / ora',
-  join: 'Join e unione',
-  aggregate: 'Aggregazione',
-  window: 'Finestra',
-  reshape: 'Reshape',
-};
-
-export function categoryLabel(category: string): string {
-  return CATEGORY_LABELS[category] || 'Trasformazione';
-}
-
 export function EtlCatalog({
   catalog,
   onAdd,

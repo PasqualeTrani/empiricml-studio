@@ -8,7 +8,9 @@ Follow AGENTS.md. Write repository content in English; preserve the existing Ita
 
 Development and user review take place in GitHub Codespaces. Leave the application running, verify port forwarding, and provide the forwarded HTTPS preview URL.
 
-Start with `make up` or `docker compose up -d --wait --build` so existing images are rebuilt from current sources; plain `docker compose up` can serve an older application. No local Node/Python installation, environment file, or manual database initialization is required. Verify served asset hashes against the new build. Keep forwarded ports private. `docker compose down` preserves user data.
+Start with `make up`: it builds the Python kernel image before rebuilding and starting application services. Direct `docker compose up` does not prepare the kernel image, and omitting `--build` can serve an older application. No local Node/Python installation, environment file, or manual database initialization is required. Verify served asset hashes against the new build. Keep forwarded ports 3000 and 3002 private. `make down` preserves user data; back up `workspace` and `python-environments` together with services stopped.
+
+Keep README.md as an English onboarding guide of 150–200 lines and approximately 1,500 words or fewer. Link to source/configuration for details rather than maintaining API inventories or implementation history. Treat `node_modules` (including its symlink) and `.e2e-sources` as dependencies/fixtures, not unused source code.
 
 Before creating any plan, check the [EmpiricML repository](https://github.com/PasqualeTrani/EmpiricML) - used by the backend. Say to the user you're checking the official repo.
 
@@ -176,7 +178,7 @@ Use `PRE_COMMIT_HOME=/tmp/empiricml-pre-commit` for a writable host hook cache a
 
 For host hooks, set `npm_config_cache=/tmp/empiricml-npm-cache` and `TMPDIR=/tmp/empiricml-hook-tmp`, creating both directories first. Plugin installation otherwise fills the workspace through npm's default cache; a shared `/tmp/qlty` owned by another user can block formatting.
 
-Qlty stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp` (README). Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
+Qlty stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp`; mount installed tools and repository source read-only for non-mutating checks. Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
 
 Trivy's `~/.cache/trivy` may point to a missing temporary directory. Read the symlink and restore its actual target if database downloads fail with `mkdir .../.cache/trivy: file exists`; retain database updates and the dependency hook. Keep the full database under `/tmp` and verify its actual path in scanner logs: the Qlty driver can ignore a shell `TRIVY_CACHE_DIR` override.
 

@@ -284,13 +284,6 @@ export interface HpoSettings {
   randomSeed: number;
   primaryMetric: string | null;
 }
-export interface HpoSummary {
-  launch: NonNullable<Experiment['launch']>;
-  total: number;
-  counts: Record<Experiment['status'], number>;
-  best: { experimentId: string; name: string; score: number } | null;
-  provisional: boolean;
-}
 export interface ImportanceFeature {
   feature: string;
   mean: number | null;

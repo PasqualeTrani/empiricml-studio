@@ -148,26 +148,6 @@ function ParameterInput({
   );
 }
 
-export function JsonField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (text: string) => void;
-}) {
-  return (
-    <label>
-      {label}
-      <textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
-  );
-}
-
 function parseParameter(text: string, type: string, structured: boolean) {
   if (structured) return JSON.parse(text);
   return /int|float/.test(type) ? Number(text) : text;

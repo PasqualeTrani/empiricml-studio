@@ -107,7 +107,7 @@ def connection(**values):
             'shapes': [shape()],
             'connections': [connection(start={'shapeId': 'shape', 'port': 'center'})],
         },
-        {'version': 3},
+        {'version': 4},
         {'version': True},
         {'shapes': [shape(orientation=False)]},
         {'shapes': [shape(bold='yes')]},

@@ -1,3 +1,4 @@
+import custom_function from './icons/custom_function.svg?no-inline';
 import extract from './icons/extract.svg?no-inline';
 import select from './icons/select.svg?no-inline';
 import drop from './icons/drop.svg?no-inline';
@@ -21,6 +22,7 @@ import unpivot from './icons/unpivot.svg?no-inline';
 import explode from './icons/explode.svg?no-inline';
 
 export const OPERATION_ICONS: Record<string, string> = {
+  custom_function,
   extract,
   select,
   drop,

@@ -1,5 +1,6 @@
 .PHONY: up down build logs test test-e2e check install-tools
 up:
+	docker compose down --remove-orphans
 	docker compose --profile notebook-build build python-kernel-image
 	docker compose up -d --wait --build
 install-tools:

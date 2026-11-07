@@ -10,7 +10,7 @@ from studio.analyses import evaluate_test, select_features
 from studio.best_experiment import execution_reference, promote_best
 from studio.db import DATA_DIR, Record, now, session, update
 from studio.etl_execution import cleanup_output, process_etl
-from studio.etls import ETL_JOBS, NOTEBOOK_PREVIEWS
+from studio.etls import ETL_JOBS
 from studio.experiment_evaluation import train_experiment
 from studio.feature_selection import fail_selection_children, run_selection
 from studio.importance import analyze_importance
@@ -21,13 +21,9 @@ logger = logging.getLogger(__name__)
 
 def worker_kinds():
     if os.environ.get('STUDIO_WORKER_ROLE') == 'preview':
-        return ['etl-preview', *NOTEBOOK_PREVIEWS]
+        return ['etl-preview']
     return [
-        *(
-            ETL_JOBS
-            - {'etl-preview', 'notebook-run', 'notebook-query'}
-            - NOTEBOOK_PREVIEWS
-        ),
+        *(ETL_JOBS - {'etl-preview'}),
         'experiment',
         'preview',
         'feature-importance',

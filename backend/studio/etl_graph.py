@@ -56,6 +56,21 @@ def node_inputs(node, edges):
             next(edge['source'] for edge in edges if edge['port'] == port)
             for port in ['left', 'right']
         ]
+    if operation == 'custom_function':
+        from studio.custom_code import validate_bindings
+
+        bindings = validate_bindings(node['parameters'].get('inputs'))
+        if (
+            {item['edgeId'] for item in bindings} != {edge['id'] for edge in edges}
+            or len(bindings) != len(edges)
+            or len({edge['source'] for edge in edges}) != len(edges)
+            or any(edge['port'] != 'input' for edge in edges)
+        ):
+            raise ValueError(
+                'inputs: custom function bindings must match distinct incoming edges'
+            )
+        sources = {edge['id']: edge['source'] for edge in edges}
+        return [sources[item['edgeId']] for item in bindings]
     if operation == 'union':
         if len(edges) < 2 or any(edge['port'] != 'input' for edge in edges):
             raise ValueError('inputs: union requires at least two inputs')

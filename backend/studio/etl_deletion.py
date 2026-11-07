@@ -12,11 +12,11 @@ from studio.records import records
 def protect_etl_dependencies(db, children):
     deleting = {record.id for record in children}
     if any(
-        record.kind == 'notebook-chart' and record.parent_id not in deleting
+        record.kind == 'diagram-image' and record.parent_id not in deleting
         for record in children
     ):
         raise HTTPException(
-            409, 'Chart resources are retained until their Notebook is deleted'
+            409, 'Image resources are retained until their Schema is deleted'
         )
     for dataset in records(db, 'project-dataset'):
         if dataset.id not in deleting and (
@@ -70,11 +70,9 @@ def protect_active_jobs(db, deleting):
 def cleanup_etl_artifacts(record, db):
     if record.kind == 'diagram':
         from sqlalchemy import event
-        from studio.notebook_storage import remove_notebook_files
+        from studio.diagram_images import remove_files
 
-        event.listen(
-            db, 'after_commit', lambda _: remove_notebook_files(record.id), once=True
-        )
+        event.listen(db, 'after_commit', lambda _: remove_files(record.id), once=True)
     elif record.kind == 'dataset':
         dataset_path(record.data).unlink(missing_ok=True)
     elif record.kind == 'project' and record.data.get('storageKey'):

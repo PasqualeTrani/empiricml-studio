@@ -276,6 +276,7 @@ OPERATIONS = [
             field('size', 'Dimensione finestra', 'number', 3),
         ],
     ),
+    ('custom_function', 'Funzione Custom', 'custom', []),
 ]
 
 
@@ -287,6 +288,14 @@ def etl_catalog():
 
 
 def parameters(operation, values):
+    if operation == 'custom_function':
+        from studio.custom_code import parameters as custom_parameters
+
+        return custom_parameters(values)
+    return catalog_parameters(operation, values)
+
+
+def catalog_parameters(operation, values):
     item = next(
         (item for item in etl_catalog() if item['operation'] == operation), None
     )

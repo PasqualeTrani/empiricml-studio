@@ -25,7 +25,7 @@ def cleanup_deleted_resources():
     with session() as db:
         project_ids = {record.id for record in records(db, 'project')}
         notebook_ids = {record.id for record in records(db, 'python-notebook')}
-    for container in containers.owned_containers():
+    for container in containers.owned_notebook_containers():
         labels = container.labels
         if labels.get(f'{containers.LABEL}.project') not in project_ids or (
             labels.get(f'{containers.LABEL}.role') == 'kernel'

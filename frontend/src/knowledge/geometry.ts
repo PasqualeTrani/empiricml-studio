@@ -23,10 +23,10 @@ export const CATALOG: { kind: ShapeKind | ConnectionKind; label: string }[] = [
 ];
 export const PORTS: Port[] = ['top', 'right', 'bottom', 'left'];
 export function attachable(shape: Shape) {
-  return ['circle', 'rectangle', 'diamond', 'chart'].includes(shape.kind);
+  return ['circle', 'rectangle', 'diamond', 'image'].includes(shape.kind);
 }
 export function textCapable(shape: Shape) {
-  return !['bracket', 'brace', 'chart'].includes(shape.kind);
+  return !['bracket', 'brace', 'image'].includes(shape.kind);
 }
 export function portPosition(shape: Shape, port: Port): Point {
   return {

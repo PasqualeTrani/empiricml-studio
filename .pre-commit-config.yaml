@@ -76,12 +76,15 @@ repos:
         name: Qlty formatting
         entry: qlty fmt --filter prettier,ruff --no-progress
         language: system
+        # Qlty startup repairs shared cache links; concurrent batches can race.
+        require_serial: true
         types:
           - text
       - id: qlty-lint
         name: Qlty lint
         entry: qlty check --no-fix --no-formatters --no-progress --filter eslint,stylelint,markdownlint,ruff,bandit
         language: system
+        require_serial: true
         types:
           - text
       - id: qlty-smells

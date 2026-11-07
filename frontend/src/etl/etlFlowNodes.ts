@@ -45,7 +45,9 @@ export function buildEtlNodes(context: NodeContext): GraphNode[] {
       selected: context.selected === node.id,
       data: {
         operation: node.operation,
-        flowName: !isTransform(node) ? context.names[node.id] : undefined,
+        flowName: !isTransform(node, context.definition)
+          ? context.names[node.id]
+          : undefined,
         incomplete: node.configured === false,
         label: node.label || entry?.label || node.operation,
         category: entry?.category || 'source',
@@ -110,7 +112,7 @@ export function buildEtlEdges({
       : false;
     return {
       ...edge,
-      type: connectionType(targetNode),
+      type: connectionType(definition, targetNode),
       selectable: false,
       focusable: false,
       deletable: false,
@@ -127,6 +129,9 @@ export function buildEtlEdges({
   });
 }
 
-function connectionType(node?: import('./types').EtlNode) {
-  return node && isMerge(node) ? 'step' : 'straight';
+function connectionType(
+  definition: import('./types').EtlDefinition,
+  node?: import('./types').EtlNode,
+) {
+  return node && isMerge(node, definition) ? 'step' : 'straight';
 }

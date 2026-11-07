@@ -184,7 +184,7 @@ def activate(state):
 
 
 def recover():
-    for container in containers.owned_containers():
+    for container in containers.owned_notebook_containers():
         container.remove(force=True)
     for state in reconcile():
         if state['operation']['status'] == 'running':

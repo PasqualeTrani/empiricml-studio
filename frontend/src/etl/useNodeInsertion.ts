@@ -1,3 +1,4 @@
+import { customParameters } from './customFunction';
 import { useState } from 'react';
 import { formatEtlError, nextNodeLabel } from './etlGraphHelpers';
 import { isMerge, proposedEdges } from './guidedDataflows';
@@ -15,7 +16,7 @@ type Insertion = { editing?: Proposal; choosing?: EtlNode; notice?: string };
 function proposeInsertion(
   entry: EtlOperation,
   definition: EtlDefinition,
-  flows: { id: string }[],
+  flows: { id: string; name: string }[],
 ): Insertion {
   const operation = entry.operation;
   if (operation !== 'extract' && !flows.length)
@@ -35,7 +36,10 @@ function proposeInsertion(
       notice:
         'Aggiungi almeno due dataflow distinti tramite Estrai prima di unirli.',
     };
-  if (operation !== 'extract' && (isMerge(node) || flows.length > 1))
+  if (
+    operation === 'custom_function' ||
+    (operation !== 'extract' && (isMerge(node) || flows.length > 1))
+  )
     return { choosing: node };
   return {
     editing: {
@@ -48,7 +52,7 @@ function proposeInsertion(
 export function useNodeInsertion(
   definition: EtlDefinition,
   catalog: EtlOperation[],
-  flows: { id: string }[],
+  flows: { id: string; name: string }[],
 ) {
   const [insertion, setInsertion] = useState<Insertion>({});
   const close = () => setInsertion({});
@@ -62,8 +66,14 @@ export function useNodeInsertion(
   }
   function choose(ids: string[]) {
     const node = insertion.choosing;
-    if (node)
-      setInsertion({ editing: { node, edges: proposedEdges(node, ids) } });
+    if (node) {
+      const edges = proposedEdges(node, ids);
+      const configured =
+        node.operation === 'custom_function'
+          ? { ...node, parameters: customParameters(edges, flows) }
+          : node;
+      setInsertion({ editing: { node: configured, edges } });
+    }
   }
   return { ...insertion, close, add, edit, choose };
 }

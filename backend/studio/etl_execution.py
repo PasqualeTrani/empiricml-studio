@@ -27,11 +27,15 @@ def execute(job, kind):
                 f'Connection test failed ({type(error).__name__}); verify settings and credentials'
             ) from None
     config = job['configuration']
-    if kind in {'etl-schemas', 'notebook-schemas'}:
+    if kind == 'etl-publish':
+        return materialize_output(
+            pl.scan_parquet(job['isolatedOutput']), job, 'etl-run'
+        )
+    if kind == 'etl-schemas':
         from studio.etl_analysis import analyze_graph
 
         return analyze_graph(config['definition'], job['datasets'], job['issues'])
-    target = job.get('nodeId') if kind in {'etl-preview', 'notebook-preview'} else None
+    target = job.get('nodeId') if kind == 'etl-preview' else None
     if kind == 'dataset-refresh':
         source = config['source']
         if job.get('localInput'):
@@ -46,11 +50,7 @@ def execute(job, kind):
         frame, disconnected = compile_graph(
             config['definition'], job['datasets'], target
         )
-    if kind == 'notebook-run':
-        from studio.notebook_charts import generate_chart
-
-        return generate_chart(frame, job)
-    if kind in {'etl-preview', 'notebook-preview'}:
+    if kind == 'etl-preview':
         result = frame.limit(5).collect()
         return {
             'columns': columns(result.schema),
@@ -117,6 +117,15 @@ def child_execute(job, kind, result_path):
 
 
 def controlled_execute(job, kind):
+    from studio.etl_isolation import has_custom, isolated_execute
+
+    definition = job.get('configuration', {}).get('definition')
+    if kind != 'etl-publish' and definition and has_custom(definition):
+        return isolated_execute(job, kind)
+    return supervised_execute(job, kind)
+
+
+def supervised_execute(job, kind):
     timeout = int(os.environ.get('ETL_TIMEOUT_SECONDS', '300'))
     directory = DATA_DIR / 'etl-jobs' / job['id']
     directory.mkdir(parents=True, exist_ok=True)
@@ -135,7 +144,7 @@ def controlled_execute(job, kind):
                 DATA_DIR
                 / (
                     'preview-worker.heartbeat'
-                    if kind in {'etl-preview', 'notebook-preview', 'notebook-schemas'}
+                    if kind == 'etl-preview'
                     else 'worker.heartbeat'
                 )
             ).touch()
@@ -159,10 +168,6 @@ def controlled_execute(job, kind):
 
 
 def process_etl(job, kind):
-    if kind == 'notebook-run':
-        from studio.notebook_execution import process_notebook
-
-        return process_notebook(job, kind)
     try:
         result = controlled_execute(job, kind)
         with session() as db:
@@ -206,6 +211,9 @@ def process_etl(job, kind):
 
 
 def cleanup_output(job, kind):
+    from studio.etl_isolation import cancel_job_requests
+
+    cancel_job_requests(job['id'])
     cleanup_input(job)
     shutil.rmtree(DATA_DIR / 'etl-jobs' / job['id'], ignore_errors=True)
     if kind in {'etl-run', 'dataset-refresh'} and job.get('output'):

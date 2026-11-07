@@ -80,16 +80,24 @@ immediate.
 
 - **Docs:** write project notes with rich-text controls, stored as Markdown;
   upload or download `.md` files.
-- **Schema:** arrange diagrams, annotations, generated charts and interactive
-  table snapshots on a canvas.
+- **Schema:** arrange shapes, text, connections and uploaded PNG/JPEG images
+  (10 MiB and 25 million pixels maximum). Images retain their aspect ratio.
 - **Notebook:** create or upload `.ipynb` files in the native Jupyter editor;
   run Python cells and save their code, output and metadata.
 
 Notebooks in one project share a persistent Python environment, with separate
 kernel variables per notebook. Open the environment panel from the kernel name
 to manage packages. Environment changes ask before stopping affected kernels.
-The Dataset panel inserts loading code for an explicit Dataset version.
 Kernel execution has no network access; use the environment panel for packages.
+EDA belongs in Jupyter. Upgrading removes all previous Schema charts, tables,
+pivots and their jobs; restoring them requires a pre-upgrade backup. `make up`
+stops old workers before migrating. Shape geometry and connections are preserved.
+
+ETL **Funzione Custom** accepts one or more ordered `pl.LazyFrame` inputs and must
+return one `pl.LazyFrame`. Select inputs before editing Python; `pl` is available
+without imports. Input changes require recreating the node. **Formatta codice**
+uses Ruff without execution. Custom graphs run in temporary containers with no
+network or project environments (1 GiB RAM, one CPU, 300 seconds by default).
 
 ## Essential commands
 
@@ -115,7 +123,6 @@ Kernel execution has no network access; use the environment panel for packages.
 | `make test-e2e`      | Run the isolated browser suite                             |
 
 Local development needs Node.js/npm; the frontend image defines its Node version.
-The quality installer additionally needs Python, pipx, Git, curl and tar.
 See [tool pins](scripts/tool-versions.json) and the [installer](scripts/install-tools.mjs).
 Use a free port for Vite if Compose already owns 3000. Vite alone does not start
 backend workers or Jupyter. Browser tests use a separate Compose project;
@@ -137,14 +144,12 @@ Dockerfile paths:    backend/Dockerfile and docker/*.Dockerfile
 
 The root holds one npm manifest/lockfile, the Makefile, Compose and shared
 quality/release configuration. Installed dependencies live in `node_modules/`;
-it may be a symlink to another directory named `node_modules`. It is not source
-code and must remain available while development servers use it.
+it may link to another `node_modules` directory and must remain available.
 
 Generated outputs include `frontend/dist/`, `notebook/lib/`,
 `notebook/labextension/`, coverage and browser reports. `.e2e-sources/` holds
 local connector fixtures for the isolated browser environment. These ignored
-paths are separate from application source; removing unused code does not
-require deleting them or reinstalling dependencies.
+paths are separate from application source.
 
 ## Persistence and maintenance
 

@@ -18,8 +18,9 @@ export function useNodeDeletion(
     const node = definition.nodes.find((item) => item.id === id);
     if (!node) return;
     if (
-      isMerge(node) ||
-      (!isTransform(node) && dependentNodes(definition, id).length > 1)
+      isMerge(node, definition) ||
+      (!isTransform(node, definition) &&
+        dependentNodes(definition, id).length > 1)
     )
       setDeleting(id);
     else change(deleteFlowNode(definition, id));

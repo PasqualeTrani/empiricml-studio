@@ -70,7 +70,7 @@ export function preserveFlowOrigins(
 
 export function isFlowOrigin(definition: EtlDefinition, id: string) {
   const node = definition.nodes.find((item) => item.id === id);
-  return !!node && !isTransform(node);
+  return !!node && !isTransform(node, definition);
 }
 
 export function applyFlowOrigins(automatic: EtlDefinition): EtlDefinition {

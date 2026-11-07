@@ -1,13 +1,26 @@
 import type { EtlDefinition, EtlEdge, EtlNode } from './types';
 import { nodeDisplayName } from './etlGraphHelpers';
 
-export const isMerge = (node: EtlNode) =>
-  node.operation === 'join' || node.operation === 'union';
-export const isTransform = (node: EtlNode) =>
-  node.operation !== 'extract' && !isMerge(node);
+export const isMerge = (node: EtlNode, definition?: EtlDefinition) =>
+  node.operation === 'join' ||
+  node.operation === 'union' ||
+  (node.operation === 'custom_function' &&
+    (definition
+      ? definition.edges.filter((edge) => edge.target === node.id).length
+      : (node.parameters.inputs as unknown[] | undefined)?.length || 0) >= 2);
+export const isTransform = (node: EtlNode, definition?: EtlDefinition) =>
+  node.operation !== 'extract' && !isMerge(node, definition);
 
 export function incomingEdges(definition: EtlDefinition, node: EtlNode) {
   const edges = definition.edges.filter((edge) => edge.target === node.id);
+  if (node.operation === 'custom_function') {
+    const inputs = node.parameters.inputs as { edgeId: string }[] | undefined;
+    return [...edges].sort(
+      (a, b) =>
+        (inputs?.findIndex((item) => item.edgeId === a.id) ?? 0) -
+        (inputs?.findIndex((item) => item.edgeId === b.id) ?? 0),
+    );
+  }
   return node.operation === 'join'
     ? [...edges].sort(
         (a, b) => Number(a.port === 'right') - Number(b.port === 'right'),
@@ -92,13 +105,13 @@ export function deleteFlowNode(definition: EtlDefinition, id: string) {
   const node = definition.nodes.find((item) => item.id === id);
   if (!node) return definition;
   const removed = new Set(
-    isTransform(node) ? [id] : dependentNodes(definition, id),
+    isTransform(node, definition) ? [id] : dependentNodes(definition, id),
   );
   const predecessor = definition.edges.find(
     (edge) => edge.target === id,
   )?.source;
   const edges = definition.edges.flatMap((edge) => {
-    if (isTransform(node) && edge.source === id && predecessor)
+    if (isTransform(node, definition) && edge.source === id && predecessor)
       return [{ ...edge, source: predecessor }];
     return removed.has(edge.source) || removed.has(edge.target) ? [] : [edge];
   });
@@ -115,14 +128,14 @@ export function transformSegment(
   id: string,
 ): string[] {
   const node = definition.nodes.find((item) => item.id === id);
-  if (!node || !isTransform(node)) return [];
+  if (!node || !isTransform(node, definition)) return [];
   let first = node;
   for (;;) {
     const previousId = definition.edges.find(
       (edge) => edge.target === first.id,
     )?.source;
     const previous = definition.nodes.find((item) => item.id === previousId);
-    if (!previous || !isTransform(previous)) break;
+    if (!previous || !isTransform(previous, definition)) break;
     first = previous;
   }
   const segment = [first.id];
@@ -131,7 +144,7 @@ export function transformSegment(
       (edge) => edge.source === segment.at(-1),
     )?.target;
     const next = definition.nodes.find((item) => item.id === nextId);
-    if (!next || !isTransform(next)) break;
+    if (!next || !isTransform(next, definition)) break;
     segment.push(next.id);
   }
   return segment;

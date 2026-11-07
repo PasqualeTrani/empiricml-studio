@@ -1,7 +1,6 @@
 import { AnchorNode } from './AnchorNode';
-import { ChartBuilder } from './ChartBuilder';
-import { ChartNode } from './ChartNode';
-import { useNotebookCharts } from './useNotebookCharts';
+import { ImageNode } from './ImageNode';
+import { useDiagramImages } from './useDiagramImages';
 import {
   Background,
   Controls,
@@ -19,7 +18,7 @@ import { ShapeNode } from './ShapeNode';
 import { type Color, type Definition } from './types';
 import { useDiagramCanvas } from './useDiagramCanvas';
 
-const nodeTypes = { chart: ChartNode, shape: ShapeNode, anchor: AnchorNode };
+const nodeTypes = { image: ImageNode, shape: ShapeNode, anchor: AnchorNode };
 const edgeTypes = { connection: ConnectionEdge };
 
 export default function DiagramEditor(props: {
@@ -37,7 +36,6 @@ export default function DiagramEditor(props: {
 
 function Canvas({
   notebookId,
-  projectId,
   initial,
   onChange,
 }: {
@@ -47,7 +45,7 @@ function Canvas({
   onChange: (definition: Definition) => void;
 }) {
   const state = useDiagramCanvas({ initial, onChange });
-  const charts = useNotebookCharts(state);
+  const images = useDiagramImages(state, notebookId);
   const {
     history,
     selected,
@@ -71,7 +69,6 @@ function Canvas({
     <DiagramContext.Provider
       value={{
         notebookId,
-        editChart: (shape) => charts.setChart({ shape }),
         definition: history.value,
         interactive,
         shape,
@@ -144,7 +141,9 @@ function Canvas({
         </ReactFlow>
         <DiagramHistory history={history} interactive={interactive} />
         <DiagramCatalog
-          addChart={notebookId ? () => charts.setChart({}) : undefined}
+          addImage={
+            notebookId ? () => images.input.current?.click() : undefined
+          }
           color={color}
           setColor={(next) => changeDiagramColor(next, state)}
           locked={locked}
@@ -164,15 +163,16 @@ function Canvas({
           updateConnection={connection}
         />
       </div>
-      {charts.chart && notebookId && projectId && (
-        <ChartBuilder
-          notebookId={notebookId}
-          projectId={projectId}
-          snapshotId={charts.chart.shape?.snapshotId}
-          onClose={() => charts.setChart(null)}
-          onConfirm={charts.insertChart}
-        />
-      )}
+      <input
+        ref={images.input}
+        type="file"
+        accept=".png,.jpg,.jpeg"
+        hidden
+        aria-label="File immagine"
+        disabled={!interactive || images.busy}
+        onChange={images.upload}
+      />
+      {images.error && <p role="alert">{images.error}</p>}
     </DiagramContext.Provider>
   );
 }

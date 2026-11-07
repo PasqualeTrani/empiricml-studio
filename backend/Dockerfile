@@ -5,4 +5,4 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 COPY . .
 ENV PYTHONPATH=/app DATA_DIR=/data POLARS_MAX_THREADS=2 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
-CMD ["sh", "-c", "alembic upgrade head && uvicorn studio.api:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && python -m studio.storage_cleanup && uvicorn studio.api:app --host 0.0.0.0 --port 8000"]

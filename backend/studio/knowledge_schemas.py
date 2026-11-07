@@ -34,12 +34,14 @@ class Attachment(Contract):
 
 class Shape(Contract):
     id: Identifier
-    kind: Literal['text', 'circle', 'rectangle', 'diamond', 'bracket', 'brace', 'chart']
+    kind: Literal['text', 'circle', 'rectangle', 'diamond', 'bracket', 'brace', 'image']
     x: Number
     y: Number
     width: Annotated[Number, Field(gt=0)]
     height: Annotated[Number, Field(gt=0)]
-    snapshotId: Identifier | None = None
+    assetId: Identifier | None = None
+    # Legacy ordinary shapes and ETL annotations serialized this null field.
+    snapshotId: None = Field(default=None, exclude=True)
     text: str = ''
     color: Color = '#EBD4CB'
     bold: StrictBool = False
@@ -51,8 +53,8 @@ class Shape(Contract):
 
     @model_validator(mode='after')
     def circle_dimensions(self):
-        if (self.kind == 'chart') != (self.snapshotId is not None):
-            raise ValueError('Only charts require a snapshot reference')
+        if (self.kind == 'image') != (self.assetId is not None):
+            raise ValueError('Only images require an asset reference')
         if self.kind == 'circle' and self.width != self.height:
             raise ValueError('Circles require equal width and height')
         return self
@@ -68,14 +70,14 @@ class Connection(Contract):
 
 
 class DiagramDefinition(Contract):
-    version: Annotated[Literal[1, 2], BeforeValidator(require_integer)] = 1
+    version: Annotated[Literal[1, 2, 3], BeforeValidator(require_integer)] = 1
     shapes: list[Shape] = Field(default_factory=list, max_length=2000)
     connections: list[Connection] = Field(default_factory=list, max_length=4000)
 
     @model_validator(mode='after')
     def references(self):
-        if self.version == 1 and any(shape.kind == 'chart' for shape in self.shapes):
-            raise ValueError('Charts require canvas version 2')
+        if self.version != 3 and any(shape.kind == 'image' for shape in self.shapes):
+            raise ValueError('Images require canvas version 3')
         shapes = {shape.id: shape for shape in self.shapes}
         ids = [item.id for item in [*self.shapes, *self.connections]]
         if len(set(ids)) != len(ids):
@@ -88,7 +90,7 @@ class DiagramDefinition(Contract):
                         'circle',
                         'rectangle',
                         'diamond',
-                        'chart',
+                        'image',
                     }:
                         raise ValueError('Invalid attachment reference')
         return self

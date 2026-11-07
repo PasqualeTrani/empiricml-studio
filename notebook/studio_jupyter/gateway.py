@@ -212,6 +212,10 @@ def main():
     stop = threading.Event()
     worker = threading.Thread(target=work, args=(stop,), daemon=True)
     worker.start()
+    from studio_jupyter.etl_runner import work as etl_work
+
+    for lane in ('preview', 'run'):
+        threading.Thread(target=etl_work, args=(lane, stop), daemon=True).start()
     install_shutdown(IOLoop.current(), stop, worker)
     app = Application(
         [

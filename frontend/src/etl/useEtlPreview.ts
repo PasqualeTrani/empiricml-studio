@@ -39,7 +39,6 @@ export function useEtlPreview(
   id: string,
   definition: EtlDefinition,
   versions: string,
-  notebookId?: string,
 ) {
   const signature = JSON.stringify([schemaDefinition(definition), versions]);
   const current = useRef(signature);
@@ -63,8 +62,6 @@ export function useEtlPreview(
     try {
       const job = await submitPreview({
         id,
-        notebookId,
-        definition,
         etl,
         nodeId,
       });
@@ -124,19 +121,12 @@ function usePreviewJob(
 
 function submitPreview({
   id,
-  notebookId,
-  definition,
   etl,
   nodeId,
 }: {
   id: string;
-  notebookId?: string;
-  definition: EtlDefinition;
   etl: unknown;
   nodeId: string;
 }) {
-  return post<EtlJob>(
-    notebookId ? `/diagrams/${notebookId}/previews` : `/etls/${id}/previews`,
-    notebookId ? { definition, nodeId } : { etl, nodeId },
-  );
+  return post<EtlJob>(`/etls/${id}/previews`, { etl, nodeId });
 }

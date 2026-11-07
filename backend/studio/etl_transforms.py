@@ -9,6 +9,10 @@ from studio.etl_relational import aggregate, join, pivot
 
 def transform(operation, inputs, values):
     params = parameters(operation, values)
+    if operation == 'custom_function':
+        from studio.custom_code import execute
+
+        return execute(inputs, params)
     if operation == 'join':
         return join(inputs, params)
     if operation == 'union':

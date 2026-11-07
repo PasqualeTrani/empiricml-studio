@@ -44,6 +44,7 @@ export function hasRequiredInputs(node: EtlNode, edges: EtlEdge[]) {
         incoming.some((edge) => edge.port === port),
       )
     );
+  if (node.operation === 'custom_function') return incoming.length >= 1;
   if (node.operation === 'union') return incoming.length >= 2;
   return incoming.length === 1;
 }

@@ -1,3 +1,4 @@
+import { CustomFunctionFields } from './CustomFunctionFields';
 import { useState } from 'react';
 import { CanvasDialog } from '../components/CanvasDialog';
 import { ExtractFields } from './ExtractFields';
@@ -14,10 +15,12 @@ export function NodePanel({
   catalog,
   datasets,
   schema,
+  inputLabels = {},
   onClose,
   onConfirm,
 }: {
   node: EtlNode;
+  inputLabels?: Record<string, string>;
   schema?: EtlNodeSchema;
   catalog: EtlOperation[];
   datasets: ProjectDataset[];
@@ -25,6 +28,8 @@ export function NodePanel({
   onConfirm: (node: EtlNode) => void;
 }) {
   const [local, setLocal] = useState<EtlNode>(() => structuredClone(node));
+  const [validated, setValidated] = useState<string | null>(null);
+  const [confirmationError, setConfirmationError] = useState('');
   const operation = catalog.find((item) => item.operation === local.operation);
   const title = operation?.label || local.label || local.operation;
 
@@ -32,9 +37,19 @@ export function NodePanel({
     <CanvasDialog
       title={title}
       onClose={onClose}
-      onConfirm={() => onConfirm({ ...local, configured: true })}
+      onConfirm={() => {
+        if (
+          local.operation === 'custom_function' &&
+          validated !== local.parameters.code
+        ) {
+          setConfirmationError('Correggi il codice e attendi la validazione.');
+          return;
+        }
+        onConfirm({ ...local, configured: true });
+      }}
     >
       <div className="etl-form">
+        {confirmationError && <p role="alert">{confirmationError}</p>}
         {schema?.issue && <p role="alert">{schema.issue}</p>}
         <label>
           Etichetta nodo
@@ -45,7 +60,17 @@ export function NodePanel({
             }
           />
         </label>
-        {local.operation === 'extract' ? (
+        {local.operation === 'custom_function' ? (
+          <CustomFunctionFields
+            values={local.parameters}
+            labels={inputLabels}
+            onValidated={setValidated}
+            onChange={(parameters) => {
+              setConfirmationError('');
+              setLocal({ ...local, parameters });
+            }}
+          />
+        ) : local.operation === 'extract' ? (
           <ExtractFields
             values={local.parameters}
             datasets={datasets}

@@ -27,14 +27,14 @@ export type ShapeKind =
   | 'diamond'
   | 'bracket'
   | 'brace'
-  | 'chart';
+  | 'image';
 export type ConnectionKind = 'arrow' | 'curved-arrow' | 'line' | 'curved-line';
 export type Shape = Point & {
   id: string;
   kind: ShapeKind;
   width: number;
   height: number;
-  snapshotId?: string;
+  assetId?: string;
   text: string;
   color: Color;
   bold?: boolean;
@@ -51,7 +51,7 @@ export type Connection = {
   color: Color;
 };
 export type Definition = {
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   shapes: Shape[];
   connections: Connection[];
 };

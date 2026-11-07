@@ -13,12 +13,7 @@ from studio.etl_graph import graph_order, node_inputs
 from studio.etl_validation import validate_node
 from studio.records import records, require
 
-NOTEBOOK_PREVIEWS = {'notebook-preview', 'notebook-schemas'}
-ETL_JOBS = (
-    NOTEBOOK_PREVIEWS
-    | {'notebook-run', 'notebook-query'}
-    | {'etl-run', 'etl-preview', 'connector-test', 'dataset-refresh'}
-)
+ETL_JOBS = {'etl-run', 'etl-preview', 'connector-test', 'dataset-refresh'}
 
 
 def filename(name):
@@ -95,17 +90,6 @@ def project_sources(db, project_id):
 
 
 def public_job(data):
-    if data.get('cacheKey') and data.get('status') == 'completed':
-        from studio.notebook_cache import read_result
-
-        result = read_result(data)
-        data = {**data, 'result': result}
-        if result is None:
-            data = {
-                **data,
-                'status': 'expired',
-                'error': 'Query expired; request the window again',
-            }
     return {
         key: value
         for key, value in data.items()

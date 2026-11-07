@@ -45,6 +45,15 @@ def owned_containers(project=None, role=None):
     return client().containers.list(all=True, filters={'label': labels})
 
 
+def owned_notebook_containers():
+    return [
+        container
+        for container in owned_containers()
+        if container.labels.get(f'{LABEL}.role')
+        in {'kernel', 'installer', 'downloader'}
+    ]
+
+
 def stop_project(project):
     for container in owned_containers(project, 'kernel'):
         container.remove(force=True)
@@ -55,9 +64,12 @@ def run(role, project, command, options):
     environment = options['environment']
     network = options.get('network', 'none')
     notebook = options.get('notebook', '')
-    budget = 'STUDIO_KERNEL' if role == 'kernel' else 'STUDIO_INSTALL'
+    budget = options.get(
+        'budget', 'STUDIO_KERNEL' if role == 'kernel' else 'STUDIO_INSTALL'
+    )
     return client().containers.run(
-        os.environ.get('STUDIO_KERNEL_IMAGE', 'empiricml-studio-python-kernel'),
+        options.get('image')
+        or os.environ.get('STUDIO_KERNEL_IMAGE', 'empiricml-studio-python-kernel'),
         command=command,
         detach=True,
         user='1000:1000',
@@ -67,7 +79,10 @@ def run(role, project, command, options):
         security_opt=['no-new-privileges'],
         mem_limit=os.environ.get(f'{budget}_MEMORY', '1g'),
         memswap_limit=os.environ.get(f'{budget}_MEMORY', '1g'),
-        nano_cpus=int(float(os.environ.get(f'{budget}_CPUS', '0.5')) * 1_000_000_000),
+        nano_cpus=int(
+            float(os.environ.get(f'{budget}_CPUS', options.get('default_cpus', '0.5')))
+            * 1_000_000_000
+        ),
         pids_limit=128,
         mounts=mounts,
         environment=environment,

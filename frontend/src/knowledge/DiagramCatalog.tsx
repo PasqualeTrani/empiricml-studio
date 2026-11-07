@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Hand, Lock, MousePointer, TrendingUp } from 'lucide-react';
+import { Hand, Lock, MousePointer, ImagePlus } from 'lucide-react';
 import {
   COLORS,
   COLOR_NAMES,
@@ -22,7 +22,7 @@ import {
 export type DiagramTool = 'select' | 'hand' | 'lock';
 
 const ELEMENT_ICONS: Record<ShapeKind | ConnectionKind, ReactNode> = {
-  chart: <path d="M2 16l5-7 5 3 6-10" />,
+  image: <path d="M2 16l5-7 5 3 6-10" />,
   text: <path d="M4 5V3h12v2M10 3v14M7 17h6" />,
   circle: <circle cx="10" cy="10" r="7" />,
   rectangle: <rect x="3" y="4" width="14" height="12" rx="2" />,
@@ -104,9 +104,7 @@ function ShapeInspector({
                 if (!Number.isFinite(size) || size < 40) return;
                 updateShape(
                   selected.id,
-                  selected.kind === 'circle'
-                    ? { width: size, height: size }
-                    : { [dimension]: size },
+                  resizedDimensions(selected, dimension, size),
                 );
               }}
             />
@@ -129,6 +127,20 @@ function ShapeInspector({
       )}
     </>
   );
+}
+
+function resizedDimensions(
+  shape: Shape,
+  dimension: 'width' | 'height',
+  size: number,
+) {
+  if (shape.kind === 'circle') return { width: size, height: size };
+  if (shape.kind === 'image')
+    return {
+      width: (shape.width * size) / shape[dimension],
+      height: (shape.height * size) / shape[dimension],
+    };
+  return { [dimension]: size };
 }
 
 function ConnectionInspector({
@@ -196,11 +208,11 @@ export function DiagramCatalog({
   definition,
   updateShape,
   updateConnection,
-  addChart,
+  addImage,
   inspector,
   label = 'Elementi Schema',
 }: {
-  addChart?: () => void;
+  addImage?: () => void;
   inspector?: ReactNode;
   label?: string;
   color: Color;
@@ -249,16 +261,16 @@ export function DiagramCatalog({
           <MousePointer size={16} aria-hidden="true" />
         </button>
         <span className="diagram-toolbar-divider" aria-hidden="true" />
-        {addChart && (
+        {addImage && (
           <button
             type="button"
             className="diagram-element-button"
-            aria-label="Aggiungi grafico"
-            title="Aggiungi grafico"
+            aria-label="Inserisci immagine"
+            title="Inserisci immagine"
             disabled={tool !== 'select'}
-            onClick={addChart}
+            onClick={addImage}
           >
-            <TrendingUp size={18} />
+            <ImagePlus size={18} />
           </button>
         )}
         {CATALOG.map((item) => (

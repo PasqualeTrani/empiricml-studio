@@ -71,12 +71,27 @@ try {
   ]);
   docker(['exec', instance, 'python', '/opt/studio/seed_test_workspace.py']);
   docker(['exec', instance, 'python', '/opt/studio/tests/gateway_test.py']);
+  docker(['exec', instance, 'python', '/opt/studio/tests/etl_manager_test.py']);
   docker(['exec', instance, 'python', '/opt/studio/tests/runtime_test.py']);
   docker([
     'exec',
     instance,
     'python',
     '/opt/studio/tests/environments_test.py',
+  ]);
+  docker([
+    'run',
+    '--rm',
+    '-e',
+    'DATA_DIR=/data',
+    '-e',
+    'STUDIO_ETL_CONTAINER_TESTS=1',
+    '-v',
+    `${volumes[0]}:/data`,
+    'empiricml-studio-backend',
+    'pytest',
+    '-q',
+    'tests/etl_container_test.py',
   ]);
   docker([
     'exec',

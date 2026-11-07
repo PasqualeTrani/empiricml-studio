@@ -19,9 +19,9 @@ def collection(db, project_id, kind):
 def create(db, project_id, kind, body):
     require(db, project_id, 'project')
     if kind == 'diagram' and any(
-        shape.kind == 'chart' for shape in body.definition.shapes
+        shape.kind == 'image' for shape in body.definition.shapes
     ):
-        raise HTTPException(422, 'Copy charts through the Schema copy endpoint')
+        raise HTTPException(422, 'Copy images through the Schema copy endpoint')
     return insert(
         db,
         kind,
@@ -33,7 +33,7 @@ def create(db, project_id, kind, body):
 def save(db, identifier, kind, body):
     record = require(db, identifier, kind)
     if kind == 'diagram':
-        from studio.notebook_jobs import validate_assets
+        from studio.diagram_images import validate_assets
 
         validate_assets(db, body.definition, identifier)
     payload = {

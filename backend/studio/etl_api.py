@@ -4,6 +4,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from studio.connector_catalog import connector_catalog
 from studio.connector_secrets import public_connector
@@ -201,3 +202,22 @@ def download(identifier: str):
             filename=Path(dataset['name']).stem + '.parquet',
             media_type='application/vnd.apache.parquet',
         )
+
+
+class CustomCodeInput(BaseModel):
+    code: str = Field(max_length=65536)
+    inputs: list[dict[str, str]] = Field(max_length=200)
+
+
+@router.post('/etl-code/validate')
+def validate_custom_code(body: CustomCodeInput):
+    from studio.custom_code import inspect_code
+
+    return inspect_code(body.code, body.inputs)
+
+
+@router.post('/etl-code/format')
+def format_custom_code(body: CustomCodeInput):
+    from studio.custom_code import inspect_code
+
+    return inspect_code(body.code, body.inputs, formatting=True)

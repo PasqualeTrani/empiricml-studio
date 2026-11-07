@@ -1,3 +1,4 @@
+import { flowNames } from './guidedDataflows';
 import { preserveFlowOrigins } from './flowPositioning';
 import { supportsGuidedFlows } from './guidedCompatibility';
 import { Pencil } from 'lucide-react';
@@ -160,6 +161,12 @@ export function EtlWorkspace({
         <NodePanel
           key={editing.node.id}
           node={editing.node}
+          inputLabels={Object.fromEntries(
+            [...definition.edges, ...editing.edges].map((edge) => [
+              edge.id,
+              flowNames(definition)[edge.source],
+            ]),
+          )}
           catalog={catalog}
           datasets={datasets}
           schema={proposalSchema(definition, editing, schemas)}

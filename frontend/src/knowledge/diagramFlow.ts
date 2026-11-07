@@ -12,7 +12,7 @@ export function flowNodes(
     ...definition.shapes.map((shape) => ({
       ...previous.find((node) => node.id === shape.id),
       id: shape.id,
-      type: shape.kind === 'chart' ? 'chart' : 'shape',
+      type: shape.kind === 'image' ? 'image' : 'shape',
       position: { x: shape.x, y: shape.y },
       width: shape.width,
       height: shape.height,
@@ -20,8 +20,8 @@ export function flowNodes(
       data: { shape },
       selected: selected.has(shape.id),
       ariaLabel:
-        shape.kind === 'chart'
-          ? `Grafico: ${shape.text}`
+        shape.kind === 'image'
+          ? `Immagine: ${shape.text}`
           : `${CATALOG.find((item) => item.kind === shape.kind)?.label}: ${shape.text}`,
     })),
     ...definition.connections.flatMap((edge) =>

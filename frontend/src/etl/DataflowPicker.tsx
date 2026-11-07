@@ -1,7 +1,19 @@
+import {
+  CustomDataflowPicker,
+  type DataflowPickerProps,
+} from './CustomDataflowPicker';
 import { useState } from 'react';
 import { CanvasDialog } from '../components/CanvasDialog';
 
-export function DataflowPicker({
+export function DataflowPicker(props: DataflowPickerProps) {
+  return props.operation === 'custom_function' ? (
+    <CustomDataflowPicker {...props} />
+  ) : (
+    <StandardDataflowPicker {...props} />
+  );
+}
+
+function StandardDataflowPicker({
   flows,
   operation,
   onClose,

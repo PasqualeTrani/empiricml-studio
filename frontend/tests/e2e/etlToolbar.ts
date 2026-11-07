@@ -2,13 +2,14 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export async function verifyEtlToolbar(page: Page, workspace: Locator) {
   const toolbar = workspace.getByRole('group', { name: 'Catalogo Nodi' });
-  await expect(toolbar.getByRole('button')).toHaveCount(21);
+  await expect(toolbar.getByRole('button')).toHaveCount(22);
   await expect(toolbar.getByRole('searchbox')).toHaveCount(0);
   for (const label of [
     'Estrai',
     'Seleziona colonne',
     'Trasforma datetime',
     'Append',
+    'Funzione Custom',
   ])
     await expect(
       toolbar.getByRole('button', { name: `Aggiungi ${label}`, exact: true }),

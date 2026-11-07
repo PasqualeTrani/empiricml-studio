@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.1.0 (2026-11-07)
+
+### Feat
+
+- add project dashboards with interactive charts and publishing
+
 ## v3.0.0 (2026-11-07)
 
 ### BREAKING CHANGE

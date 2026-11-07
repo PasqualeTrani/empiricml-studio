@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.0.0 (2026-11-07)
+
+### BREAKING CHANGE
+
+- remove Schema charts, tables, pivots and their APIs. Migration 002 deletes their saved resources and jobs; restoration requires a pre-upgrade backup.
+
+### Feat
+
+- add Schema images and custom Python ETL functions
+
 ## v2.15.1 (2026-11-06)
 
 ### Fix

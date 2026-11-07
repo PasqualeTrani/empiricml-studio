@@ -15,7 +15,8 @@ interface Props {
     | 'esperimento'
     | 'documento'
     | 'notebook'
-    | 'schema';
+    | 'schema'
+    | 'dashboard';
   warningMessage?: string;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;

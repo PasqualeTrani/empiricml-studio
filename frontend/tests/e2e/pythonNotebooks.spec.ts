@@ -159,7 +159,7 @@ print(df["value"].sum())`);
     await page.getByRole('tab', { name: /Dashboard/ }).click();
     await expect(
       page.getByRole('button', { name: 'Nuova dashboard' }),
-    ).toBeDisabled();
+    ).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Nuovo ETL' })).toHaveCount(
       0,
     );

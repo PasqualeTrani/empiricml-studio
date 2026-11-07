@@ -68,7 +68,7 @@ def protect_active_jobs(db, deleting):
 
 
 def cleanup_etl_artifacts(record, db):
-    if record.kind == 'diagram':
+    if record.kind in {'diagram', 'dashboard'}:
         from sqlalchemy import event
         from studio.diagram_images import remove_files
 

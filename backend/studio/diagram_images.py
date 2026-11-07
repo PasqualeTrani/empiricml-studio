@@ -41,6 +41,7 @@ def decode(filename, content):
                 return output.getvalue(), image.width, image.height
     except (
         ValueError,
+        SyntaxError,
         OSError,
         UnidentifiedImageError,
         Image.DecompressionBombError,

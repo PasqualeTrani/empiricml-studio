@@ -3,6 +3,7 @@
 from fastapi import HTTPException
 from sqlalchemy import select
 from studio.artifacts import remove_artifacts
+from studio.dashboard.storage import protect as protect_dashboards
 from studio.db import Record, update
 from studio.etl_deletion import cleanup_etl_artifacts, protect_etl_dependencies
 from studio.native_lab import forget_experiment
@@ -27,6 +28,7 @@ def delete_record(db, identifier):
         for r in records(db, 'laboratory')
     ):
         raise HTTPException(409, 'Dataset is referenced by an immutable laboratory')
+    protect_dashboards(db, children)
     protect_etl_dependencies(db, children)
     protect_active_selection(db, record)
     if record.kind == 'experiment':

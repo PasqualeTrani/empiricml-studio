@@ -32,7 +32,7 @@ it('keeps the canvas on diagrams and adds a separate Python collection', async (
   expect(screen.getByRole('button', { name: 'Nuovo notebook' })).toBeTruthy();
 });
 
-it('moves Dashboard under Data without allowing accidental ETL creation', async () => {
+it('opens Dashboard creation under Data without accidental ETL creation', async () => {
   render(<ProjectData projectId="project" onOpen={vi.fn()} />);
   fireEvent.click(screen.getByRole('tab', { name: /Dashboard/ }));
   expect(
@@ -41,9 +41,11 @@ it('moves Dashboard under Data without allowing accidental ETL creation', async 
         name: 'Nuova dashboard',
       }) as HTMLButtonElement
     ).disabled,
-  ).toBe(true);
+  ).toBe(false);
   expect(screen.queryByRole('button', { name: 'Nuovo ETL' })).toBeNull();
-  expect(screen.getByText('Le dashboard arriveranno presto.')).toBeTruthy();
+  expect(screen.getByText('Nessuna dashboard')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Nuova dashboard' }));
+  expect(screen.getByRole('dialog', { name: 'Nuova dashboard' })).toBeTruthy();
   await waitFor(() => expect(api).toHaveBeenCalled());
 });
 

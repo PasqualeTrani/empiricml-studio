@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
+import type { Dashboard, Summary } from '../dashboard/types';
 import type { Connector, ConnectorCatalog, Etl, ProjectDataset } from './types';
 
 export type DataSubTab = 'connections' | 'datasets' | 'etl' | 'dashboard';
@@ -8,6 +9,7 @@ export interface ProjectDataProps {
   projectId: string;
   initialSubTab?: DataSubTab;
   onOpen: (etl: Etl) => void;
+  onOpenDashboard?: (dashboard: Dashboard) => void;
   onRefresh?: () => void | Promise<void>;
 }
 
@@ -20,6 +22,8 @@ export function useProjectData({
   const [subTab, setSubTab] = useState<DataSubTab>(initialSubTab);
   const [connectors, setConnectors] = useState<Connector[]>([]);
   const [datasets, setDatasets] = useState<ProjectDataset[]>([]);
+  const [dashboards, setDashboards] = useState<Summary[]>([]);
+  const [creatingDashboard, setCreatingDashboard] = useState(false);
   const [etls, setEtls] = useState<Etl[]>([]);
   const [catalog, setCatalog] = useState<ConnectorCatalog[]>([]);
   const [editingConnector, setEditingConnector] = useState<
@@ -31,7 +35,7 @@ export function useProjectData({
   const [deleting, setDeleting] = useState<{
     id: string;
     name: string;
-    type: 'connettore' | 'Dataset' | 'ETL';
+    type: 'connettore' | 'Dataset' | 'ETL' | 'dashboard';
   } | null>(null);
   const [statuses, setStatuses] = useState<Record<string, 'active' | 'error'>>(
     {},
@@ -54,6 +58,7 @@ export function useProjectData({
     setConnectors,
     setDatasets,
     setEtls,
+    setDashboards,
     setError,
   });
 
@@ -123,7 +128,7 @@ export function useProjectData({
     connections: connectors.length,
     datasets: datasets.length,
     etl: etls.length,
-    dashboard: 0,
+    dashboard: dashboards.length,
   };
 
   const activeDataset =
@@ -132,6 +137,9 @@ export function useProjectData({
       : undefined;
 
   return {
+    dashboards,
+    creatingDashboard,
+    setCreatingDashboard,
     projectId,
     onOpen,
     subTab,
@@ -171,11 +179,13 @@ function useProjectResources(
     setConnectors,
     setDatasets,
     setEtls,
+    setDashboards,
     setError,
   }: {
     setConnectors: (items: Connector[]) => void;
     setDatasets: (items: ProjectDataset[]) => void;
     setEtls: (items: Etl[]) => void;
+    setDashboards: (items: Summary[]) => void;
     setError: (message: string) => void;
   },
 ) {
@@ -187,15 +197,17 @@ function useProjectResources(
       loading = true;
       try {
         const opts = { signal: controller.signal };
-        const [c, d, e] = await Promise.all([
+        const [c, d, e, dashboards] = await Promise.all([
           api<Connector[]>(`/projects/${projectId}/connectors`, opts),
           api<ProjectDataset[]>(`/projects/${projectId}/datasets`, opts),
           api<Etl[]>(`/projects/${projectId}/etls`, opts),
+          api<Summary[]>(`/projects/${projectId}/dashboards`, opts),
         ]);
         if (!controller.signal.aborted) {
           setConnectors(c);
           setDatasets(d);
           setEtls(e);
+          setDashboards(dashboards);
         }
       } catch (failure) {
         if (!controller.signal.aborted) setError(String(failure));
@@ -209,5 +221,13 @@ function useProjectResources(
       controller.abort();
       clearInterval(timer);
     };
-  }, [projectId, revision, setConnectors, setDatasets, setEtls, setError]);
+  }, [
+    projectId,
+    revision,
+    setConnectors,
+    setDatasets,
+    setEtls,
+    setDashboards,
+    setError,
+  ]);
 }

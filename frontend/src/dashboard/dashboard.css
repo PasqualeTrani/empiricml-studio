@@ -1,0 +1,234 @@
+.dashboard-drag button {
+  font-size: 10px;
+}
+.dashboard-workspace {
+  padding: 16px 24px 64px;
+  color: #cbd5e1;
+  min-width: 0;
+}
+.dashboard-toolbar,
+.dashboard-filterbar,
+.dashboard-pages,
+.dashboard-catalog,
+.dashboard-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+.dashboard-toolbar h1 {
+  font-size: 20px;
+}
+.dashboard-toolbar > input {
+  max-width: 320px;
+}
+.dashboard-workspace button,
+.dashboard-modal button {
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 12px;
+}
+.dashboard-workspace button:hover,
+.dashboard-workspace button[aria-current] {
+  background: #243c40;
+}
+.dashboard-workspace button:disabled,
+.dashboard-modal button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dashboard-workspace :focus-visible,
+.dashboard-modal :focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 2px;
+}
+.dashboard-workspace input,
+.dashboard-workspace select,
+.dashboard-workspace textarea,
+.dashboard-modal input {
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 5px;
+  padding: 5px;
+  min-width: 0;
+}
+.dashboard-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+.dashboard-canvas-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding-bottom: 16px;
+}
+.dashboard-canvas {
+  background: #0d1522;
+  border: 1px solid #334155;
+}
+.dashboard-tile {
+  padding: 5px;
+  border: 1px solid transparent;
+  background: #111c2d;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dashboard-tile-selected {
+  border-color: #2dd4bf;
+}
+.dashboard-drag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  min-height: 30px;
+  cursor: move;
+}
+.dashboard-drag > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-tile-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 4px;
+}
+.dashboard-chart {
+  flex: 1;
+  min-height: 60px;
+  width: 100%;
+}
+.dashboard-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.dashboard-inspector {
+  flex: 0 0 265px;
+  max-height: calc(100vh - 240px);
+  overflow: auto;
+  background: #111c2d;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12px;
+}
+.dashboard-inspector label,
+.dashboard-modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0;
+}
+.dashboard-inspector label:has(input[type='checkbox']),
+.dashboard-modal label:has(input[type='checkbox']) {
+  flex-direction: row;
+}
+.dashboard-inspector fieldset,
+.dashboard-modal fieldset {
+  border: 1px solid #334155;
+  padding: 8px;
+  margin: 10px 0;
+}
+.dashboard-inspector select[multiple] {
+  min-height: 100px;
+}
+.dashboard-inspector code {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.dashboard-filter-fields,
+.dashboard-filter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0;
+}
+.dashboard-filters summary {
+  cursor: pointer;
+}
+.dashboard-table {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  font-size: 12px;
+}
+.dashboard-table table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.dashboard-table td,
+.dashboard-table th {
+  padding: 5px 8px;
+  border-bottom: 1px solid #334155;
+  white-space: nowrap;
+  text-align: left;
+}
+.dashboard-table th {
+  position: sticky;
+  top: 0;
+  background: #17243a;
+}
+.dashboard-kpi {
+  margin: auto;
+  text-align: center;
+}
+.dashboard-kpi strong {
+  font-size: 40px;
+}
+.dashboard-alert,
+.dashboard-item-error {
+  color: #fda4af;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.dashboard-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  padding: 32px;
+  background: #020617cc;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.dashboard-modal > .card {
+  width: min(100%, 1000px);
+  max-height: 85vh;
+  overflow: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dashboard-modal > form.card {
+  width: min(100%, 520px);
+}
+.dashboard-modal header,
+.dashboard-modal footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+.dashboard-tile .document-editor-shell {
+  min-height: 0;
+}
+.dashboard-tile .document-content {
+  min-height: 0;
+}
+.dashboard-canvas .react-resizable-handle::after {
+  border-color: #94a3b8;
+}

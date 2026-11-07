@@ -1,3 +1,4 @@
+import { DashboardCollection, CreateDashboard } from '../dashboard/Collection';
 import {
   Database,
   GitBranch,
@@ -86,11 +87,12 @@ export function ProjectData(props: ProjectDataProps) {
         </div>
         <button
           type="button"
-          disabled={busy || subTab === 'dashboard'}
+          disabled={busy}
           onClick={() => {
             if (subTab === 'connections') setEditingConnector('new');
             else if (subTab === 'datasets') setEditingDataset('new');
             else if (subTab === 'etl') void createEtl();
+            else state.setCreatingDashboard(true);
           }}
           className="btn-primary primary-action group"
         >
@@ -142,10 +144,20 @@ export function ProjectData(props: ProjectDataProps) {
         </div>
       )}
       {subTab === 'dashboard' && (
-        <div className="card p-16 text-center">
-          <h2>Dashboard</h2>
-          <p>Le dashboard arriveranno presto.</p>
-        </div>
+        <DashboardCollection
+          items={state.dashboards}
+          onOpen={props.onOpenDashboard}
+          onDelete={(item) =>
+            setDeleting({ id: item.id, name: item.title, type: 'dashboard' })
+          }
+        />
+      )}
+      {state.creatingDashboard && (
+        <CreateDashboard
+          projectId={props.projectId}
+          onOpen={(item) => props.onOpenDashboard?.(item)}
+          onClose={() => state.setCreatingDashboard(false)}
+        />
       )}
       <DataForms state={state} />
 

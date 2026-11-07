@@ -2,12 +2,11 @@
 
 A private workspace for tabular regression and binary classification experiments
 on CPU, using EmpiricML, scikit-learn, XGBoost, LightGBM and CatBoost.
-Projects keep data preparation, experiments and working notes together.
 The interface is in Italian and uses a single dark theme.
 
 Each project has three sections:
 
-- **Data:** connections, versioned Datasets and visual ETL pipelines.
+- **Data:** connections, versioned Datasets, visual ETL pipelines and dashboards.
 - **Machine Learning:** laboratories, experiments, comparisons and results.
 - **Knowledge:** Docs, Schema and Python Notebook collections.
 
@@ -71,10 +70,12 @@ Restarting services interrupts active jobs without automatically retrying them;
 queued jobs remain queued.
 
 Navigation stays inside Studio. Use resource cards and page controls to move
-between collections and editors. The monitoring panel and Dashboard are
-placeholders. Resource deletion uses confirmation dialogs and may be blocked by
-active jobs or dependencies; deleting a selected experiment canvas component is
-immediate.
+between collections and editors. The monitoring panel remains a placeholder.
+Dashboard offers multiple pages, charts, KPI, tables, pivot, formulas and linked
+filters. Drafts autosave; Publish creates a separate consultation view. Dataset
+versions stay fixed until **Aggiorna dati**. Queries run in an isolated process;
+see [dashboard limits and configuration](backend/studio/dashboard/worker.py).
+Deletion requires confirmation and may be blocked by jobs or dependencies.
 
 ### Knowledge
 

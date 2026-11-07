@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api';
+import type { Definition, Source } from './types';
+
+export function useSources(projectId: string, definition: Definition) {
+  const [latest, setLatest] = useState<Source[]>([]);
+  const [snapshots, setSnapshots] = useState<Record<string, Source>>({});
+  const [versions, setVersions] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const next = await api<Source[]>(
+          `/projects/${projectId}/dashboard-sources`,
+          { signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
+        setLatest(next);
+        setSnapshots((current) => ({
+          ...current,
+          ...Object.fromEntries(next.map((s) => [s.versionId, s])),
+        }));
+        setVersions((current) => ({
+          ...Object.fromEntries(next.map((s) => [s.id, s.versionId])),
+          ...current,
+        }));
+      } catch (failure) {
+        if (!controller.signal.aborted) setError(String(failure));
+      }
+    };
+    void load();
+    const timer = setInterval(() => void load(), 5000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
+  }, [projectId]);
+  const sources = latest.map(
+    (source) => snapshots[versions[source.id]] || source,
+  );
+  const stale = latest.some(
+    (source) =>
+      definition.datasetIds.includes(source.id) &&
+      versions[source.id] &&
+      versions[source.id] !== source.versionId,
+  );
+  const refresh = () =>
+    setVersions(
+      Object.fromEntries(latest.map((source) => [source.id, source.versionId])),
+    );
+  return { sources, versions, stale, refresh, sourceError: error };
+}

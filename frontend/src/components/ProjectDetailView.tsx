@@ -10,6 +10,7 @@ import {
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { ProjectData, type DataSubTab } from '../etl/ProjectData';
 import '../etl/etl.css';
+import { useDashboardNavigation } from '../dashboard/useDashboardNavigation';
 import type { Etl } from '../etl/types';
 import { KnowledgePage } from '../knowledge/KnowledgePage';
 import type { KnowledgeResource as Resource } from '../knowledge/types';
@@ -18,6 +19,12 @@ import { CardDeleteButton } from './CardDeleteButton';
 import { KnowledgeSection } from './KnowledgeSection';
 import { cardPillars, LaboratoryPillars } from './LaboratoryPillars';
 import { ProjectHeader, type ProjectSection } from './ProjectHeader';
+
+const DashboardPage = lazy(() =>
+  import('../dashboard/DashboardPage').then((module) => ({
+    default: module.DashboardPage,
+  })),
+);
 
 const EtlEditor = lazy(() =>
   import('../etl/EtlEditor').then((module) => ({ default: module.EtlEditor })),
@@ -139,6 +146,7 @@ export function ProjectDetailView({
   const [knowledge, setKnowledge] = useState<Resource | null>(null);
   const [knowledgeRefresh, setKnowledgeRefresh] = useState(0);
   const knowledgeFocus = useRef<HTMLElement | null>(null);
+  const { dashboard, setDashboard, openDashboard } = useDashboardNavigation();
   const [etl, setEtl] = useState<Etl | null>(null);
   useLayoutEffect(() => {
     if (!knowledge) knowledgeFocus.current?.focus();
@@ -166,8 +174,24 @@ export function ProjectDetailView({
     );
 
   return (
-    <div className={`project-view ${knowledge ? '' : 'pb-16'}`}>
-      <div hidden={!!knowledge} inert={!!knowledge}>
+    <div className={`project-view ${knowledge || dashboard ? '' : 'pb-16'}`}>
+      {dashboard && (
+        <Suspense fallback={<p role="status">Caricamento dashboard…</p>}>
+          <DashboardPage
+            key={dashboard.id}
+            initial={dashboard}
+            onOpen={setDashboard}
+            onClose={() => {
+              setDashboard(null);
+              void onRefresh?.();
+            }}
+          />
+        </Suspense>
+      )}
+      <div
+        hidden={!!knowledge || !!dashboard}
+        inert={!!knowledge || !!dashboard}
+      >
         <ProjectHeader
           project={project}
           activeSection={section}
@@ -185,6 +209,7 @@ export function ProjectDetailView({
               setEtl(opened);
             }}
             onRefresh={onRefresh}
+            onOpenDashboard={openDashboard}
           />
         )}
 

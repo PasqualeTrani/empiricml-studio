@@ -28,7 +28,14 @@ export function FilterControl({
   const update = (values: Scalar[] | null) =>
     context.onChange(
       item.id,
-      values === null ? null : { ...config, datasetId: item.datasetId, values },
+      values === null
+        ? null
+        : {
+            column: config.column,
+            op: config.op,
+            datasetId: item.datasetId,
+            values,
+          },
     );
   const props = { title: item.title, values: value?.values || [], update };
   if (config.op === 'in')

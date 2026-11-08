@@ -1,6 +1,5 @@
 import { Canvas } from './Canvas';
 import { FilterContext } from './FilterItem';
-import { Detail } from './Detail';
 import { Inspector } from './Inspector';
 import { PageSettings } from './PageSettings';
 import { PageNavigation } from './PageNavigation';
@@ -87,7 +86,6 @@ export function DashboardPage({
             onChange={actions.changePage}
             onItemChange={actions.itemChange}
             onSelection={exploration.selection}
-            onDetail={exploration.setDetail}
             onError={state.setError}
             onDuplicate={actions.duplicateItem}
             onRemove={actions.remove}
@@ -100,14 +98,6 @@ export function DashboardPage({
           />
         </div>
       </FilterContext.Provider>
-      {exploration.detailId && (
-        <Detail
-          key={exploration.detailId}
-          {...request}
-          detailId={exploration.detailId}
-          onClose={() => exploration.setDetail('')}
-        />
-      )}
     </section>
   );
 }

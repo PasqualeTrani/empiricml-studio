@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.3.0 (2026-11-08)
+
+### Feat
+
+- expand dashboard filters and Schema group editing
+
 ## v3.2.0 (2026-11-08)
 
 ### Feat

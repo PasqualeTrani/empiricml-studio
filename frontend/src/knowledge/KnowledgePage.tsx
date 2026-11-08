@@ -1,4 +1,4 @@
-import { Download, Lock, Pencil } from 'lucide-react';
+import { Download, Lock, Pencil, Undo2 } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { api, post } from '../api';
 import { formatTimestamp } from '../components/formatTimestamp';
@@ -94,13 +94,15 @@ function ResourcePage({
     >
       <header className="knowledge-page-header">
         <button
-          className="btn-secondary"
+          className="btn-secondary editor-back"
+          aria-label="Torna alla raccolta"
+          title="Torna alla raccolta"
           onClick={() => void navigateStudio(onClose)}
         >
-          ← Torna alla raccolta
+          <Undo2 size={22} aria-hidden="true" />
         </button>
         <span role="status" aria-live="polite">
-          {labels[save.status]}
+          {save.status === 'saved' ? '' : labels[save.status]}
         </span>
         {save.status === 'error' && (
           <button className="btn-secondary" onClick={() => void save.flush()}>

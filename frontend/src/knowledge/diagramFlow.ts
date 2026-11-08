@@ -105,7 +105,7 @@ export function navigationOptions(tool: DiagramTool) {
     zoomOnScroll: !locked,
     zoomOnPinch: !locked,
     zoomOnDoubleClick: !locked,
-    panOnScroll: !locked,
+    panOnScroll: false,
     selectionOnDrag: interactive,
     selectionMode: SelectionMode.Partial,
     selectionKeyCode: null,

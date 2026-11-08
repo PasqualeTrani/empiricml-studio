@@ -114,7 +114,7 @@ it('keeps lock pending until a save completes and keeps editing after failures',
   expect(hook.result.current.locked).toBe(false);
   expect(hook.result.current.value.title).toBe('Updated');
 });
-it('isolates temporary filters by page and element and resets all exploration', () => {
+it('isolates temporary filters by page and element and clears individual filters', () => {
   const def = definition();
   const item = newItem('filter', 'dataset');
   item.filter = { column: 'category', op: 'in' };
@@ -132,7 +132,7 @@ it('isolates temporary filters by page and element and resets all exploration', 
   expect(hook.result.current.filters).toEqual([]);
   act(() => hook.result.current.switchPage(def.pages[0].id));
   expect(hook.result.current.filters).toEqual([value]);
-  act(() => hook.result.current.reset());
+  act(() => hook.result.current.setItemFilter(item.id, null));
   expect(hook.result.current.filters).toEqual([]);
 });
 it('supports keyboard context menus and returns focus on Escape', () => {
@@ -216,6 +216,7 @@ it('keeps typed null, boolean and string category choices distinct and ignores o
       <FilterItem item={item} />
     </FilterContext.Provider>,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Valori: Filtro' }));
   await waitFor(() => expect(responses).toHaveLength(1));
   fireEvent.change(screen.getByRole('searchbox'), {
     target: { value: 'null' },

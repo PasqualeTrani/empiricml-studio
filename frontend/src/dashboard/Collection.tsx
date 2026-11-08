@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { LayoutDashboard } from 'lucide-react';
+import { formatTimestamp } from '../components/formatTimestamp';
 import { api, post } from '../api';
 import { CardDeleteButton } from '../components/CardDeleteButton';
 import { useModalFocus } from '../hooks/useModalFocus';
@@ -8,10 +10,12 @@ import { openForEditing } from './useDashboard';
 
 export function DashboardCollection({
   items,
+  datasets,
   onOpen,
   onDelete,
 }: {
   items: Summary[];
+  datasets: { id: string; name: string }[];
   onOpen?: (item: Dashboard) => void;
   onDelete: (item: Summary) => void;
 }) {
@@ -35,19 +39,34 @@ export function DashboardCollection({
           </p>
         </div>
       ) : (
-        <div className="etl-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="dashboard-collection">
           {items.map((item) => (
-            <article
-              key={item.id}
-              className="card p-5 flex justify-between gap-3"
-            >
+            <article key={item.id} className="card dashboard-card">
               <button
-                className="text-left min-w-0"
+                className="dashboard-card-open"
+                aria-label={item.title}
                 onClick={() => void open(item.id)}
               >
-                <h3 className="font-semibold truncate">{item.title}</h3>
+                <LayoutDashboard size={24} aria-hidden="true" />
+                <h3>{item.title}</h3>
+                <p>
+                  {item.datasetIds
+                    .map(
+                      (id) =>
+                        datasets.find((dataset) => dataset.id === id)?.name ||
+                        id,
+                    )
+                    .join(', ')}
+                </p>
+                <p>
+                  {item.pageCount} {item.pageCount === 1 ? 'pagina' : 'pagine'}
+                </p>
+                <time dateTime={item.updatedAt}>
+                  {formatTimestamp(item.updatedAt)}
+                </time>
               </button>
               <CardDeleteButton
+                className="dashboard-card-delete"
                 onDelete={() => onDelete(item)}
                 aria-label={`Elimina dashboard ${item.title}`}
               />

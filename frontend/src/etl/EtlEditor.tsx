@@ -1,3 +1,4 @@
+import { Undo2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { EtlResults } from './EtlResults';
 import { EtlWorkspace } from './EtlWorkspace';
@@ -39,8 +40,11 @@ export function EtlEditor({
 
   return (
     <div className="etl-editor">
-      <nav aria-label="Percorso ETL">
+      <div>
         <button
+          className="editor-back"
+          aria-label={`Torna a ${projectName}`}
+          title={`Torna a ${projectName}`}
           disabled={editor.busy}
           onClick={() => {
             if (
@@ -51,15 +55,9 @@ export function EtlEditor({
               onClose();
           }}
         >
-          {projectName}
+          <Undo2 size={22} aria-hidden="true" />
         </button>
-        <span> / ETL / {etl.name}</span>
-      </nav>
-      <h1>Crea il tuo ETL</h1>
-      <p>
-        Combina sorgenti e trasformazioni visuali per generare un dataset
-        riutilizzabile.
-      </p>
+      </div>
       <div className="etl-identity" inert={editor.busy}>
         <label>
           Nome ETL

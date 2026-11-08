@@ -146,6 +146,7 @@ export function ProjectData(props: ProjectDataProps) {
       {subTab === 'dashboard' && (
         <DashboardCollection
           items={state.dashboards}
+          datasets={datasets}
           onOpen={props.onOpenDashboard}
           onDelete={(item) =>
             setDeleting({ id: item.id, name: item.title, type: 'dashboard' })

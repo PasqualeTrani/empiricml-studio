@@ -121,7 +121,6 @@ export function FilterBar({
           {s.filter.column}: {s.filter.values.join(' / ')} ×
         </button>
       ))}
-      <button onClick={exploration.reset}>Azzera esplorazione</button>
       {loading && <span role="status">Aggiornamento dati…</span>}
     </div>
   );

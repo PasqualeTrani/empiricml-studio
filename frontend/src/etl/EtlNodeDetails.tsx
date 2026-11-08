@@ -38,9 +38,11 @@ export function EtlNodeDetails({
   const hoveredOperation = hoveredNode
     ? catalog.find((item) => item.operation === hoveredNode.operation)
     : undefined;
-  const hoveredDetails = hoveredNode
-    ? nodeDetails(hoveredNode, hoveredOperation, datasets)
-    : [];
+  const custom = hoveredNode?.operation === 'custom_function';
+  const hoveredDetails =
+    hoveredNode && !custom
+      ? nodeDetails(hoveredNode, hoveredOperation, datasets)
+      : [];
 
   return (
     <>
@@ -57,26 +59,32 @@ export function EtlNodeDetails({
                 hoveredNode.operation}
             </strong>
             <span className="etl-node-tooltip-op">
-              {hoveredOperation?.label || hoveredNode.operation}
+              {custom
+                ? 'Funzione custom'
+                : hoveredOperation?.label || hoveredNode.operation}
             </span>
           </div>
-          <NodeStatus
-            node={hoveredNode}
-            output={definition.output}
-            previewNodeId={previewNodeId}
-            issue={formatEtlError(
-              schemas[hoveredNode.id]?.issue || '',
-              definition.nodes,
-            )}
-          />
-          <dl className="etl-node-tooltip-list">
-            {hoveredDetails.map((item) => (
-              <div key={item.label} className="etl-node-tooltip-row">
-                <dt>{item.label}</dt>
-                <dd>{item.value}</dd>
-              </div>
-            ))}
-          </dl>
+          {!custom && (
+            <>
+              <NodeStatus
+                node={hoveredNode}
+                output={definition.output}
+                previewNodeId={previewNodeId}
+                issue={formatEtlError(
+                  schemas[hoveredNode.id]?.issue || '',
+                  definition.nodes,
+                )}
+              />
+              <dl className="etl-node-tooltip-list">
+                {hoveredDetails.map((item) => (
+                  <div key={item.label} className="etl-node-tooltip-row">
+                    <dt>{item.label}</dt>
+                    <dd>{item.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </>
+          )}
         </NodeTooltip>
       )}
     </>

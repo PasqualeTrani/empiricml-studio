@@ -104,11 +104,13 @@ test('Python editor binds three inputs, formats with undo, previews and reopens'
   await editor.focus();
   await page.keyboard.press('Control+z');
   await expect(editor).toContainText('pl.concat([a,c,b])');
-  const validated = page.waitForResponse((response) =>
-    response.url().endsWith('/etl-code/validate'),
+  const validated = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/etl-code/validate') &&
+      response.request().postDataJSON().code === code + '\n',
   );
   await editor.fill(code + '\n');
-  await validated;
+  expect((await (await validated).json()).error).toBeNull();
   await page
     .getByRole('dialog', { name: 'Funzione Custom', exact: true })
     .getByRole('button', { name: 'Conferma', exact: true })
@@ -117,6 +119,13 @@ test('Python editor binds three inputs, formats with undo, previews and reopens'
   await expect(
     page.getByRole('button', { name: 'Esegui ETL', exact: true }),
   ).toBeEnabled({ timeout: 40000 });
+  await page
+    .locator('.etl-diagram-node')
+    .filter({ hasText: /^Funzione Custom$/ })
+    .focus();
+  await expect(page.getByRole('tooltip')).toHaveText(
+    'Funzione CustomFunzione custom',
+  );
   await page.getByRole('button', { name: 'Anteprima', exact: true }).click();
   await expect(
     page.getByRole('table', { name: 'Anteprima ETL' }).locator('tbody tr'),

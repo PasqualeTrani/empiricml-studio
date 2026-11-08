@@ -77,6 +77,7 @@ class Layout(Contract):
 
 
 class FilterConfiguration(Contract):
+    display: Literal['dropdown', 'buttons'] = 'dropdown'
     column: str = ''
     op: Literal['in', 'contains', 'range', 'missing', 'present'] = 'in'
 

@@ -1,3 +1,4 @@
+import { useDiagramSelection } from './useDiagramSelection';
 import { AnchorNode } from './AnchorNode';
 import { ImageNode } from './ImageNode';
 import { useDiagramImages } from './useDiagramImages';
@@ -46,6 +47,7 @@ function Canvas({
 }) {
   const state = useDiagramCanvas({ initial, onChange });
   const images = useDiagramImages(state, notebookId);
+  const selection = useDiagramSelection(state);
   const {
     history,
     selected,
@@ -69,6 +71,7 @@ function Canvas({
     <DiagramContext.Provider
       value={{
         notebookId,
+        groupDragging: true,
         definition: history.value,
         interactive,
         shape,
@@ -83,6 +86,8 @@ function Canvas({
         tabIndex={0}
         role="region"
         aria-label="Canvas Schema"
+        onMouseDownCapture={selection.onMouseDownCapture}
+        onClickCapture={selection.onClickCapture}
         onKeyDown={(event) => handleDiagramKey(event, state)}
         onDragOver={(event) => {
           if (!interactive) return;
@@ -108,6 +113,7 @@ function Canvas({
           nodesConnectable={false}
           elementsSelectable={interactive}
           {...navigationOptions(tool)}
+          selectionOnDrag={false}
           onNodesChange={changeNodes}
           onEdgesChange={(changes: EdgeChange[]) =>
             interactive &&
@@ -139,6 +145,17 @@ function Canvas({
             />
           </div>
         </ReactFlow>
+        {selection.rectangle && (
+          <div
+            className="diagram-marquee"
+            style={{
+              left: selection.rectangle.x,
+              top: selection.rectangle.y,
+              width: selection.rectangle.width,
+              height: selection.rectangle.height,
+            }}
+          />
+        )}
         <DiagramHistory history={history} interactive={interactive} />
         <DiagramCatalog
           addImage={

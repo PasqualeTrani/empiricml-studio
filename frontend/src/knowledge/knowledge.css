@@ -602,3 +602,11 @@
   object-fit: contain;
   pointer-events: none;
 }
+
+.diagram-marquee {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid #2dd4bf;
+  background: #2dd4bf20;
+  z-index: 5;
+}

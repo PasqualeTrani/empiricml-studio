@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { enabledVersions } from './versions';
 import { api } from '../api';
 import type { FilterContextValue } from './FilterItem';
 import type { Item, Scalar } from './types';
@@ -27,12 +28,20 @@ export function useFilterOptions(
           width: 1280,
           height: 720,
           scroll: true,
-          items: [{ ...item, layout: { x: 0, y: 0, w: 8, h: 10 } }],
+          items: [
+            {
+              ...item,
+              filter: item.filter
+                ? { column: item.filter.column, op: item.filter.op }
+                : null,
+              layout: { x: 0, y: 0, w: 8, h: 10 },
+            },
+          ],
         },
       ],
     },
     pageId,
-    versions,
+    versions: enabledVersions(definition.datasetIds, versions),
     itemId: item.id,
     search,
   });
@@ -46,6 +55,7 @@ export function useFilterOptions(
       error: '',
       ...(offset === 0 ? { values: [] } : {}),
     }));
+    if (!JSON.parse(signature).versions) return;
     const timer = setTimeout(() => {
       void loadOptions(
         { dashboardId, signature, offset, signal: controller.signal },

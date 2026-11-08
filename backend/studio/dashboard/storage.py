@@ -80,7 +80,11 @@ def collection(db, project_id):
         'publishedAt',
     )
     return [
-        {key: r.data.get(key) for key in fields}
+        {
+            **{key: r.data.get(key) for key in fields},
+            'datasetIds': r.data['draft']['datasetIds'],
+            'pageCount': len(r.data['draft']['pages']),
+        }
         for r in records(db, 'dashboard', project_id)
     ]
 

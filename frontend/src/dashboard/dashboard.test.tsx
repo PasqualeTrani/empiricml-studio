@@ -182,7 +182,8 @@ it('shows collection titles and loads full detail only when opened', async () =>
   vi.stubGlobal('fetch', fetcher);
   render(
     <DashboardCollection
-      items={[initial]}
+      items={[{ ...initial, datasetIds: ['dataset'], pageCount: 1 }]}
+      datasets={[{ id: 'dataset', name: 'Data' }]}
       onOpen={opened}
       onDelete={() => {}}
     />,

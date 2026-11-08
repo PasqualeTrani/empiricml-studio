@@ -40,7 +40,7 @@ test('documents import, edit, export and persist without rewriting on opening', 
   ).json();
   const path = `/api/v1/documents/${resources[0].id}`;
   expect((await (await page.request.get(path)).json()).markdown).toBe(markdown);
-  await expect(page.getByText('Salvato', { exact: true })).toBeVisible();
+  await expect(page.getByText('Salvato', { exact: true })).toHaveCount(0);
   await page
     .getByRole('textbox', { name: 'Titolo documento' })
     .fill('Revised research');
@@ -535,4 +535,153 @@ test('Docs accepts plain text, rejects disguised files, and fills the page in re
   await expect(
     page.getByRole('textbox', { name: 'Corpo documento' }),
   ).toHaveAttribute('contenteditable', 'true');
+});
+
+test('marquee selects visible curves and text and moves mixed groups with attachments and one undo', async ({
+  page,
+}) => {
+  const project = await enter(page);
+  const response = await page.request.post(
+    `/api/v1/projects/${project.id}/diagrams`,
+    {
+      data: {
+        title: 'Mixed geometry',
+        definition: {
+          version: 3,
+          shapes: [
+            {
+              id: 'text',
+              kind: 'text',
+              x: 100,
+              y: 200,
+              width: 100,
+              height: 60,
+              text: 'Note',
+            },
+            {
+              id: 'box',
+              kind: 'rectangle',
+              x: 300,
+              y: 200,
+              width: 100,
+              height: 60,
+              text: 'Move',
+            },
+            {
+              id: 'fixed',
+              kind: 'rectangle',
+              x: 600,
+              y: 200,
+              width: 100,
+              height: 60,
+              text: 'Stay',
+            },
+          ],
+          connections: [
+            {
+              id: 'curve',
+              kind: 'curved-arrow',
+              start: { x: 120, y: 450 },
+              end: { x: 380, y: 450 },
+              control: { x: 250, y: 130 },
+            },
+            {
+              id: 'attached',
+              kind: 'line',
+              start: { shapeId: 'box', port: 'right' },
+              end: { shapeId: 'fixed', port: 'left' },
+              control: { x: 500, y: 230 },
+            },
+          ],
+        },
+      },
+    },
+  );
+  expect(response.status()).toBe(201);
+  const initial = await response.json();
+  const read = async () =>
+    (await (await page.request.get(`/api/v1/diagrams/${initial.id}`)).json())
+      .definition;
+  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
+  await page.getByRole('button', { name: /Mixed geometry Modificato/ }).click();
+  await page
+    .getByRole('button', { name: 'Adatta alla vista', exact: true })
+    .click();
+  await page.waitForTimeout(350);
+  const viewport = page.locator('.react-flow__viewport');
+  const point = async (x: number, y: number) =>
+    viewport.evaluate(
+      (element, point) => {
+        const matrix = new DOMMatrix(getComputedStyle(element).transform);
+        const rect = element.closest('.react-flow')!.getBoundingClientRect();
+        return {
+          x: rect.left + matrix.e + point.x * matrix.a,
+          y: rect.top + matrix.f + point.y * matrix.d,
+        };
+      },
+      { x, y },
+    );
+  const marquee = async (
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+  ) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 12 });
+    await page.mouse.up();
+  };
+  // Curve endpoints and its control lie outside this rectangle; the visible arch crosses it.
+  await marquee(await point(80, 190), await point(520, 310));
+  await expect(page.locator('.react-flow__node.selected')).toHaveCount(2);
+  await expect(page.locator('.react-flow__edge.selected')).toHaveCount(2);
+  const from = await point(150, 230),
+    to = await point(190, 260);
+  await marquee(from, to);
+  await expect.poll(async () => (await read()).shapes[0].x).toBeCloseTo(140, 0);
+  let moved = await read();
+  expect(moved.shapes[1].x).toBeCloseTo(340, 0);
+  expect(moved.shapes[2]).toEqual(initial.definition.shapes[2]);
+  expect(moved.connections[1].start).toEqual({ shapeId: 'box', port: 'right' });
+  expect(moved.connections[1].end).toEqual({ shapeId: 'fixed', port: 'left' });
+  expect(moved.connections[0].start.x).toBeCloseTo(160, 0);
+  expect(moved.connections[0].control.x).toBeCloseTo(290, 0);
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click();
+  await expect.poll(read).toEqual(initial.definition);
+  await page.getByRole('button', { name: 'Ripeti', exact: true }).click();
+  await expect.poll(read).toEqual(moved);
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click();
+  await expect.poll(read).toEqual(initial.definition);
+  // Starting on a selected connection moves the same mixed group.
+  await marquee(await point(500, 230), await point(520, 250));
+  await expect.poll(async () => (await read()).shapes[0].x).toBeCloseTo(120, 0);
+  expect((await read()).shapes[2]).toEqual(initial.definition.shapes[2]);
+  await page.getByRole('button', { name: 'Annulla', exact: true }).click();
+  await expect.poll(read).toEqual(initial.definition);
+  // Select the curve alone and drag its body, preserving both shapes and its curvature.
+  await marquee(await point(230, 280), await point(270, 300));
+  await expect(page.locator('.react-flow__node.selected')).toHaveCount(0);
+  await expect(page.locator('.react-flow__edge.selected')).toHaveCount(1);
+  await marquee(await point(250, 290), await point(280, 310));
+  await expect
+    .poll(async () => (await read()).connections[0].control.x)
+    .toBeCloseTo(280, 0);
+  moved = await read();
+  expect(moved.shapes).toEqual(initial.definition.shapes);
+  await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
+  await page.getByRole('button', { name: /Mixed geometry Modificato/ }).click();
+  expect(await read()).toEqual(moved);
+  for (const mode of ['Seleziona', 'Mano']) {
+    await page.getByRole('button', { name: mode, exact: true }).click();
+    const before = await viewport.getAttribute('style');
+    const bounds = (await page.locator('.react-flow').boundingBox())!;
+    await page.mouse.move(
+      bounds.x + bounds.width - 50,
+      bounds.y + bounds.height - 100,
+    );
+    await page.mouse.wheel(0, -200);
+    await expect(viewport).not.toHaveAttribute('style', before!);
+    const zoomed = await viewport.getAttribute('style');
+    await page.mouse.wheel(0, 200);
+    await expect(viewport).not.toHaveAttribute('style', zoomed!);
+  }
 });

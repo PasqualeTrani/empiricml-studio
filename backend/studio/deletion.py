@@ -5,6 +5,7 @@ from sqlalchemy import select
 from studio.artifacts import remove_artifacts
 from studio.dashboard.storage import protect as protect_dashboards
 from studio.db import Record, update
+from studio.deployment_cleanup import queue_deleted_model
 from studio.etl_deletion import cleanup_etl_artifacts, protect_etl_dependencies
 from studio.native_lab import forget_experiment
 from studio.records import records, require
@@ -21,6 +22,9 @@ def descendants(db, identifier):
 def delete_record(db, identifier):
     record = require(db, identifier)
     children = descendants(db, identifier)
+    from studio.automation_deletion import protect_automation
+
+    protect_automation(db, children)
     if any(r.data.get('status') in {'queued', 'running'} for r in children):
         raise HTTPException(409, 'Deletion blocked while jobs are active')
     if record.kind == 'dataset' and any(
@@ -57,6 +61,7 @@ def delete_record(db, identifier):
             remove_artifacts(child.id)
         elif child.kind == 'experiment':
             remove_artifacts(f'{child.parent_id}/{child.id}')
+        queue_deleted_model(db, child)
         cleanup_python_notebook(child)
         cleanup_etl_artifacts(child, db)
         db.delete(child)

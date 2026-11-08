@@ -51,6 +51,59 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  data-worker:
+    image: empiricml-studio-backend
+    pull_policy: never
+    network_mode: service:api
+    command: [python, -m, studio.worker]
+    environment:
+      DATA_DIR: /data
+      STUDIO_WORKER_ROLE: data
+      ETL_TIMEOUT_SECONDS: ${ETL_TIMEOUT_SECONDS:-300}
+      ETL_EXTERNAL_TIMEOUT_SECONDS: ${ETL_EXTERNAL_TIMEOUT_SECONDS:-60}
+    volumes:
+      - workspace:/data
+      - ${STUDIO_SOURCE_DIR:-./sources}:/sources:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import time; from pathlib import Path; assert time.time()-Path('/data/data-worker.heartbeat').stat().st_mtime < 3600",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  scheduler:
+    image: empiricml-studio-backend
+    pull_policy: never
+    network_mode: service:api
+    command: [python, -m, studio.scheduler]
+    environment:
+      DATA_DIR: /data
+      ETL_TIMEOUT_SECONDS: ${ETL_TIMEOUT_SECONDS:-300}
+      ETL_EXTERNAL_TIMEOUT_SECONDS: ${ETL_EXTERNAL_TIMEOUT_SECONDS:-60}
+    volumes:
+      - workspace:/data
+      - ${STUDIO_SOURCE_DIR:-./sources}:/sources:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import time; from pathlib import Path; assert time.time()-Path('/data/scheduler.heartbeat').stat().st_mtime < 60",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
   preview-worker:
     image: empiricml-studio-backend
     pull_policy: never

@@ -22,6 +22,7 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def workspace(monkeypatch):
+    monkeypatch.setenv('STUDIO_WORKER_ROLE', 'data')
     with session() as db:
         db.execute(delete(Record))
     monkeypatch.setattr('studio.etl_execution.controlled_execute', execute)
@@ -97,7 +98,11 @@ def finish(job):
     with session() as db:
         record = db.get(Record, job['id'])
         os.environ['STUDIO_WORKER_ROLE'] = (
-            'preview' if record.kind == 'etl-preview' else 'main'
+            'preview'
+            if record.kind == 'etl-preview'
+            else 'data'
+            if record.kind in {'etl-run', 'dataset-refresh', 'connector-test'}
+            else 'main'
         )
     try:
         assert process_one()

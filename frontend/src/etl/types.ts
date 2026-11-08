@@ -89,7 +89,9 @@ export interface ProjectDataset {
   projectId: string;
   name: string;
   description: string;
-  origin: 'connector' | 'etl';
+  origin: 'connector' | 'etl' | 'prediction';
+  versioningEnabled?: boolean;
+  producerUnavailable?: boolean;
   source: Record<string, unknown>;
   currentVersionId: string | null;
   currentVersion: DatasetVersion | null;

@@ -43,21 +43,33 @@ def validate_source(db, project_id, source):
 
 def save_dataset(db, project_id, body, existing=None):
     require(db, project_id, 'project')
-    if existing and active_refresh(db, existing.id):
+    if (
+        existing
+        and body.source != existing.data['source']
+        and active_refresh(db, existing.id)
+    ):
         raise HTTPException(409, 'Dataset has an active refresh')
-    if existing and existing.data['origin'] == 'etl':
+    if existing and existing.data['origin'] in {'etl', 'prediction'}:
         if body.source != existing.data['source']:
             raise ValueError('ETL dataset source is immutable')
     else:
         validate_source(db, project_id, body.source)
     values = {**body.model_dump(), 'projectId': project_id}
     if existing:
+        from studio.deployments import protect_logic
+
+        protect_logic(db, existing, values)
         update(existing, **values)
         return existing.data
     return insert(
         db,
         'project-dataset',
-        {**values, 'origin': 'connector', 'currentVersionId': None},
+        {
+            **values,
+            'origin': 'connector',
+            'currentVersionId': None,
+            'versioningEnabled': True,
+        },
         project_id,
     )
 
@@ -123,6 +135,11 @@ def dataset_summary(db, record):
     if record.data['origin'] == 'etl':
         jobs = sorted(
             records(db, 'etl-run', record.data['source']['etlId']),
+            key=lambda r: r.data['createdAt'],
+        )
+    if record.data['origin'] == 'prediction':
+        jobs = sorted(
+            records(db, 'deployment-inference', record.data['source']['deploymentId']),
             key=lambda r: r.data['createdAt'],
         )
     return {

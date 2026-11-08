@@ -145,7 +145,7 @@ def supervised_execute(job, kind):
                 / (
                     'preview-worker.heartbeat'
                     if kind == 'etl-preview'
-                    else 'worker.heartbeat'
+                    else 'data-worker.heartbeat'
                 )
             ).touch()
         if process.is_alive():
@@ -216,6 +216,8 @@ def cleanup_output(job, kind):
     cancel_job_requests(job['id'])
     cleanup_input(job)
     shutil.rmtree(DATA_DIR / 'etl-jobs' / job['id'], ignore_errors=True)
-    if kind in {'etl-run', 'dataset-refresh'} and job.get('output'):
+    if kind in {'etl-run', 'dataset-refresh', 'deployment-inference'} and job.get(
+        'output'
+    ):
         directory = (DATA_DIR / job['output']['path']).parent
         shutil.rmtree(directory, ignore_errors=True)

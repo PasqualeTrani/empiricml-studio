@@ -1,6 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 const instance = `studio-jupyter-test-${randomUUID().slice(0, 8)}`;
 const environment = { ...process.env };
@@ -28,10 +30,34 @@ const volumes = ['data', 'environments', 'runtime'].map(
 );
 let managerStopped = false;
 try {
-  for (const [file, image] of [
-    ['python-kernel', 'python-kernel'],
-    ['jupyter', 'jupyter'],
-  ]) {
+  // Bind only this invocation's temporary volumes when durable Docker storage is full.
+  if (environment.NOTEBOOK_TEST_VOLUME_ROOT) {
+    for (const volume of volumes) {
+      const directory = resolve(environment.NOTEBOOK_TEST_VOLUME_ROOT, volume);
+      mkdirSync(directory, { recursive: true, mode: 0o755 });
+      docker([
+        'volume',
+        'create',
+        '--driver',
+        'local',
+        '--opt',
+        'type=none',
+        '--opt',
+        'o=bind',
+        '--opt',
+        `device=${directory}`,
+        volume,
+      ]);
+    }
+  }
+  const builds =
+    environment.NOTEBOOK_TEST_SKIP_BUILD === '1'
+      ? []
+      : [
+          ['python-kernel', 'python-kernel'],
+          ['jupyter', 'jupyter'],
+        ];
+  for (const [file, image] of builds) {
     docker([
       'build',
       '--network',
@@ -135,6 +161,22 @@ try {
   );
   for (const id of containers.stdout.trim().split('\n').filter(Boolean))
     spawnSync('docker', ['rm', '-f', id], { env: environment });
+  if (environment.NOTEBOOK_TEST_VOLUME_ROOT)
+    for (const volume of volumes)
+      spawnSync(
+        'docker',
+        [
+          'run',
+          '--rm',
+          '-v',
+          `${volume}:/test-data`,
+          'empiricml-studio-backend',
+          'python',
+          '-c',
+          "import shutil; from pathlib import Path; [shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink() for p in Path('/test-data').iterdir()]",
+        ],
+        { stdio: 'inherit', env: environment },
+      );
   spawnSync('docker', ['volume', 'rm', ...volumes], {
     stdio: 'inherit',
     env: environment,

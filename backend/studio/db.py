@@ -1,4 +1,4 @@
-"""Persistent records shared by the API and the single sequential worker."""
+"""Persistent records shared by the API, scheduler and role-owned workers."""
 
 import os
 from contextlib import contextmanager

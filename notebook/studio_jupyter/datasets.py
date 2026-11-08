@@ -1,12 +1,15 @@
 """Read-only manifest of project-owned immutable Parquet versions."""
 
+from sqlalchemy import text
 from studio.dataset_paths import dataset_path
-from studio.db import DATA_DIR, session
+from studio.db import DATA_DIR, Record, insert_record, session
 from studio.records import records, require
+from studio.retention import lease
 
 
-def manifest(project_id):
+def manifest(project_id, lease_owner=None):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         project = require(db, project_id, 'project')
         key = project.data.get('storageKey')
         root = DATA_DIR / 'projects' / key / 'datasets' if key else None
@@ -17,6 +20,22 @@ def manifest(project_id):
             versions = dataset_versions(db, dataset, root)
             result.append(
                 {'id': dataset.id, 'name': dataset.data['name'], 'versions': versions}
+            )
+        versions = [version['id'] for item in result for version in item['versions']]
+        protection = lease(db, versions)
+        if lease_owner:
+            existing = db.get(Record, lease_owner)
+            if existing:
+                db.delete(existing)
+                db.flush()
+            db.delete(db.get(Record, protection['id']))
+            insert_record(
+                db,
+                Record(
+                    id=lease_owner,
+                    kind='snapshot-lease',
+                    data={**protection, 'id': lease_owner},
+                ),
             )
         return result, root
 

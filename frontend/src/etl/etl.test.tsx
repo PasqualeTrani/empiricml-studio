@@ -483,8 +483,23 @@ it('shows an explicitly saved null literal without replacing it with the default
 it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders single-panel DatasetForm with preview and origin actions', async () => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (path: string) =>
-      response(
+    vi.fn(async (path: string) => {
+      if (String(path).includes('/history?'))
+        return response({ total: 0, items: [] });
+      if (String(path).includes('/schedules/'))
+        return response({
+          cron: '0 0 * * *',
+          timezone: 'UTC',
+          revision: 0,
+          paused: true,
+          controlledBy: [],
+          effective: false,
+        });
+      if (String(path).includes('/snapshot-leases'))
+        return response({ id: 'lease-one' });
+      if (String(path).endsWith('/cron/preview'))
+        return response({ occurrences: [] });
+      return response(
         String(path).endsWith('/tests')
           ? {
               id: 'job-test',
@@ -494,8 +509,8 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
               result: { message: 'Connessione S3 verificata' },
             }
           : { id: 'etl-1', name: 'Pipeline ETL' },
-      ),
-    ),
+      );
+    }),
   );
   const onTested = vi.fn();
   const s3Connector = {

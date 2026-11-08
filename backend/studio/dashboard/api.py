@@ -8,6 +8,7 @@ from studio.dashboard import storage
 from studio.dashboard.schemas import Batch, Copy, Create, FilterValues, Publish, Save
 from studio.db import now, session
 from studio.records import require
+from studio.retention import lease
 
 router = APIRouter(prefix='/api/v1')
 
@@ -19,10 +20,13 @@ def collection(project_id: str):
 
 
 @router.get('/projects/{project_id}/dashboard-sources')
-def sources(project_id: str):
+def sources(project_id: str, protect: bool = False):
     with session() as db:
-        db.execute(text('BEGIN'))
-        return storage.sources(db, project_id)
+        db.execute(text('BEGIN IMMEDIATE'))
+        result = storage.sources(db, project_id)
+        if protect:
+            lease(db, [item['versionId'] for item in result if item.get('versionId')])
+        return result
 
 
 @router.post('/projects/{project_id}/dashboards', status_code=201)
@@ -116,8 +120,10 @@ def duplicate(identifier: str, body: Copy):
 @router.post('/dashboards/{identifier}/query')
 async def query(identifier: str, body: Batch, request: Request):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         record = require(db, identifier, 'dashboard')
         inputs = storage.snapshot(db, record.parent_id, body.definition, body.versions)
+        protection = lease(db, [value['version'] for value in inputs.values()])['id']
         page = next((p for p in body.definition.pages if p.id == body.pageId), None)
         if page is None or (
             body.detailId and body.detailId not in {i.id for i in page.items}
@@ -134,14 +140,18 @@ async def query(identifier: str, body: Batch, request: Request):
                 or origin.datasetId != selection.filter.datasetId
             ):
                 raise ValueError('Invalid analytical selection')
-    return await compute(request, {**body.model_dump(), 'sources': inputs})
+    return await protected_compute(
+        request, {**body.model_dump(), 'sources': inputs}, protection
+    )
 
 
 @router.post('/dashboards/{identifier}/filter-values')
 async def filter_values(identifier: str, body: FilterValues, request: Request):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         record = require(db, identifier, 'dashboard')
         inputs = storage.snapshot(db, record.parent_id, body.definition, body.versions)
+        protection = lease(db, [value['version'] for value in inputs.values()])['id']
         page = next((p for p in body.definition.pages if p.id == body.pageId), None)
         item = (
             next((i for i in page.items if i.id == body.itemId), None) if page else None
@@ -155,8 +165,10 @@ async def filter_values(identifier: str, body: FilterValues, request: Request):
             raise ValueError('Filter element unavailable or not configured')
         if item.datasetId not in inputs:
             raise ValueError('Filter dataset unavailable')
-    return await compute(
-        request, {**body.model_dump(), 'sources': inputs, 'operation': 'filter-values'}
+    return await protected_compute(
+        request,
+        {**body.model_dump(), 'sources': inputs, 'operation': 'filter-values'},
+        protection,
     )
 
 
@@ -183,3 +195,11 @@ def image(identifier: str, asset_id: str):
             media_type='image/png',
             headers={'Cache-Control': 'private, max-age=31536000, immutable'},
         )
+
+
+async def protected_compute(request, payload, protection):
+    try:
+        return await compute(request, payload)
+    finally:
+        with session() as db:
+            db.delete(require(db, protection, 'snapshot-lease'))

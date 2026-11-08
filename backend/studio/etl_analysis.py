@@ -23,7 +23,11 @@ def schema_snapshot(db, project_id, definition):
             issues[node['id']] = issue
         else:
             datasets[identifier] = version
+    from studio.retention import lease
+
+    protection = lease(db, [value['id'] for value in datasets.values()])
     return {
+        'leaseId': protection['id'],
         'id': str(uuid4()),
         'configuration': {'definition': definition},
         'connectors': {},

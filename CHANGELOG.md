@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.4.0 (2026-11-08)
+
+### Feat
+
+- add ML deployments, scheduling and dataset history
+
 ## v3.3.0 (2026-11-08)
 
 ### Feat

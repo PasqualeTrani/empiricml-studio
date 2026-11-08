@@ -62,12 +62,19 @@ make down
 5. Inspect completed results, compare experiments and select a laboratory Best.
    Available follow-up actions reuse a configuration as a draft, calculate
    feature importance and perform automatic feature selection.
+6. Deploy a completed experiment with training/inference ETLs and cron schedules.
+   Manage models, runs, pauses and removal from **Pannello di Controllo**.
 
 Results include cross-validation scores, fold details and external test scores
 when configured. Undefined scores remain empty. Failed/interrupted jobs expose
 errors; partially evaluated, early-stopped experiments cannot become Best.
 Restarting services interrupts active jobs without automatically retrying them;
-queued jobs remain queued.
+queued jobs remain queued. Schedules require the installation to remain running;
+missed occurrences during shutdown are skipped. Refreshes recursively update sources
+and ETLs; files from your PC use their last uploaded version. Deployment schedules
+replace only the main ETLs’ autonomous schedules; pausing does not restore them.
+Dataset previews switch versions explicitly. History defaults on. Disabling it removes only unprotected old snapshots;
+ML provenance and open sessions retain required versions, which can grow storage.
 
 Dashboards offer pages, charts, KPI, tables, pivots, formulas and page filters.
 Category filters offer searchable dropdowns or buttons with **Altri valori** pagination.
@@ -147,11 +154,6 @@ The root holds one npm manifest/lockfile, the Makefile, Compose and shared
 quality/release configuration. Installed dependencies live in `node_modules/`;
 it may link to another `node_modules` directory and must remain available.
 
-Generated outputs include `frontend/dist/`, `notebook/lib/`,
-`notebook/labextension/`, coverage and browser reports. `.e2e-sources/` holds
-local connector fixtures for the isolated browser environment. These ignored
-paths are separate from application source.
-
 ## Persistence and maintenance
 
 Preserve the Compose volumes **workspace** and **python-environments**.
@@ -174,9 +176,7 @@ unrelated images or persistent volumes to make a build fit. Rebuildable caches
 can use `/tmp`; Buildx client settings do not relocate Docker image storage.
 For hook permission issues, use writable `PRE_COMMIT_HOME`, `npm_config_cache`
 and `TMPDIR` directories, and check Qlty's home/cache permissions and symlinks.
-Keep temporary database/cache directories separate from served assets, which
-need read and directory-traversal permissions. See [memory.md](memory.md) for
-Codespaces-specific operational constraints.
+See [memory.md](memory.md) for Codespaces-specific operational constraints.
 
 ## Contributing and configuration
 

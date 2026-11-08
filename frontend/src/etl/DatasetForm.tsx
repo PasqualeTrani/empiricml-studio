@@ -1,3 +1,5 @@
+import { DatasetSnapshot } from '../deployments/DatasetSnapshot';
+import { DatasetHistory } from '../deployments/DatasetHistory';
 import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, post } from '../api';
@@ -133,7 +135,7 @@ export function DatasetForm({
                 rows={2}
               />
             </label>
-            {initial?.origin !== 'etl' && (
+            {(!initial || initial.origin === 'connector') && (
               <SourceFields
                 values={source}
                 connectors={connectors}
@@ -152,7 +154,14 @@ export function DatasetForm({
               {error}
             </p>
           )}
-          <DatasetPreview initial={initial} />
+          {initial?.producerUnavailable && (
+            <p role="status">
+              Il deploy produttore non è più disponibile. Le predizioni
+              conservate restano consultabili.
+            </p>
+          )}
+          <DatasetSnapshot initial={initial} />
+          {initial && <DatasetHistory dataset={initial} />}
         </div>
         <footer className="flex items-center justify-end gap-2 px-6 py-4 border-t border-ink-700 bg-ink-900/50 rounded-b-xl">
           <button
@@ -189,52 +198,6 @@ export function DatasetForm({
         </footer>
       </form>
     </div>
-  );
-}
-
-function DatasetPreview({ initial }: { initial?: ProjectDataset }) {
-  const version = initial?.currentVersion;
-  return (
-    <>
-      {initial && (
-        <div className="pt-4 border-t border-ink-700 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-200">
-              Anteprima (prime 20 righe)
-            </h3>
-            {version && (
-              <span className="text-xs text-slate-400">
-                {version.rows} righe · {version.columns.length} colonne
-              </span>
-            )}
-          </div>
-          {version ? (
-            <div className="dataset-preview-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    {version.columns.map((c) => (
-                      <th key={c.name}>{c.name}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {version.preview.map((row, i) => (
-                    <tr key={i}>
-                      {version.columns.map((c) => (
-                        <td key={c.name}>{String(row[c.name] ?? 'null')}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="text-xs text-slate-500">Nessuna versione pronta.</p>
-          )}
-        </div>
-      )}
-    </>
   );
 }
 

@@ -116,7 +116,7 @@ def test_preview_worker_does_not_claim_or_recover_main_jobs(monkeypatch):
     assert process_one()
     assert client.get(f'/api/v1/jobs/{preview["id"]}').json()['status'] == 'completed'
     assert not process_one()
-    monkeypatch.setenv('STUDIO_WORKER_ROLE', 'main')
+    monkeypatch.setenv('STUDIO_WORKER_ROLE', 'data')
     recover()
     assert client.get(f'/api/v1/jobs/{run["id"]}').json()['status'] == 'interrupted'
 

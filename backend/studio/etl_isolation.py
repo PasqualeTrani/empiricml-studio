@@ -100,7 +100,7 @@ def await_response(directory, kind, timeout):
         if time.monotonic() >= deadline:
             raise TimeoutError('Isolated ETL operation exceeded the configured timeout')
         if kind != 'etl-schemas':
-            name = 'worker' if kind == 'etl-run' else 'preview-worker'
+            name = 'data-worker' if kind == 'etl-run' else 'preview-worker'
             (DATA_DIR / f'{name}.heartbeat').touch()
         time.sleep(0.1)
     return response

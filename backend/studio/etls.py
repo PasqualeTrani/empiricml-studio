@@ -65,6 +65,9 @@ def save_etl(db, project_id, body, existing=None):
         'filename': filename(body.name),
     }
     if existing:
+        from studio.deployments import protect_logic
+
+        protect_logic(db, existing, values)
         update(existing, **values)
         return existing.data
     return insert(db, 'etl', {**values, 'latestDatasetId': None}, project_id)
@@ -173,6 +176,7 @@ def etl_output(db, record):
                 'description': '',
                 'projectId': record.parent_id,
                 'origin': 'etl',
+                'versioningEnabled': True,
                 'source': {'etlId': record.id},
                 'currentVersionId': None,
             },

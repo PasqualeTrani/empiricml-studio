@@ -7,8 +7,9 @@ from pathlib import Path
 
 from docker.errors import NotFound
 from jupyter_client.provisioning import KernelProvisionerBase
-from studio.db import session
+from studio.db import Record, session
 from studio.project_environments import environment
+from studio.retention import lease
 
 from studio_jupyter import containers
 from studio_jupyter.datasets import manifest
@@ -75,7 +76,8 @@ class ContainerProvisioner(KernelProvisionerBase):
                     False,
                 ),
             ]
-            datasets, root = manifest(project)
+            self.snapshot_lease = 'kernel:' + self.kernel_id
+            datasets, root = manifest(project, self.snapshot_lease)
             from studio_jupyter.runtime_files import write_json
 
             write_json(self.runtime / 'datasets.json', datasets)
@@ -121,6 +123,10 @@ class ContainerProvisioner(KernelProvisionerBase):
             return 0
         try:
             await asyncio.to_thread(self.container.reload)
+            with session() as db:
+                protection = db.get(Record, self.snapshot_lease)
+                if protection:
+                    lease(db, protection.data['versions'], protection.id)
             return (
                 None
                 if self.container.status == 'running'
@@ -152,3 +158,7 @@ class ContainerProvisioner(KernelProvisionerBase):
                 pass
             finally:
                 self.container = None
+                with session() as db:
+                    protection = db.get(Record, getattr(self, 'snapshot_lease', ''))
+                    if protection:
+                        db.delete(protection)

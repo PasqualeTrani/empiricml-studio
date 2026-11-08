@@ -98,9 +98,15 @@ def create_dataset(identifier: str, body: DatasetInput):
 
 
 @router.get('/project-datasets/{identifier}')
-def project_dataset(identifier: str):
+def project_dataset(identifier: str, protect: bool = False):
     with session() as db:
-        return dataset_summary(db, require(db, identifier, 'project-dataset'))
+        from studio.retention import lease
+
+        db.execute(text('BEGIN IMMEDIATE'))
+        data = dataset_summary(db, require(db, identifier, 'project-dataset'))
+        if protect and data['currentVersionId']:
+            lease(db, [data['currentVersionId']])
+        return data
 
 
 @router.put('/project-datasets/{identifier}')
@@ -154,6 +160,7 @@ def etl_detail(identifier: str):
 @router.put('/etls/{identifier}')
 def edit_etl(identifier: str, body: EtlInput):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         record = require(db, identifier, 'etl')
         return save_etl(db, record.parent_id, body, record)
 
@@ -161,12 +168,16 @@ def edit_etl(identifier: str, body: EtlInput):
 @router.post('/etls/{identifier}/schemas')
 def etl_schemas(identifier: str, body: EtlDefinition):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         record = require(db, identifier, 'etl')
         snapshot = schema_snapshot(db, record.parent_id, body.model_dump())
     try:
         return controlled_execute(snapshot, 'etl-schemas')
     except TimeoutError as error:
         raise HTTPException(504, str(error)) from None
+    finally:
+        with session() as db:
+            db.delete(require(db, snapshot['leaseId'], 'snapshot-lease'))
 
 
 @router.post('/etls/{identifier}/previews', status_code=202)

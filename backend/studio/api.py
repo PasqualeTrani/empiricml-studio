@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select, text
 from studio.analyses import analysis_history as child_history
 from studio.analyses import submit_analysis
+from studio.automation_api import router as automation_router
 from studio.baselines import baseline_catalog
 from studio.batches import submit_batch
 from studio.best_experiment import best_state, require_complete, set_best
@@ -71,6 +72,7 @@ app.include_router(dashboard_router)
 app.include_router(knowledge_router)
 app.include_router(python_notebook_router)
 app.include_router(etl_router)
+app.include_router(automation_router)
 app.include_router(browser_dataset_router)
 
 
@@ -146,14 +148,21 @@ def datasets():
 
 
 @app.get(PREFIX + '/datasets/{identifier}')
-def dataset_detail(identifier: str):
+def dataset_detail(identifier: str, protect: bool = False):
     with session() as db:
-        return require(db, identifier, 'dataset').data
+        from studio.retention import lease
+
+        db.execute(text('BEGIN IMMEDIATE'))
+        data = require(db, identifier, 'dataset').data
+        if protect:
+            lease(db, [identifier])
+        return data
 
 
 @app.post(PREFIX + '/projects/{identifier}/laboratories', status_code=201)
 def create_lab(identifier: str, body: LaboratoryInput):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         return create_laboratory(db, identifier, body)
 
 
@@ -209,7 +218,7 @@ def start_preview(identifier: str, body: PipelineInput):
 def job(identifier: str):
     with session() as db:
         record = require(db, identifier)
-        if record.kind in ETL_JOBS:
+        if record.kind in ETL_JOBS | {'deployment-training', 'deployment-inference'}:
             return public_job(record.data)
         if record.kind not in {
             'experiment',

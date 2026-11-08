@@ -1,5 +1,5 @@
+import { DeploymentPanel } from '../deployments/DeploymentPanel';
 import {
-  ArrowLeft,
   CircleCheck as CheckCircle2,
   Clock,
   FlaskConical,
@@ -276,25 +276,7 @@ export function ProjectDetailView({
             </div>
 
             {mlSubTab === 'control' ? (
-              <div className="relative overflow-hidden card p-16 text-center animate-fade-in">
-                <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-amber-500/5 blur-3xl" />
-                <div className="relative">
-                  <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-ink-800 border border-ink-700 mb-5 mx-auto">
-                    <Gauge size={28} className="text-slate-500" />
-                  </div>
-                  <h2 className="text-xl font-semibold text-slate-200">
-                    Pannello di Controllo
-                  </h2>
-                  <p className="mt-2 max-w-md mx-auto text-sm text-slate-400">
-                    Monitora i modelli in produzione: metriche, drift, latency e
-                    alert. Il pannello di controllo arriverà presto.
-                  </p>
-                  <div className="flex items-center justify-center gap-1.5 mt-6 text-xs text-slate-600">
-                    <ArrowLeft size={12} />
-                    <span>Torna ai laboratori per iniziare</span>
-                  </div>
-                </div>
-              </div>
+              <DeploymentPanel projectId={project.id} />
             ) : project.laboratories.length === 0 ? (
               <div className="relative overflow-hidden card p-16 text-center animate-fade-in">
                 <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-teal-500/5 blur-3xl" />

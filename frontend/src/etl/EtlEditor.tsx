@@ -1,3 +1,4 @@
+import { ScheduleEditor } from '../deployments/ScheduleEditor';
 import { Undo2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { EtlResults } from './EtlResults';
@@ -77,6 +78,7 @@ export function EtlEditor({
           />
         </label>
       </div>
+      <ScheduleEditor resourceId={etl.id} />
       {schemas.error && (
         <p role="alert">
           {formatEtlError(schemas.error, etl.definition.nodes)}

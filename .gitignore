@@ -29,6 +29,7 @@ sources/*
 *.zip
 
 *.svg
+!frontend/src/assets/deploy.svg
 !frontend/src/assets/experiment/*.svg
 !frontend/src/etl/icons/*.svg
 !frontend/src/dashboard/icons/*.svg

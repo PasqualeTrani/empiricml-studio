@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { DeployDialog } from '../deployments/DeployDialog';
+import deployIcon from '../assets/deploy.svg';
 import bestIcon from '../assets/best-experiment.svg';
 import deleteIcon from '../assets/delete-experiment.svg';
 import importanceIcon from '../assets/feature-importance.svg';
@@ -32,6 +35,7 @@ export function LaboratoryExperimentActions({
     kind: AnalysisFocus['kind'];
   }) => void;
 }) {
+  const [deploying, setDeploying] = useState(false);
   const complete = selected?.status === 'completed';
   const copyable = complete || selected?.status === 'stopped';
   return (
@@ -96,6 +100,20 @@ export function LaboratoryExperimentActions({
       >
         <img src={bestIcon} alt="" /> Best
       </button>
+      <button
+        type="button"
+        disabled={!complete}
+        onClick={() => setDeploying(true)}
+      >
+        <img src={deployIcon} alt="" /> Deploy
+      </button>
+      {deploying && selected && (
+        <DeployDialog
+          projectId={laboratory.projectId}
+          experimentId={selected.id}
+          onClose={() => setDeploying(false)}
+        />
+      )}
       <label className="compact-control">
         <span>Vista Compatta</span>
         <button

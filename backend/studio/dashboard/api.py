@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import text
 from studio import diagram_images
 from studio.dashboard import storage
-from studio.dashboard.schemas import Batch, Copy, Create, Publish, Save
+from studio.dashboard.schemas import Batch, Copy, Create, FilterValues, Publish, Save
 from studio.db import now, session
 from studio.records import require
 
@@ -135,6 +135,29 @@ async def query(identifier: str, body: Batch, request: Request):
             ):
                 raise ValueError('Invalid analytical selection')
     return await compute(request, {**body.model_dump(), 'sources': inputs})
+
+
+@router.post('/dashboards/{identifier}/filter-values')
+async def filter_values(identifier: str, body: FilterValues, request: Request):
+    with session() as db:
+        record = require(db, identifier, 'dashboard')
+        inputs = storage.snapshot(db, record.parent_id, body.definition, body.versions)
+        page = next((p for p in body.definition.pages if p.id == body.pageId), None)
+        item = (
+            next((i for i in page.items if i.id == body.itemId), None) if page else None
+        )
+        if (
+            not item
+            or item.kind != 'filter'
+            or not item.filter
+            or not item.filter.column
+        ):
+            raise ValueError('Filter element unavailable or not configured')
+        if item.datasetId not in inputs:
+            raise ValueError('Filter dataset unavailable')
+    return await compute(
+        request, {**body.model_dump(), 'sources': inputs, 'operation': 'filter-values'}
+    )
 
 
 @router.post('/dashboards/{identifier}/images', status_code=201)

@@ -4,6 +4,7 @@ import { CardDeleteButton } from '../components/CardDeleteButton';
 import { useModalFocus } from '../hooks/useModalFocus';
 import type { Dashboard, Source, Summary } from './types';
 import './dashboard.css';
+import { openForEditing } from './useDashboard';
 
 export function DashboardCollection({
   items,
@@ -45,9 +46,6 @@ export function DashboardCollection({
                 onClick={() => void open(item.id)}
               >
                 <h3 className="font-semibold truncate">{item.title}</h3>
-                <p className="text-sm text-slate-400">
-                  {item.publishedAt ? 'Pubblicata' : 'Bozza'}
-                </p>
               </button>
               <CardDeleteButton
                 onDelete={() => onDelete(item)}
@@ -101,10 +99,12 @@ export function CreateDashboard({
           setBusy(true);
           try {
             onOpen(
-              await post<Dashboard>(`/projects/${projectId}/dashboards`, {
-                title,
-                datasetIds,
-              }),
+              openForEditing(
+                await post<Dashboard>(`/projects/${projectId}/dashboards`, {
+                  title,
+                  datasetIds,
+                }),
+              ),
             );
             onClose();
           } catch (error) {

@@ -1,4 +1,5 @@
 import { Canvas } from './Canvas';
+import { FilterContext } from './FilterItem';
 import { Detail } from './Detail';
 import { Inspector } from './Inspector';
 import { PageSettings } from './PageSettings';
@@ -22,7 +23,6 @@ import {
 } from './useWorkspace';
 import type { Dashboard } from './types';
 import './dashboard.css';
-import '../knowledge/knowledge.css';
 
 export function DashboardPage({
   initial,
@@ -54,39 +54,52 @@ export function DashboardPage({
       onKeyDown={(event) => handleWorkspaceKey(event, state, actions)}
       aria-label="Dashboard"
     >
-      <WorkspaceToolbar
-        state={state}
-        exploration={exploration}
-        onClose={onClose}
-        onOpen={onOpen}
-      />
+      <WorkspaceToolbar state={state} onClose={onClose} onOpen={onOpen} />
       <WorkspaceStatus state={state} queryError={query.error} />
-      <FilterBar
-        state={state}
-        exploration={exploration}
-        loading={query.loading}
-      />
-      <PageNavigation state={state} exploration={exploration} />
-      <CatalogBar state={state} exploration={exploration} actions={actions} />
-      <div className="dashboard-body" inert={state.locked}>
-        <Canvas
-          page={currentPage}
-          dashboardId={initial.id}
-          editing={state.editing}
-          selectedId={exploration.selectedId}
-          results={query.results}
-          onSelect={exploration.select}
-          onChange={actions.changePage}
-          onItemChange={actions.itemChange}
-          onSelection={exploration.selection}
-          onDetail={exploration.setDetail}
-        />
-        <WorkspaceInspector
-          state={state}
-          exploration={exploration}
-          actions={actions}
-        />
-      </div>
+      <FilterBar exploration={exploration} loading={query.loading} />
+      <FilterContext.Provider
+        value={{
+          dashboardId: initial.id,
+          definition: state.definition,
+          pageId,
+          versions: state.versions,
+          sources: state.sources,
+          loading: state.sourceLoading,
+          byItem: exploration.pageFilters,
+          onChange: exploration.setItemFilter,
+        }}
+      >
+        <div
+          className={`dashboard-body ${state.editing ? 'dashboard-body-editing' : ''}`}
+          inert={state.locked}
+          style={{ maxWidth: currentPage.width + (state.editing ? 281 : 0) }}
+        >
+          <CatalogBar state={state} actions={actions} />
+          <Canvas
+            key={pageId}
+            page={currentPage}
+            defaultDatasetId={state.definition.datasetIds[0]}
+            dashboardId={initial.id}
+            editing={state.editing}
+            selectedId={exploration.selectedId}
+            results={query.results}
+            onSelect={exploration.select}
+            onChange={actions.changePage}
+            onItemChange={actions.itemChange}
+            onSelection={exploration.selection}
+            onDetail={exploration.setDetail}
+            onError={state.setError}
+            onDuplicate={actions.duplicateItem}
+            onRemove={actions.remove}
+          />
+          <PageNavigation state={state} exploration={exploration} />
+          <WorkspaceInspector
+            state={state}
+            exploration={exploration}
+            actions={actions}
+          />
+        </div>
+      </FilterContext.Provider>
       {exploration.detailId && (
         <Detail
           key={exploration.detailId}

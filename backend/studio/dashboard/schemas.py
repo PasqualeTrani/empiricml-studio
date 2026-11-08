@@ -25,6 +25,7 @@ Kind = Literal[
     'text',
     'image',
     'separator',
+    'filter',
 ]
 
 
@@ -75,6 +76,11 @@ class Layout(Contract):
     h: int = Field(default=10, ge=2, le=1000)
 
 
+class FilterConfiguration(Contract):
+    column: str = ''
+    op: Literal['in', 'contains', 'range', 'missing', 'present'] = 'in'
+
+
 class Item(Contract):
     id: str = Field(min_length=1, max_length=100)
     kind: Kind
@@ -84,6 +90,8 @@ class Item(Contract):
     query: Query = Field(default_factory=Query)
     filters: list[Filter] = Field(default_factory=list, max_length=50)
     markdown: str = Field(default='', max_length=50000)
+    textFormat: Literal['plain', 'markdown'] = 'markdown'
+    filter: FilterConfiguration | None = None
     assetId: str = ''
     color: str = Field(default='#2dd4bf', pattern=r'^#[0-9a-fA-F]{6}$')
     decimals: int = Field(default=2, ge=0, le=8)
@@ -179,3 +187,12 @@ class Batch(Contract):
     detailId: str = ''
     offset: int = Field(default=0, ge=0, le=10000000)
     validateOnly: bool = False
+
+
+class FilterValues(Contract):
+    definition: Definition
+    pageId: str
+    versions: dict[str, str]
+    itemId: str
+    search: str = Field(default='', max_length=200)
+    offset: int = Field(default=0, ge=0, le=10000000)

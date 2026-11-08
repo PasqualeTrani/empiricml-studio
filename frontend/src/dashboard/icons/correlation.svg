@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img" aria-labelledby="title-correlation desc-correlation">
+  <title id="title-correlation">Correlation</title>
+  <desc id="desc-correlation">EmpiricML Studio correlation icon. Palette #000b29 #ebd4cb #da9f93 #b6465f #890620.</desc>
+  <defs>
+    <linearGradient id="warm-correlation" x1="45" y1="48" x2="122" y2="119" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset="0.34" stop-color="#da9f93"/>
+      <stop offset="0.70" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="orbit-correlation" x1="18" y1="123" x2="145" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b6465f"/>
+      <stop offset="0.38" stop-color="#da9f93"/>
+      <stop offset="0.75" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="foreground-correlation" x1="22" y1="129" x2="144" y2="91" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b6465f"/>
+      <stop offset=".48" stop-color="#da9f93"/>
+      <stop offset="1" stop-color="#ebd4cb"/>
+    </linearGradient>
+    <radialGradient id="sphere-correlation" cx="0" cy="0" r="1" gradientTransform="translate(119 22) rotate(56) scale(18 18)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset=".36" stop-color="#da9f93"/>
+      <stop offset=".72" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </radialGradient>
+    <linearGradient id="sheen-correlation" x1="26" y1="35" x2="123" y2="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb" stop-opacity=".16"/>
+      <stop offset=".36" stop-color="#ebd4cb" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#ebd4cb" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow-correlation" x="0" y="0" width="160" height="160" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000b29" flood-opacity=".48"/>
+    </filter>
+    <clipPath id="clip-correlation">
+      <rect x="27" y="35" width="106" height="100" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <path d="M 19 120 C 2 101 26 64 64 43 C 99 23 132 16 146 39 C 158 61 136 102 98 122" stroke="url(#orbit-correlation)" stroke-width="5.3" stroke-linecap="round" opacity=".88"/>
+
+  <rect x="27" y="35" width="106" height="100" rx="22" fill="#000b29" stroke="#da9f93" stroke-opacity=".55" stroke-width="1.4" filter="url(#shadow-correlation)"/>
+  <g clip-path="url(#clip-correlation)">
+    <path d="M 30 44 C 49 30 91 35 128 46 L 133 71 C 83 53 52 59 27 83 L 27 46 Z" fill="url(#sheen-correlation)"/>
+    <path d="M 33 42 Q 77 35 119 43" stroke="#ebd4cb" stroke-opacity=".12" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+
+  <g stroke-linejoin="round" stroke-linecap="round">
+       <path d="M 80 57 L 52 110 H 110 Z" stroke="#ebd4cb" stroke-width="4.2" fill="none"/>
+       <path d="M 80 57 L 80 91 M 52 110 L 80 91 L 110 110" stroke="#da9f93" stroke-width="2" stroke-opacity=".48"/>
+       <circle cx="80" cy="57" r="9.5" fill="url(#sphere-correlation)" stroke="#ebd4cb" stroke-opacity=".65" stroke-width="1.5"/>
+       <circle cx="52" cy="110" r="9.5" fill="#ebd4cb" stroke="#da9f93" stroke-width="2"/>
+       <circle cx="110" cy="110" r="9.5" fill="#da9f93" stroke="#ebd4cb" stroke-width="1.5"/>
+       <circle cx="80" cy="91" r="12.5" fill="#b6465f" stroke="#ebd4cb" stroke-opacity=".65" stroke-width="1.2"/>
+       <path d="M 75 98 V 86 M 75 91 Q 78 85 84 86" stroke="#ebd4cb" stroke-width="3.1" fill="none"/>
+     </g>
+
+  <path d="M 17 120 C 39 141 115 132 146 89" stroke="url(#foreground-correlation)" stroke-width="4.2" stroke-linecap="round" opacity=".93"/>
+
+  <circle cx="124" cy="27" r="9.5" fill="url(#sphere-correlation)" stroke="#ebd4cb" stroke-opacity=".72" stroke-width="1.2"/>
+  <circle cx="121" cy="24" r="2.8" fill="#ebd4cb" opacity=".85"/>
+</svg>

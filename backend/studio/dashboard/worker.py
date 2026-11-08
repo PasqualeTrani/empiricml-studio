@@ -132,6 +132,10 @@ class BatchRunner:
 
 
 def compute(payload, cache):
+    if payload.get('operation') == 'filter-values':
+        from studio.dashboard.values import filter_values
+
+        return filter_values(payload)
     return BatchRunner(payload, cache).run()
 
 

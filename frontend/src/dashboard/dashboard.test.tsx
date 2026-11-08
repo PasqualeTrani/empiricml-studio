@@ -173,7 +173,7 @@ it('creates only with a title and selected versioned dataset', async () => {
   });
 });
 
-it('shows collection status and loads full detail only when opened', async () => {
+it('shows collection titles and loads full detail only when opened', async () => {
   const initial = fixture();
   const opened = vi.fn();
   const fetcher = vi
@@ -188,7 +188,7 @@ it('shows collection status and loads full detail only when opened', async () =>
     />,
   );
   expect(fetcher).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Metrics Bozza' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Metrics' }));
   await waitFor(() => expect(opened).toHaveBeenCalledWith(initial));
 });
 

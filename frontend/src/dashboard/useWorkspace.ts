@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { api } from '../api';
 import { place } from './model';
-import { useDashboard } from './useDashboard';
+import { openForEditing, useDashboard } from './useDashboard';
 import {
   newItem,
   type Dashboard,
@@ -19,11 +19,32 @@ export function useExploration(definition: Definition) {
   const [pageId, setPage] = useState(definition.pages[0].id);
   const [selectedId, select] = useState('');
   const [selections, setSelections] = useState<Selection[]>([]);
-  const [filters, setFilters] = useState<Filter[]>([]);
+  const [filterStates, setFilterStates] = useState<
+    Record<string, Record<string, Filter>>
+  >({});
   const [overrides, setOverrides] = useState<Record<string, Query>>({});
   const [detailId, setDetail] = useState('');
   const page =
     definition.pages.find((p) => p.id === pageId) || definition.pages[0];
+  const pageFilters = filterStates[page.id] || {};
+  const filters = page.items.flatMap((item) => {
+    const value = pageFilters[item.id];
+    return item.kind === 'filter' &&
+      value &&
+      value.datasetId === item.datasetId &&
+      value.column === item.filter?.column &&
+      value.op === item.filter?.op
+      ? [value]
+      : [];
+  });
+  function setItemFilter(id: string, value: Filter | null) {
+    setFilterStates((current) => {
+      const next = { ...current[page.id] };
+      if (value) next[id] = value;
+      else delete next[id];
+      return { ...current, [page.id]: next };
+    });
+  }
   const selected = page.items.find((item) => item.id === selectedId);
   const switchPage = (id: string) => {
     setPage(id);
@@ -33,7 +54,7 @@ export function useExploration(definition: Definition) {
   };
   const reset = () => {
     setSelections([]);
-    setFilters([]);
+    setFilterStates({});
     setOverrides({});
   };
   const selection = (id: string, next: Selection[]) =>
@@ -49,7 +70,8 @@ export function useExploration(definition: Definition) {
     selections,
     setSelections,
     filters,
-    setFilters,
+    pageFilters,
+    setItemFilter,
     overrides,
     setOverrides,
     detailId,
@@ -107,16 +129,17 @@ export function usePageEditing(
     changePage({ ...page, items: [...page.items, added] });
     select(added.id);
   }
-  function remove() {
-    if (!selected) return;
+  function remove(id = selected?.id) {
+    if (!id) return;
     changePage({
       ...page,
-      items: page.items.filter((i) => i.id !== selected.id),
+      items: page.items.filter((i) => i.id !== id),
     });
     select('');
   }
-  const duplicateItem = () => {
-    if (selected) add(selected.kind, selected);
+  const duplicateItem = (id = selected?.id) => {
+    const source = page.items.find((item) => item.id === id);
+    if (source) add(source.kind, source);
   };
   return { changePage, itemChange, add, remove, duplicateItem };
 }
@@ -139,8 +162,8 @@ export function handleWorkspaceKey(
   const command = control ? `control:${event.key.toLowerCase()}` : event.key;
   const commands: Record<string, () => void> = {
     'control:z': () => state.undo(event.shiftKey),
-    'control:d': actions.duplicateItem,
-    Delete: actions.remove,
+    'control:d': () => actions.duplicateItem(),
+    Delete: () => actions.remove(),
   };
   if (commands[command]) {
     event.preventDefault();
@@ -160,7 +183,7 @@ export async function duplicateDashboard(
         definition: state.definition,
       }),
     });
-    onOpen(copy);
+    onOpen(openForEditing(copy));
   } catch (error) {
     state.setError(String(error));
   }

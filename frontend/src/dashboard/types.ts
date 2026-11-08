@@ -48,6 +48,8 @@ export interface Item {
   query: Query;
   filters: Filter[];
   markdown: string;
+  textFormat?: 'plain' | 'markdown';
+  filter?: { column: string; op: Filter['op'] } | null;
   assetId: string;
   color: string;
   decimals: number;
@@ -116,22 +118,24 @@ export type Results = Record<
 export const catalog = [
   ['bar', 'Barre'],
   ['line', 'Linee'],
-  ['area', 'Aree'],
   ['pie', 'Torta'],
   ['donut', 'Ciambella'],
   ['scatter', 'Scatter'],
   ['histogram', 'Istogramma'],
-  ['box', 'Box plot'],
   ['heatmap', 'Heatmap'],
   ['correlation', 'Correlazioni'],
   ['kpi', 'KPI'],
   ['table', 'Tabella'],
   ['pivot', 'Pivot'],
   ['text', 'Testo'],
-  ['image', 'Immagine'],
-  ['separator', 'Separatore'],
+  ['filter', 'Filtro'],
 ] as const;
-export type Kind = (typeof catalog)[number][0];
+export type Kind =
+  | (typeof catalog)[number][0]
+  | 'area'
+  | 'box'
+  | 'image'
+  | 'separator';
 export const aggregations: [Aggregation, string][] = [
   ['rows', 'Conteggio righe'],
   ['count', 'Conteggio valori'],
@@ -157,7 +161,7 @@ export const newPage = (): Page => ({
 export const newItem = (kind: Kind, datasetId: string): Item => ({
   id: crypto.randomUUID(),
   kind,
-  title: catalog.find(([k]) => k === kind)![1],
+  title: catalog.find(([k]) => k === kind)?.[1] || kind,
   datasetId: decorative(kind) ? '' : datasetId,
   layout: { x: 0, y: 0, w: 8, h: kind === 'separator' ? 2 : 10 },
   query: {
@@ -179,6 +183,8 @@ export const newItem = (kind: Kind, datasetId: string): Item => ({
   },
   filters: [],
   markdown: '',
+  textFormat: 'plain',
+  ...(kind === 'filter' ? { filter: { column: '', op: 'in' as const } } : {}),
   assetId: '',
   color: '#2dd4bf',
   decimals: 2,

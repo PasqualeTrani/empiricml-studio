@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 const nodeTests = [
+  'src/dashboard/geometry.test.ts',
   'src/etl/guidedDataflows.test.ts',
   'src/etl/canvasInteractions.test.ts',
   'src/etl/flowPositioning.test.ts',

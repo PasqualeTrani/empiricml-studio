@@ -1,5 +1,5 @@
 import { navigateStudio } from '../knowledge/navigation';
-import { Filters } from './Filters';
+import { Copy, LockKeyhole, Pencil, Undo2 } from 'lucide-react';
 import { catalog, type Dashboard } from './types';
 import {
   duplicateDashboard,
@@ -9,7 +9,7 @@ import {
 } from './useWorkspace';
 
 const statuses = {
-  saved: 'Bozza salvata',
+  saved: 'Salvata',
   dirty: 'Modifiche da salvare',
   saving: 'Salvataggio…',
   error: 'Salvataggio non riuscito',
@@ -18,68 +18,59 @@ const statuses = {
 };
 export function WorkspaceToolbar({
   state,
-  exploration,
   onClose,
   onOpen,
 }: {
   state: DashboardState;
-  exploration: Exploration;
   onClose: () => void;
   onOpen: (value: Dashboard) => void;
 }) {
-  async function toggle() {
-    if (state.editing && !(await state.store.flush())) return;
-    state.setEditing(!state.editing);
-    exploration.reset();
-  }
   return (
-    <header className="dashboard-toolbar">
+    <header className="dashboard-header">
       <button
+        aria-label="Torna alle dashboard"
+        title="Torna alle dashboard"
         onClick={() => void navigateStudio(onClose)}
         disabled={state.locked}
       >
-        ← Data
+        <Undo2 size={22} />
       </button>
-      {state.editing ? (
-        <input
-          disabled={state.locked}
-          aria-label="Titolo dashboard"
-          value={state.value.title}
-          maxLength={200}
-          onChange={(e) =>
-            state.store.edit({ ...state.value, title: e.target.value })
-          }
-        />
-      ) : (
-        <h1>{state.value.title}</h1>
-      )}
-      <span role="status">
-        {state.editing ? statuses[state.status] : 'Pubblicata · consultazione'}
-      </span>
-      <button
-        disabled={state.locked || (state.editing && !state.value.published)}
-        onClick={() => void toggle()}
-      >
-        {state.editing ? 'Apri pubblicazione' : 'Modifica bozza'}
-      </button>
-      {state.editing && (
+      <div className="dashboard-toolbar">
+        {state.editing ? (
+          <input
+            disabled={state.locked}
+            aria-label="Titolo dashboard"
+            value={state.value.title}
+            maxLength={200}
+            onChange={(e) =>
+              state.store.edit({ ...state.value, title: e.target.value })
+            }
+          />
+        ) : (
+          <h1>{state.value.title}</h1>
+        )}
         <button
-          className="btn-primary"
-          disabled={state.busy || !state.value.title.trim()}
-          onClick={() => void state.publish()}
+          disabled={state.locked}
+          aria-label={state.editing ? 'Blocca modifiche' : 'Modifica dashboard'}
+          title={state.editing ? 'Blocca modifiche' : 'Modifica dashboard'}
+          onClick={() => void state.toggleEditing()}
         >
-          Pubblica
+          {state.editing ? <Pencil size={20} /> : <LockKeyhole size={20} />}
         </button>
-      )}
-      <button
-        disabled={state.locked}
-        onClick={() => void duplicateDashboard(state, onOpen)}
-      >
-        Duplica dashboard
-      </button>
+        <button
+          disabled={state.locked}
+          aria-label="Duplica dashboard"
+          title="Duplica dashboard"
+          onClick={() => void duplicateDashboard(state, onOpen)}
+        >
+          <Copy size={20} />
+        </button>
+        <span role="status">{statuses[state.status]}</span>
+      </div>
     </header>
   );
 }
+
 export function WorkspaceStatus({
   state,
   queryError,
@@ -111,26 +102,15 @@ export function WorkspaceStatus({
   );
 }
 export function FilterBar({
-  state,
   exploration,
   loading,
 }: {
-  state: DashboardState;
   exploration: Exploration;
   loading: boolean;
 }) {
-  const { filters, setFilters, selections, setSelections } = exploration;
+  const { selections, setSelections } = exploration;
   return (
     <div className="dashboard-filterbar">
-      <Filters
-        value={filters}
-        sources={state.sources.filter((s) =>
-          state.definition.datasetIds.includes(s.id),
-        )}
-        formulas={state.definition.formulas}
-        onChange={setFilters}
-        label="Filtri comuni"
-      />
       {selections.map((s, i) => (
         <button
           key={i}
@@ -148,11 +128,9 @@ export function FilterBar({
 }
 export function CatalogBar({
   state,
-  exploration,
   actions,
 }: {
   state: DashboardState;
-  exploration: Exploration;
   actions: PageEditing;
 }) {
   if (!state.editing) return null;
@@ -163,19 +141,29 @@ export function CatalogBar({
       inert={state.locked}
     >
       {catalog.map(([kind, label]) => (
-        <button key={kind} onClick={() => actions.add(kind)}>
-          {label}
+        <button
+          key={kind}
+          aria-label={label}
+          className="dashboard-catalog-button"
+          draggable
+          onDragStart={(event) => {
+            event.dataTransfer.setData('application/x-dashboard-kind', kind);
+            event.dataTransfer.effectAllowed = 'copy';
+          }}
+          onClick={() => actions.add(kind)}
+        >
+          <img
+            src={new URL(`./icons/${kind}.svg`, import.meta.url).href}
+            width={32}
+            height={32}
+            alt=""
+            draggable={false}
+          />
+          <span className="dashboard-catalog-tooltip" role="tooltip">
+            {label}
+          </span>
         </button>
       ))}
-      <button onClick={() => state.undo()}>Annulla</button>
-      <button onClick={() => state.undo(true)}>Ripristina</button>
-      <button disabled={!exploration.selected} onClick={actions.duplicateItem}>
-        Duplica elemento
-      </button>
-      <button disabled={!exploration.selected} onClick={actions.remove}>
-        Elimina elemento
-      </button>
-      <button onClick={() => exploration.select('')}>Pagina e dati</button>
     </div>
   );
 }

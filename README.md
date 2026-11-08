@@ -72,7 +72,8 @@ queued jobs remain queued.
 Navigation stays inside Studio. Use resource cards and page controls to move
 between collections and editors. The monitoring panel remains a placeholder.
 Dashboard offers multiple pages, charts, KPI, tables, pivot, formulas and linked
-filters. Drafts autosave; Publish creates a separate consultation view. Dataset
+filter elements scoped to each page. Changes autosave; the local editing lock
+opens the latest saved definition for consultation. Dataset
 versions stay fixed until **Aggiorna dati**. Queries run in an isolated process;
 see [dashboard limits and configuration](backend/studio/dashboard/worker.py).
 Deletion requires confirmation and may be blocked by jobs or dependencies.

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { api } from '../api';
 import { Filters } from './Filters';
+import { FilterConfiguration } from './FilterConfiguration';
 import { ColumnField, ColumnsField, NumberField, type Column } from './Fields';
 import {
   KpiFields,
@@ -59,6 +60,9 @@ export function Inspector(props: Props) {
           value={item.kind}
           onChange={(e) => patch({ kind: e.target.value as Kind })}
         >
+          {!catalog.some(([kind]) => kind === item.kind) && (
+            <option value={item.kind}>{item.kind} (storico)</option>
+          )}
           {catalog.map(([kind, label]) => (
             <option key={kind} value={kind}>
               {label}
@@ -112,32 +116,43 @@ function DataFields({ item, definition, sources, onChange }: Props) {
             ))}
         </select>
       </label>
-      <ChartFields
-        kind={item.kind}
-        query={query}
-        columns={columns}
-        configure={configure}
-      />
-      <ColumnField
-        label="Ordina per"
-        value={query.sort}
-        columns={[
-          ...columns,
-          ...query.measures.map((_, index) => ({
-            name: `value:${index}`,
-            type: 'Float64',
-          })),
-        ]}
-        onChange={(sort) => configure({ sort })}
-      />
-      <label>
-        <input
-          type="checkbox"
-          checked={query.descending}
-          onChange={(e) => configure({ descending: e.target.checked })}
+      {item.kind === 'filter' ? (
+        <FilterConfiguration
+          item={item}
+          definition={definition}
+          sources={sources}
+          onChange={onChange}
         />
-        Ordine decrescente
-      </label>
+      ) : (
+        <>
+          <ChartFields
+            kind={item.kind}
+            query={query}
+            columns={columns}
+            configure={configure}
+          />
+          <ColumnField
+            label="Ordina per"
+            value={query.sort}
+            columns={[
+              ...columns,
+              ...query.measures.map((_, index) => ({
+                name: `value:${index}`,
+                type: 'Float64',
+              })),
+            ]}
+            onChange={(sort) => configure({ sort })}
+          />
+          <label>
+            <input
+              type="checkbox"
+              checked={query.descending}
+              onChange={(e) => configure({ descending: e.target.checked })}
+            />
+            Ordine decrescente
+          </label>
+        </>
+      )}
       <Filters
         label="Filtri elemento"
         value={item.filters}

@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.2.0 (2026-11-08)
+
+### Feat
+
+- add dashboard filter controls and improve editing interactions
+
 ## v3.1.0 (2026-11-07)
 
 ### Feat

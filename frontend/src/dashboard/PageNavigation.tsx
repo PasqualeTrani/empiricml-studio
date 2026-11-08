@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ContextMenu, type MenuPosition } from './ContextMenu';
 import { copyPage } from './model';
 import { newPage, type Page } from './types';
 import type { DashboardState, Exploration } from './useWorkspace';
@@ -10,18 +12,23 @@ export function PageNavigation({
 }) {
   const { definition, editing, change } = state;
   const { page, switchPage } = exploration;
+  const [menu, setMenu] = useState<(MenuPosition & { page: Page }) | null>(
+    null,
+  );
   function append(next: Page) {
     change({ ...definition, pages: [...definition.pages, next] });
     switchPage(next.id);
   }
-  function remove() {
-    const pages = definition.pages.filter((p) => p.id !== page.id);
+  function remove(id: string) {
+    if (definition.pages.length === 1) return;
+    const pages = definition.pages.filter((p) => p.id !== id);
     change({ ...definition, pages });
-    switchPage(pages[0].id);
+    if (page.id === id) switchPage(pages[0].id);
   }
-  function move(direction: number) {
+  function move(id: string, direction: number) {
     const pages = [...definition.pages],
-      index = pages.indexOf(page);
+      index = pages.findIndex((p) => p.id === id);
+    if (!pages[index + direction]) return;
     [pages[index], pages[index + direction]] = [
       pages[index + direction],
       pages[index],
@@ -35,39 +42,97 @@ export function PageNavigation({
       inert={state.locked}
     >
       {definition.pages.map((p) => (
-        <button
+        <PageTab
           key={p.id}
-          aria-current={page.id === p.id ? 'page' : undefined}
-          onClick={() => switchPage(p.id)}
-        >
-          {p.title}
-        </button>
+          p={p}
+          active={page.id === p.id}
+          editing={editing}
+          switchPage={switchPage}
+          setMenu={setMenu}
+        />
       ))}
       {editing && (
-        <>
-          <button onClick={() => append(newPage())}>+ Pagina</button>
-          <button onClick={() => append(copyPage(page))}>Duplica pagina</button>
-          <button disabled={definition.pages.length === 1} onClick={remove}>
-            Elimina pagina
-          </button>
-          <button
-            aria-label="Sposta pagina prima"
-            disabled={definition.pages.indexOf(page) === 0}
-            onClick={() => move(-1)}
-          >
-            ←
-          </button>
-          <button
-            aria-label="Sposta pagina dopo"
-            disabled={
-              definition.pages.indexOf(page) === definition.pages.length - 1
-            }
-            onClick={() => move(1)}
-          >
-            →
-          </button>
-        </>
+        <button
+          aria-label="Aggiungi pagina"
+          title="Aggiungi pagina"
+          onClick={() => append(newPage())}
+        >
+          +
+        </button>
+      )}
+      {menu && (
+        <ContextMenu
+          position={menu}
+          onClose={() => setMenu(null)}
+          actions={[
+            { label: 'Duplica pagina', run: () => append(copyPage(menu.page)) },
+            {
+              label: 'Elimina pagina',
+              disabled: definition.pages.length === 1,
+              run: () => remove(menu.page.id),
+            },
+            {
+              label: 'Sposta pagina prima',
+              disabled: definition.pages[0].id === menu.page.id,
+              run: () => move(menu.page.id, -1),
+            },
+            {
+              label: 'Sposta pagina dopo',
+              disabled: definition.pages.at(-1)!.id === menu.page.id,
+              run: () => move(menu.page.id, 1),
+            },
+          ]}
+        />
       )}
     </nav>
+  );
+}
+
+function PageTab({
+  p,
+  active,
+  editing,
+  switchPage,
+  setMenu,
+}: {
+  p: Page;
+  active: boolean;
+  editing: boolean;
+  switchPage: (id: string) => void;
+  setMenu: (menu: MenuPosition & { page: Page }) => void;
+}) {
+  return (
+    <button
+      aria-current={active ? 'page' : undefined}
+      onClick={() => switchPage(p.id)}
+      onContextMenu={(event) => {
+        if (!editing) return;
+        event.preventDefault();
+        setMenu({
+          x: event.clientX,
+          y: event.clientY,
+          anchor: event.currentTarget,
+          page: p,
+        });
+      }}
+      onKeyDown={(event) => {
+        if (
+          editing &&
+          (event.key === 'ContextMenu' ||
+            (event.shiftKey && event.key === 'F10'))
+        ) {
+          event.preventDefault();
+          const bounds = event.currentTarget.getBoundingClientRect();
+          setMenu({
+            x: bounds.left,
+            y: bounds.bottom,
+            anchor: event.currentTarget,
+            page: p,
+          });
+        }
+      }}
+    >
+      {p.title}
+    </button>
   );
 }

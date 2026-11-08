@@ -13,6 +13,11 @@ test.afterEach(async ({ request }) => {
   }
 });
 test.setTimeout(120000);
+test.beforeEach(({ page }) => {
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+});
 
 async function dataset(request: APIRequestContext, projectId: string) {
   const directoryId = randomUUID();
@@ -68,7 +73,7 @@ async function dataset(request: APIRequestContext, projectId: string) {
     .toBeTruthy();
 }
 
-test('dashboard creation, layout, filters, publication, copies and desktop navigation', async ({
+test('dashboard creation, layout, filters, locking, copies and desktop navigation', async ({
   page,
 }, info) => {
   const project = await (
@@ -101,7 +106,7 @@ test('dashboard creation, layout, filters, publication, copies and desktop navig
   await expect(page.locator('.dashboard-chart canvas')).toHaveCount(1);
   await page.getByRole('button', { name: 'KPI', exact: true }).click();
   await expect(page.locator('.dashboard-kpi strong')).toHaveText('3');
-  await expect(page.getByText('Bozza salvata', { exact: true })).toBeVisible();
+  await expect(page.getByText('Salvata', { exact: true })).toBeVisible();
   const dashboards = await (
     await page.request.get(`/api/v1/projects/${project.id}/dashboards`)
   ).json();
@@ -147,14 +152,18 @@ test('dashboard creation, layout, filters, publication, copies and desktop navig
   await tile.focus();
   await page.keyboard.press('Alt+ArrowDown');
   await page.keyboard.press('Control+z');
-  await page.getByRole('button', { name: 'Pubblica', exact: true }).click();
-  await expect(page.getByText('Pubblicata · consultazione')).toBeVisible();
-  await page.getByText('Filtri comuni (0)', { exact: true }).click();
+  await page.getByRole('button', { name: 'Filtro', exact: true }).click();
+  await expect(
+    page.getByRole('combobox', { name: 'Colonna filtro', exact: true }),
+  ).toBeVisible({ timeout: 5000 });
   await page
-    .getByLabel('Filtri comuni: colonna', { exact: true })
+    .getByRole('combobox', { name: 'Colonna filtro', exact: true })
     .selectOption('category');
-  await page.getByLabel('Filtri comuni: valori', { exact: true }).fill('a');
-  await page.getByRole('button', { name: 'Applica filtro' }).click();
+  await page.getByRole('button', { name: 'Blocca modifiche' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Modifica dashboard' }),
+  ).toBeVisible();
+  await page.getByLabel('a', { exact: true }).check();
   await expect(page.locator('.dashboard-kpi strong')).toHaveText('2');
   await page.getByRole('button', { name: 'Righe di KPI' }).click();
   await expect(
@@ -163,45 +172,34 @@ test('dashboard creation, layout, filters, publication, copies and desktop navig
       .getByText('2 righe'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
-  await page.getByRole('button', { name: 'Modifica bozza' }).click();
-  await page.getByRole('button', { name: '+ Pagina', exact: true }).click();
+  await page.getByRole('button', { name: 'Modifica dashboard' }).click();
+  await page
+    .getByRole('button', { name: 'Aggiungi pagina', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Testo', exact: true }).click();
   await page
-    .getByRole('textbox', { name: 'Corpo documento' })
+    .getByRole('textbox', { name: 'Testo di Testo' })
     .fill('Dashboard notes');
-  await page.getByRole('button', { name: 'Immagine', exact: true }).click();
-  await page.getByLabel('Immagine PNG / JPEG', { exact: true }).setInputFiles({
-    name: 'pixel.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgOLHlPwAExAJ8ikSkogAAAABJRU5ErkJggg==',
-      'base64',
-    ),
-  });
-  await expect(page.locator('.dashboard-image')).toBeVisible();
-  await expect
-    .poll(() =>
-      page
-        .locator('.dashboard-image')
-        .evaluate((element: HTMLImageElement) => element.naturalWidth),
-    )
-    .toBe(1);
-  await page.getByRole('button', { name: '← Data', exact: true }).click();
   await page
-    .getByRole('button', { name: 'Performance overview Pubblicata' })
+    .getByRole('button', { name: 'Torna alle dashboard', exact: true })
     .click();
-  await expect(page.getByText('Pubblicata · consultazione')).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Performance overview', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Modifica dashboard' }),
+  ).toBeVisible();
   await expect(page.locator('.dashboard-kpi strong')).toHaveText('3');
   await expect(
     page.getByRole('button', { name: 'Nuova pagina', exact: true }),
-  ).toHaveCount(0);
-  await page.getByRole('button', { name: 'Modifica bozza' }).click();
+  ).toHaveCount(1);
+  await page.getByRole('button', { name: 'Modifica dashboard' }).click();
   await page.getByRole('button', { name: 'Nuova pagina', exact: true }).click();
   await expect(
-    page.getByRole('textbox', { name: 'Corpo documento' }),
-  ).toContainText('Dashboard notes');
+    page.getByRole('textbox', { name: 'Testo di Testo' }),
+  ).toHaveValue('Dashboard notes');
   await page.setViewportSize({ width: 1000, height: 600 });
-  await page.getByLabel('Elemento Immagine', { exact: true }).click();
+  await page.getByLabel('Elemento Testo', { exact: true }).click();
   await expect(page.locator('.dashboard-inspector')).toBeVisible();
   expect(
     await page.evaluate(
@@ -219,5 +217,203 @@ test('dashboard creation, layout, filters, publication, copies and desktop navig
   await expect(
     page.getByRole('textbox', { name: 'Titolo dashboard' }),
   ).toHaveValue('Performance overview — copia');
-  await expect(page.getByText('Bozza salvata', { exact: true })).toBeVisible();
+  await expect(page.getByText('Salvata', { exact: true })).toBeVisible();
+});
+
+test('canvas keeps a 16px inspector gap through viewport, zoom and page format changes', async ({
+  page,
+}) => {
+  const project = await (
+    await page.request.post('/api/v1/projects', {
+      data: { name: `Dashboard geometry ${Date.now()}` },
+    })
+  ).json();
+  createdProjects.push(project.id);
+  await dataset(page.request, project.id);
+  const sources = await (
+    await page.request.get(`/api/v1/projects/${project.id}/dashboard-sources`)
+  ).json();
+  const dashboard = await (
+    await page.request.post(`/api/v1/projects/${project.id}/dashboards`, {
+      data: { title: 'Geometry', datasetIds: [sources[0].id] },
+    })
+  ).json();
+  await page.goto('/');
+  await page.locator('.project-card').filter({ hasText: project.name }).click();
+  await page.getByRole('tab', { name: /Dashboard/ }).click();
+  await page.getByRole('button', { name: 'Geometry', exact: true }).click();
+  await page.getByRole('button', { name: 'Modifica dashboard' }).click();
+  await page.getByRole('button', { name: 'Testo', exact: true }).click();
+  await page
+    .getByRole('textbox', { name: 'Testo di Testo' })
+    .fill('  First\n\nLast  ');
+  await expect(page.getByText('Salvata', { exact: true })).toBeVisible();
+  const read = async () =>
+    (await page.request.get(`/api/v1/dashboards/${dashboard.id}`)).json();
+  const original = (await read()).draft.pages[0].items;
+  for (const width of [1000, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 600 });
+    for (const zoom of [1, 1.25]) {
+      await page.locator('.dashboard-workspace').evaluate((element, zoom) => {
+        element.style.zoom = String(zoom);
+      }, zoom);
+      await expect
+        .poll(async () => {
+          const canvas = await page.locator('.dashboard-canvas').boundingBox();
+          const inspector = await page
+            .locator('.dashboard-inspector')
+            .boundingBox();
+          return (inspector!.x - canvas!.x - canvas!.width) / zoom;
+        })
+        .toBeCloseTo(16, 0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+    }
+  }
+  await page.locator('.dashboard-workspace').evaluate((element) => {
+    element.style.zoom = '1';
+  });
+  expect((await read()).draft.pages[0].items).toEqual(original);
+  await page.locator('.dashboard-canvas').click({ position: { x: 5, y: 350 } });
+  for (const size of ['400', '1920']) {
+    await page.getByLabel('Larghezza', { exact: true }).fill(size);
+    await page.getByLabel('Larghezza', { exact: true }).blur();
+    await expect
+      .poll(async () => {
+        const canvas = await page.locator('.dashboard-canvas').boundingBox();
+        const inspector = await page
+          .locator('.dashboard-inspector')
+          .boundingBox();
+        return inspector!.x - canvas!.x - canvas!.width;
+      })
+      .toBeCloseTo(16, 0);
+  }
+  expect((await read()).draft.pages[0].items).toEqual(original);
+});
+
+test('reorders across tiles with one undo, cancels gestures, and targets context menus', async ({
+  page,
+}) => {
+  const project = await (
+    await page.request.post('/api/v1/projects', {
+      data: { name: `Dashboard gestures ${Date.now()}` },
+    })
+  ).json();
+  createdProjects.push(project.id);
+  await dataset(page.request, project.id);
+  const sources = await (
+    await page.request.get(`/api/v1/projects/${project.id}/dashboard-sources`)
+  ).json();
+  const dashboard = await (
+    await page.request.post(`/api/v1/projects/${project.id}/dashboards`, {
+      data: { title: 'Gestures', datasetIds: [sources[0].id] },
+    })
+  ).json();
+  dashboard.draft.pages[0].height = 600;
+  dashboard.draft.pages[0].items = ['Alpha', 'Beta', 'Gamma'].map(
+    (title, index) => ({
+      id: title,
+      title,
+      kind: 'text',
+      textFormat: 'plain',
+      markdown: '',
+      layout: { x: 0, y: index * 10, w: 8, h: 10 },
+    }),
+  );
+  const saved = await page.request.put(`/api/v1/dashboards/${dashboard.id}`, {
+    data: {
+      title: dashboard.title,
+      draft: dashboard.draft,
+      revision: dashboard.revision,
+      mutationId: randomUUID(),
+    },
+  });
+  expect(saved.status()).toBe(200);
+  const initial = await saved.json();
+  const read = async () =>
+    (await page.request.get(`/api/v1/dashboards/${dashboard.id}`)).json();
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/');
+  await page.locator('.project-card').filter({ hasText: project.name }).click();
+  await page.getByRole('tab', { name: /Dashboard/ }).click();
+  await page.getByRole('button', { name: 'Gestures', exact: true }).click();
+  await page.getByRole('button', { name: 'Modifica dashboard' }).click();
+  const alpha = page.getByLabel('Elemento Alpha', { exact: true });
+  const beta = page.getByLabel('Elemento Beta', { exact: true });
+  async function startCrossing() {
+    const from = await alpha.locator('.dashboard-drag').boundingBox();
+    const to = await beta.boundingBox();
+    await page.mouse.move(from!.x + 30, from!.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(from!.x + 31, from!.y + 16);
+    await page.mouse.move(to!.x + 30, to!.y + to!.height * 0.75, { steps: 12 });
+    expect((await alpha.boundingBox())!.y).toBeGreaterThan(from!.y + 40);
+  }
+  await startCrossing();
+  expect((await read()).revision).toBe(initial.revision);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  expect((await read()).draft.pages[0].items).toEqual(
+    initial.draft.pages[0].items,
+  );
+  await startCrossing();
+  await page.mouse.up();
+  await expect
+    .poll(async () =>
+      (await read()).draft.pages[0].items.map(
+        (item: { layout: { y: number } }) => item.layout.y,
+      ),
+    )
+    .toEqual([10, 0, 20]);
+  expect((await read()).revision).toBe(initial.revision + 1);
+  await alpha.focus();
+  await page.keyboard.press('Control+z');
+  await expect
+    .poll(async () => (await read()).draft.pages[0].items)
+    .toEqual(initial.draft.pages[0].items);
+  await startCrossing();
+  const canvas = await page.locator('.dashboard-canvas').boundingBox();
+  await page.mouse.move(canvas!.x + canvas!.width + 50, canvas!.y + 30);
+  await page.mouse.up();
+  expect((await read()).draft.pages[0].items).toEqual(
+    initial.draft.pages[0].items,
+  );
+  await beta.locator('.dashboard-drag').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Duplica elemento' }).click();
+  await expect(page.getByLabel('Elemento Beta', { exact: true })).toHaveCount(
+    2,
+  );
+  await page.getByLabel('Elemento Gamma', { exact: true }).focus();
+  await page.keyboard.press('Shift+F10');
+  await page.getByRole('menuitem', { name: 'Elimina elemento' }).click();
+  await expect(page.getByLabel('Elemento Gamma', { exact: true })).toHaveCount(
+    0,
+  );
+  const text = page.getByRole('textbox', { name: 'Testo di Alpha' });
+  await text.fill('  First\n\nLast  ');
+  await text.press('End');
+  await text.pressSequentially('!');
+  await text.press('Control+z');
+  await expect(text).toHaveValue('  First\n\nLast  ');
+  await expect(page.getByLabel('Elemento Alpha', { exact: true })).toHaveCount(
+    1,
+  );
+  const catalogText = page.getByRole('button', { name: 'Testo', exact: true });
+  await catalogText.dragTo(page.locator('.dashboard-header'));
+  await expect(page.locator('.dashboard-tile')).toHaveCount(3);
+  const surface = page.locator('.dashboard-canvas');
+  const surfaceBounds = await surface.boundingBox();
+  await catalogText.dragTo(surface, {
+    targetPosition: {
+      x: surfaceBounds!.width * 0.75,
+      y: surfaceBounds!.height * 0.5,
+    },
+  });
+  await expect(page.locator('.dashboard-tile')).toHaveCount(4);
+  await expect(page.getByLabel('Elemento Testo', { exact: true })).toHaveCount(
+    1,
+  );
 });

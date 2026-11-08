@@ -1,7 +1,8 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { useMemo } from 'react';
+import { legacyPlainText } from './plainText';
 import { Chart } from './Chart';
+import { FilterItem } from './FilterItem';
 import type { Data, Item, Selection } from './types';
-const DocumentEditor = lazy(() => import('../knowledge/DocumentEditor'));
 const format = (value: unknown, decimals: number) =>
   value == null
     ? '—'
@@ -66,6 +67,7 @@ interface TileProps {
   onSelect: (selection: Selection[]) => void;
 }
 export function Tile(props: TileProps) {
+  if (props.item.kind === 'filter') return <FilterItem item={props.item} />;
   if (['text', 'image', 'separator'].includes(props.item.kind))
     return <Decoration {...props} />;
   if (props.error)
@@ -98,26 +100,28 @@ function Decoration(props: TileProps) {
   );
 }
 function DashboardText({ item, editing, onChange }: TileProps) {
-  const emitted = useRef(item.markdown);
-  const [epoch, setEpoch] = useState(0);
-  if (item.markdown !== emitted.current) {
-    emitted.current = item.markdown;
-    setEpoch(epoch + 1);
-  }
-  return (
-    <Suspense fallback={<p>Caricamento testo…</p>}>
-      <DocumentEditor
-        key={`${item.id}:${editing}:${epoch}`}
-        initial={item.markdown}
-        readOnly={!editing}
-        onChange={(markdown) => {
-          emitted.current = markdown;
-          onChange({ ...item, markdown });
-        }}
-      />
-    </Suspense>
+  const text = useMemo(
+    () =>
+      item.textFormat === 'plain'
+        ? item.markdown
+        : legacyPlainText(item.markdown),
+    [item.markdown, item.textFormat],
+  );
+  return editing ? (
+    <textarea
+      className="dashboard-text"
+      aria-label={`Testo di ${item.title}`}
+      value={text}
+      maxLength={50000}
+      onChange={(event) =>
+        onChange({ ...item, markdown: event.target.value, textFormat: 'plain' })
+      }
+    />
+  ) : (
+    <div className="dashboard-text">{text}</div>
   );
 }
+
 function AnalyticalTile(props: TileProps & { data: Data }) {
   const { item, data, editing, onSelect } = props;
   if (item.kind === 'kpi') return <Kpi item={item} data={data} />;

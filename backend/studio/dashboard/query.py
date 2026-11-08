@@ -7,7 +7,7 @@ from studio.dashboard.filters import filtered
 from studio.dashboard.formulas import Compiler, aggregate
 from studio.dashboard.tables import table
 
-DECORATIONS = {'text', 'image', 'separator'}
+DECORATIONS = {'text', 'image', 'separator', 'filter'}
 
 
 def prepared(path, formulas):

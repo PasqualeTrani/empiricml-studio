@@ -70,7 +70,10 @@ export function queryDefinition(
         scroll: true,
         title: 'Query',
         items: page.items
-          .filter((item) => !['text', 'image', 'separator'].includes(item.kind))
+          .filter(
+            (item) =>
+              !['text', 'image', 'separator', 'filter'].includes(item.kind),
+          )
           .map((item, index) => ({
             ...item,
             title: '',

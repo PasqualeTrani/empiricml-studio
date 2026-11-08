@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img" aria-labelledby="title-pivot desc-pivot">
+  <title id="title-pivot">Pivot</title>
+  <desc id="desc-pivot">EmpiricML Studio pivot icon. Palette #000b29 #ebd4cb #da9f93 #b6465f #890620.</desc>
+  <defs>
+    <linearGradient id="warm-pivot" x1="45" y1="48" x2="122" y2="119" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset="0.34" stop-color="#da9f93"/>
+      <stop offset="0.70" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="orbit-pivot" x1="18" y1="123" x2="145" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b6465f"/>
+      <stop offset="0.38" stop-color="#da9f93"/>
+      <stop offset="0.75" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="foreground-pivot" x1="22" y1="129" x2="144" y2="91" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b6465f"/>
+      <stop offset=".48" stop-color="#da9f93"/>
+      <stop offset="1" stop-color="#ebd4cb"/>
+    </linearGradient>
+    <radialGradient id="sphere-pivot" cx="0" cy="0" r="1" gradientTransform="translate(119 22) rotate(56) scale(18 18)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset=".36" stop-color="#da9f93"/>
+      <stop offset=".72" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </radialGradient>
+    <linearGradient id="sheen-pivot" x1="26" y1="35" x2="123" y2="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb" stop-opacity=".16"/>
+      <stop offset=".36" stop-color="#ebd4cb" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#ebd4cb" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow-pivot" x="0" y="0" width="160" height="160" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000b29" flood-opacity=".48"/>
+    </filter>
+    <clipPath id="clip-pivot">
+      <rect x="27" y="35" width="106" height="100" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <path d="M 19 120 C 2 101 26 64 64 43 C 99 23 132 16 146 39 C 158 61 136 102 98 122" stroke="url(#orbit-pivot)" stroke-width="5.3" stroke-linecap="round" opacity=".88"/>
+
+  <rect x="27" y="35" width="106" height="100" rx="22" fill="#000b29" stroke="#da9f93" stroke-opacity=".55" stroke-width="1.4" filter="url(#shadow-pivot)"/>
+  <g clip-path="url(#clip-pivot)">
+    <path d="M 30 44 C 49 30 91 35 128 46 L 133 71 C 83 53 52 59 27 83 L 27 46 Z" fill="url(#sheen-pivot)"/>
+    <path d="M 33 42 Q 77 35 119 43" stroke="#ebd4cb" stroke-opacity=".12" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+
+  <g stroke-linejoin="round" stroke-linecap="round">
+      <rect x="43.5" y="53.5" width="73" height="64" rx="5" fill="#ebd4cb" stroke="#ebd4cb" stroke-width="2.3" />
+      <path d="M 44.5 71 V 58 Q 44.5 54.5 48 54.5 H 112 Q 115.5 54.5 115.5 58 V 71 Z" fill="url(#warm-pivot)"/>
+      <rect x="45" y="72.5" width="23" height="21" fill="#b6465f" />
+      <rect x="45" y="95" width="23" height="21.5" fill="#890620"/>
+      <rect x="69.5" y="72.5" width="22.2" height="21" fill="#ebd4cb"/>
+      <rect x="93" y="72.5" width="22.2" height="21" fill="#da9f93"/>
+      <rect x="69.5" y="95" width="22.2" height="21.5" fill="#da9f93"/>
+      <rect x="93" y="95" width="22.2" height="21.5" fill="#ebd4cb"/>
+      <path d="M 44 72 H 116 M 44 94.5 H 116 M 68.7 54 V 117 M 92.4 54 V 117" stroke="#000b29" stroke-width="2"/>
+      <rect x="61.5" y="79" width="42.5" height="30" rx="12" fill="#000b29" opacity=".93"/>
+
+      <path d="M 66 93.5 C 69 82 81.5 78.5 92.5 84.5" stroke="#ebd4cb" stroke-width="4.5" fill="none"/>
+      <path d="M 84.5 81 L 95 85 L 87.5 92" stroke="#ebd4cb" stroke-width="4.2" fill="none"/>
+
+      <path d="M 98.5 94.5 C 94 106 80.5 108.5 70 101.7" stroke="#da9f93" stroke-width="4.5" fill="none"/>
+      <path d="M 77.5 97.5 L 67 101 L 74 109.2" stroke="#da9f93" stroke-width="4.2" fill="none"/>
+      <rect x="43.5" y="53.5" width="73" height="64" rx="5" stroke="#ebd4cb" stroke-width="2.3" fill="none"/>
+    </g>
+
+  <path d="M 17 120 C 39 141 115 132 146 89" stroke="url(#foreground-pivot)" stroke-width="4.2" stroke-linecap="round" opacity=".93"/>
+
+  <circle cx="124" cy="27" r="9.5" fill="url(#sphere-pivot)" stroke="#ebd4cb" stroke-opacity=".72" stroke-width="1.2"/>
+  <circle cx="121" cy="24" r="2.8" fill="#ebd4cb" opacity=".85"/>
+</svg>

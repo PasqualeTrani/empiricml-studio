@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img" aria-labelledby="title-table desc-table">
+  <title id="title-table">Table</title>
+  <desc id="desc-table">EmpiricML Studio table icon. Palette #000b29 #ebd4cb #da9f93 #b6465f #890620.</desc>
+  <defs>
+    <linearGradient id="warm-table" x1="45" y1="48" x2="122" y2="119" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset="0.34" stop-color="#da9f93"/>
+      <stop offset="0.70" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="orbit-table" x1="18" y1="123" x2="145" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b6465f"/>
+      <stop offset="0.38" stop-color="#da9f93"/>
+      <stop offset="0.75" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="foreground-table" x1="22" y1="129" x2="144" y2="91" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b6465f"/>
+      <stop offset=".48" stop-color="#da9f93"/>
+      <stop offset="1" stop-color="#ebd4cb"/>
+    </linearGradient>
+    <radialGradient id="sphere-table" cx="0" cy="0" r="1" gradientTransform="translate(119 22) rotate(56) scale(18 18)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset=".36" stop-color="#da9f93"/>
+      <stop offset=".72" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </radialGradient>
+    <linearGradient id="sheen-table" x1="26" y1="35" x2="123" y2="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb" stop-opacity=".16"/>
+      <stop offset=".36" stop-color="#ebd4cb" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#ebd4cb" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow-table" x="0" y="0" width="160" height="160" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000b29" flood-opacity=".48"/>
+    </filter>
+    <clipPath id="clip-table">
+      <rect x="27" y="35" width="106" height="100" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <path d="M 19 120 C 2 101 26 64 64 43 C 99 23 132 16 146 39 C 158 61 136 102 98 122" stroke="url(#orbit-table)" stroke-width="5.3" stroke-linecap="round" opacity=".88"/>
+
+  <rect x="27" y="35" width="106" height="100" rx="22" fill="#000b29" stroke="#da9f93" stroke-opacity=".55" stroke-width="1.4" filter="url(#shadow-table)"/>
+  <g clip-path="url(#clip-table)">
+    <path d="M 30 44 C 49 30 91 35 128 46 L 133 71 C 83 53 52 59 27 83 L 27 46 Z" fill="url(#sheen-table)"/>
+    <path d="M 33 42 Q 77 35 119 43" stroke="#ebd4cb" stroke-opacity=".12" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <rect x="43.5" y="53.5" width="73" height="64" rx="5.5" fill="#ebd4cb" stroke="#ebd4cb" stroke-width="2.3"/>
+    <path d="M 44.5 70.5 H 115.5 V 58.5 Q 115.5 54.5 111.5 54.5 H 48.5 Q 44.5 54.5 44.5 58.5 Z" fill="url(#warm-table)" />
+    <rect x="45.4" y="72" width="17.3" height="19.2" fill="#ebd4cb" />
+    <rect x="63.9" y="72" width="16.4" height="19.2" fill="#da9f93" opacity=".55"/>
+    <rect x="81.5" y="72" width="16.0" height="19.2" fill="#ebd4cb" />
+    <rect x="98.9" y="72" width="16.6" height="19.2" fill="#da9f93" opacity=".58"/>
+    <rect x="45.4" y="92.3" width="17.3" height="23.8" fill="#da9f93" opacity=".70"/>
+    <rect x="63.9" y="92.3" width="16.4" height="23.8" fill="#ebd4cb" />
+    <rect x="81.5" y="92.3" width="16.0" height="23.8" fill="#da9f93" opacity=".58"/>
+    <rect x="98.9" y="92.3" width="16.6" height="23.8" fill="#ebd4cb" />
+    <path d="M 44 71 H 116 M 44 92 H 116 M 63 54 V 117 M 80.5 54 V 117 M 98 54 V 117" stroke="#000b29" stroke-width="2" />
+    <path d="M 49 60 H 58 M 68 60 H 76 M 86 60 H 93 M 103 60 H 111" stroke="#ebd4cb" stroke-width="2.2" opacity=".85" />
+    <rect x="43.5" y="53.5" width="73" height="64" rx="5.5" stroke="#ebd4cb" stroke-width="2.3" fill="none"/>
+    </g>
+
+  <path d="M 17 120 C 39 141 115 132 146 89" stroke="url(#foreground-table)" stroke-width="4.2" stroke-linecap="round" opacity=".93"/>
+
+  <circle cx="124" cy="27" r="9.5" fill="url(#sphere-table)" stroke="#ebd4cb" stroke-opacity=".72" stroke-width="1.2"/>
+  <circle cx="121" cy="24" r="2.8" fill="#ebd4cb" opacity=".85"/>
+</svg>

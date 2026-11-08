@@ -324,3 +324,51 @@ def test_corrupt_png_is_rejected_without_server_error(workspace):
     )
     assert response.status_code == 422
     assert 'Invalid image' in response.json()['detail']
+
+
+def test_filter_choices_saved_filters_formulas_and_invalid_references(workspace):
+    client, _, dataset, version = workspace
+    dashboard = configured(workspace)
+    definition = dashboard['draft']
+    page = definition['pages'][0]
+    page['items'].append(
+        {
+            'id': 'filter',
+            'kind': 'filter',
+            'datasetId': dataset,
+            'layout': {'x': 8, 'y': 0, 'w': 8, 'h': 10},
+            'filter': {'column': 'category', 'op': 'in'},
+        }
+    )
+    payload = {
+        'definition': definition,
+        'pageId': page['id'],
+        'versions': {dataset: version},
+        'itemId': 'filter',
+    }
+    url = f'/api/v1/dashboards/{dashboard["id"]}/filter-values'
+    response = client.post(url, json=payload)
+    assert response.status_code == 200, response.text
+    assert response.json() == {'values': ['a', 'b'], 'hasMore': False}
+    assert client.post(url, json={**payload, 'search': 'b'}).json()['values'] == ['b']
+    definition['filters'] = [
+        {'datasetId': dataset, 'column': 'x', 'op': 'range', 'values': [2, 2]}
+    ]
+    assert client.post(url, json=payload).json()['values'] == ['a']
+    definition['formulas'] = [
+        {
+            'datasetId': dataset,
+            'name': 'double',
+            'expression': 'col("x") * 2',
+            'kind': 'row',
+        }
+    ]
+    page['items'][1]['filter']['column'] = 'double'
+    assert client.post(url, json=payload).json()['values'] == [4.0]
+    page['items'][1]['filter']['column'] = 'removed'
+    assert client.post(url, json=payload).status_code == 422
+    assert client.post(url, json={**payload, 'pageId': 'foreign'}).status_code == 422
+    assert client.post(url, json={**payload, 'itemId': 'kpi'}).status_code == 422
+    assert client.post(
+        url, json={**payload, 'versions': {dataset: 'foreign'}}
+    ).status_code in {404, 422}

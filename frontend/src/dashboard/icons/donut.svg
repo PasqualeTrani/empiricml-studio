@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none" role="img" aria-labelledby="title-donut desc-donut">
+  <title id="title-donut">Donut</title>
+  <desc id="desc-donut">EmpiricML Studio donut icon. Palette #000b29 #ebd4cb #da9f93 #b6465f #890620.</desc>
+  <defs>
+    <linearGradient id="warm-donut" x1="45" y1="48" x2="122" y2="119" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset="0.34" stop-color="#da9f93"/>
+      <stop offset="0.70" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="orbit-donut" x1="18" y1="123" x2="145" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b6465f"/>
+      <stop offset="0.38" stop-color="#da9f93"/>
+      <stop offset="0.75" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="foreground-donut" x1="22" y1="129" x2="144" y2="91" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#b6465f"/>
+      <stop offset=".48" stop-color="#da9f93"/>
+      <stop offset="1" stop-color="#ebd4cb"/>
+    </linearGradient>
+    <radialGradient id="sphere-donut" cx="0" cy="0" r="1" gradientTransform="translate(119 22) rotate(56) scale(18 18)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset=".36" stop-color="#da9f93"/>
+      <stop offset=".72" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </radialGradient>
+    <linearGradient id="sheen-donut" x1="26" y1="35" x2="123" y2="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb" stop-opacity=".16"/>
+      <stop offset=".36" stop-color="#ebd4cb" stop-opacity=".03"/>
+      <stop offset="1" stop-color="#ebd4cb" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow-donut" x="0" y="0" width="160" height="160" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000b29" flood-opacity=".48"/>
+    </filter>
+    <clipPath id="clip-donut">
+      <rect x="27" y="35" width="106" height="100" rx="22"/>
+    </clipPath>
+  </defs>
+
+  <path d="M 19 120 C 2 101 26 64 64 43 C 99 23 132 16 146 39 C 158 61 136 102 98 122" stroke="url(#orbit-donut)" stroke-width="5.3" stroke-linecap="round" opacity=".88"/>
+
+  <rect x="27" y="35" width="106" height="100" rx="22" fill="#000b29" stroke="#da9f93" stroke-opacity=".55" stroke-width="1.4" filter="url(#shadow-donut)"/>
+  <g clip-path="url(#clip-donut)">
+    <path d="M 30 44 C 49 30 91 35 128 46 L 133 71 C 83 53 52 59 27 83 L 27 46 Z" fill="url(#sheen-donut)"/>
+    <path d="M 33 42 Q 77 35 119 43" stroke="#ebd4cb" stroke-opacity=".12" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+
+  <g fill="none"><path d="M 80.611 49.005 A 35 35 0 0 1 115.000 83.817" stroke="#ebd4cb" stroke-width="16" stroke-linecap="butt"/><path d="M 114.915 86.441 A 35 35 0 0 1 83.841 118.789" stroke="#da9f93" stroke-width="16" stroke-linecap="butt"/><path d="M 81.263 120.178 A 36.2 36.2 0 0 1 45.151 74.204" stroke="#b6465f" stroke-width="16" stroke-linecap="butt"/><path d="M 47.111 72.029 A 35 35 0 0 1 77.985 49.058" stroke="#890620" stroke-width="16" stroke-linecap="butt"/><circle cx="80" cy="84" r="20.5" fill="#000b29" stroke="#ebd4cb" stroke-opacity=".24" stroke-width="1"/><circle cx="80" cy="84" r="4" fill="#ebd4cb" opacity=".25"/></g>
+
+  <path d="M 17 120 C 39 141 115 132 146 89" stroke="url(#foreground-donut)" stroke-width="4.2" stroke-linecap="round" opacity=".93"/>
+
+  <circle cx="124" cy="27" r="9.5" fill="url(#sphere-donut)" stroke="#ebd4cb" stroke-opacity=".72" stroke-width="1.2"/>
+  <circle cx="121" cy="24" r="2.8" fill="#ebd4cb" opacity=".85"/>
+</svg>

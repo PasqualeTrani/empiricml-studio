@@ -1,9 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import GridLayout, { noCompactor, type Layout } from 'react-grid-layout';
+import GridLayout, { noCompactor } from 'react-grid-layout';
 import { transformStrategy } from 'react-grid-layout/core';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
-import { applyLayout, keyboardLayout } from './canvasGeometry';
+import { itemEvents } from './canvasEvents';
+import { ContextMenu, type MenuPosition } from './ContextMenu';
+import { useCanvasInteraction } from './useCanvasInteraction';
+import { fits } from './model';
+import { useCatalogDrop } from './useCatalogDrop';
 import { Tile } from './Tile';
 import {
   decorative,
@@ -16,6 +20,7 @@ import {
 export function Canvas({
   page,
   dashboardId,
+  defaultDatasetId,
   editing,
   selectedId,
   results,
@@ -24,9 +29,13 @@ export function Canvas({
   onItemChange,
   onSelection,
   onDetail,
+  onError,
+  onDuplicate,
+  onRemove,
 }: {
   page: Page;
   dashboardId: string;
+  defaultDatasetId: string;
   editing: boolean;
   selectedId: string;
   results: Results;
@@ -35,10 +44,26 @@ export function Canvas({
   onItemChange: (item: Item) => void;
   onSelection: (id: string, selections: Selection[]) => void;
   onDetail: (id: string) => void;
+  onError: (error: string) => void;
+  onDuplicate: (id: string) => void;
+  onRemove: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(page.width);
-  const [reset, setReset] = useState(0);
+  const canvas = useRef<HTMLDivElement>(null);
+  const gesture = useCanvasInteraction(page, canvas, onChange, onError);
+  const [menu, setMenu] = useState<(MenuPosition & { id: string }) | null>(
+    null,
+  );
+  const { drop, handlers } = useCatalogDrop({
+    page,
+    canvas,
+    editing,
+    datasetId: defaultDatasetId,
+    onChange,
+    onSelect,
+    onError,
+  });
   useLayoutEffect(() => {
     const observer = new ResizeObserver((entries) =>
       setWidth(entries[0].contentRect.width),
@@ -50,31 +75,38 @@ export function Canvas({
   const height = page.scroll
     ? Math.max(
         page.height,
-        ...page.items.map((i) => (i.layout.y + i.layout.h) * 20),
+        ...(gesture.preview || page).items.map(
+          (i) => (i.layout.y + i.layout.h) * 20,
+        ),
       )
     : page.height;
-  function commit(layout: Layout) {
-    const next = applyLayout(page, layout);
-    if (next) onChange(next);
-    else setReset((n) => n + 1);
-  }
+  const surfaceHeight = height + (page.scroll && gesture.active ? 200 : 0);
   return (
     <div ref={host} className="dashboard-canvas-viewport">
-      <div style={{ width: page.width * scale, height: height * scale }}>
+      <div style={{ width: page.width * scale, height: surfaceHeight * scale }}>
         <div
-          className="dashboard-canvas"
+          ref={canvas}
+          className={`dashboard-canvas ${gesture.invalid ? 'dashboard-insertion-invalid' : ''}`}
+          onClick={(event) => {
+            if (
+              editing &&
+              !(event.target as HTMLElement).closest('.dashboard-tile')
+            )
+              onSelect('');
+          }}
+          {...handlers}
           style={{
             width: page.width,
-            height,
+            height: surfaceHeight,
             transform: `scale(${scale})`,
             transformOrigin: 'top left',
           }}
         >
           <GridLayout
-            key={`${page.id}:${reset}`}
+            key={`${page.id}:${gesture.epoch}`}
             width={page.width}
             autoSize={false}
-            style={{ height }}
+            style={{ height: surfaceHeight }}
             gridConfig={{
               cols: 24,
               rowHeight: 20,
@@ -82,13 +114,13 @@ export function Canvas({
               containerPadding: [0, 0],
               maxRows: page.scroll ? 11000 : Math.floor(page.height / 20),
             }}
-            compactor={{ ...noCompactor, preventCollision: true }}
+            compactor={{ ...noCompactor, allowOverlap: true }}
             // Retain offset-parent coordinates; the scaled factory uses viewport coordinates.
             positionStrategy={{ ...transformStrategy, scale }}
             dragConfig={{
               enabled: editing,
               handle: '.dashboard-drag',
-              bounded: !page.scroll,
+              bounded: false,
             }}
             resizeConfig={{ enabled: editing, handles: ['se'] }}
             layout={page.items.map((item) => ({
@@ -97,8 +129,11 @@ export function Canvas({
               minW: 2,
               minH: 2,
             }))}
-            onDragStop={commit}
-            onResizeStop={commit}
+            onDragStart={gesture.start}
+            onDrag={gesture.propose}
+            onDragStop={gesture.stop}
+            onResizeStart={gesture.start}
+            onResizeStop={gesture.resizeStop}
           >
             {page.items.map((item) => (
               <div
@@ -106,11 +141,15 @@ export function Canvas({
                 className={`dashboard-tile ${selectedId === item.id && editing ? 'dashboard-tile-selected' : ''}`}
                 tabIndex={0}
                 aria-label={`Elemento ${item.title}`}
-                onFocus={() => editing && onSelect(item.id)}
-                onClick={() => editing && onSelect(item.id)}
-                onKeyDown={(event) =>
-                  keyboardLayout(event, { editing, page, item, onItemChange })
-                }
+                {...itemEvents({
+                  editing,
+                  page,
+                  item,
+                  onSelect,
+                  onChange,
+                  onError,
+                  setMenu,
+                })}
               >
                 <TileContent
                   item={item}
@@ -124,6 +163,28 @@ export function Canvas({
               </div>
             ))}
           </GridLayout>
+          {drop && (
+            <div
+              aria-label="Anteprima inserimento"
+              className={`dashboard-drop-preview ${fits(page, drop) ? '' : 'dashboard-insertion-invalid'}`}
+              style={{
+                left: (drop.layout.x * page.width) / 24,
+                top: drop.layout.y * 20,
+                width: (drop.layout.w * page.width) / 24,
+                height: drop.layout.h * 20,
+              }}
+            />
+          )}
+          {menu && (
+            <ContextMenu
+              position={menu}
+              onClose={() => setMenu(null)}
+              actions={[
+                { label: 'Duplica elemento', run: () => onDuplicate(menu.id) },
+                { label: 'Elimina elemento', run: () => onRemove(menu.id) },
+              ]}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -152,7 +213,7 @@ function TileContent({
       {' '}
       <header className="dashboard-drag">
         <span>{item.title}</span>
-        {!decorative(item.kind) && (
+        {!decorative(item.kind) && item.kind !== 'filter' && (
           <button
             type="button"
             aria-label={`Righe di ${item.title}`}

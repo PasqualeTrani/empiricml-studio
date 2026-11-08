@@ -7,6 +7,7 @@ export function useSources(projectId: string, definition: Definition) {
   const [snapshots, setSnapshots] = useState<Record<string, Source>>({});
   const [versions, setVersions] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
+  const [sourceLoading, setSourceLoading] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
@@ -16,6 +17,7 @@ export function useSources(projectId: string, definition: Definition) {
           { signal: controller.signal },
         );
         if (controller.signal.aborted) return;
+        setError('');
         setLatest(next);
         setSnapshots((current) => ({
           ...current,
@@ -27,6 +29,8 @@ export function useSources(projectId: string, definition: Definition) {
         }));
       } catch (failure) {
         if (!controller.signal.aborted) setError(String(failure));
+      } finally {
+        if (!controller.signal.aborted) setSourceLoading(false);
       }
     };
     void load();
@@ -39,15 +43,30 @@ export function useSources(projectId: string, definition: Definition) {
   const sources = latest.map(
     (source) => snapshots[versions[source.id]] || source,
   );
-  const stale = latest.some(
-    (source) =>
-      definition.datasetIds.includes(source.id) &&
-      versions[source.id] &&
-      versions[source.id] !== source.versionId,
-  );
+  const stale = hasNewVersions(latest, definition.datasetIds, versions);
   const refresh = () =>
     setVersions(
       Object.fromEntries(latest.map((source) => [source.id, source.versionId])),
     );
-  return { sources, versions, stale, refresh, sourceError: error };
+  return {
+    sources,
+    versions,
+    stale,
+    refresh,
+    sourceError: error,
+    sourceLoading,
+  };
+}
+
+function hasNewVersions(
+  latest: Source[],
+  datasetIds: string[],
+  versions: Record<string, string>,
+) {
+  return latest.some(
+    (source) =>
+      datasetIds.includes(source.id) &&
+      versions[source.id] &&
+      versions[source.id] !== source.versionId,
+  );
 }

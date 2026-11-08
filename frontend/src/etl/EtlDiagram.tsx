@@ -85,6 +85,7 @@ export function EtlDiagram(props: EtlDiagramProps) {
           nodes={etlCanvasNodes(state, annotations, annotationMode)}
           edges={[...edges, ...annotations.edges]}
           {...(annotationMode ? navigationOptions(annotations.tool) : {})}
+          panOnScroll={annotationMode && !annotations.locked}
           zoomOnDoubleClick={false}
           edgeTypes={edgeTypes}
           nodeTypes={nodeTypes}

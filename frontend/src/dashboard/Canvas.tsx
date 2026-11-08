@@ -9,13 +9,7 @@ import { useCanvasInteraction } from './useCanvasInteraction';
 import { fits } from './model';
 import { useCatalogDrop } from './useCatalogDrop';
 import { Tile } from './Tile';
-import {
-  decorative,
-  type Item,
-  type Page,
-  type Results,
-  type Selection,
-} from './types';
+import { type Item, type Page, type Results, type Selection } from './types';
 
 export function Canvas({
   page,
@@ -28,7 +22,6 @@ export function Canvas({
   onChange,
   onItemChange,
   onSelection,
-  onDetail,
   onError,
   onDuplicate,
   onRemove,
@@ -43,7 +36,6 @@ export function Canvas({
   onChange: (page: Page) => void;
   onItemChange: (item: Item) => void;
   onSelection: (id: string, selections: Selection[]) => void;
-  onDetail: (id: string) => void;
   onError: (error: string) => void;
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
@@ -158,7 +150,6 @@ export function Canvas({
                   editing={editing}
                   onChange={onItemChange}
                   onSelection={onSelection}
-                  onDetail={onDetail}
                 />
               </div>
             ))}
@@ -198,7 +189,6 @@ function TileContent({
   editing,
   onChange,
   onSelection,
-  onDetail,
 }: {
   item: Item;
   dashboardId: string;
@@ -206,26 +196,12 @@ function TileContent({
   editing: boolean;
   onChange: (item: Item) => void;
   onSelection: (id: string, selection: Selection[]) => void;
-  onDetail: (id: string) => void;
 }) {
   return (
     <>
       {' '}
       <header className="dashboard-drag">
         <span>{item.title}</span>
-        {!decorative(item.kind) && item.kind !== 'filter' && (
-          <button
-            type="button"
-            aria-label={`Righe di ${item.title}`}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              onDetail(item.id);
-            }}
-          >
-            Righe
-          </button>
-        )}
       </header>
       <div className="dashboard-tile-content">
         <Tile

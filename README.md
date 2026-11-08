@@ -69,13 +69,11 @@ errors; partially evaluated, early-stopped experiments cannot become Best.
 Restarting services interrupts active jobs without automatically retrying them;
 queued jobs remain queued.
 
-Navigation stays inside Studio. Use resource cards and page controls to move
-between collections and editors. The monitoring panel remains a placeholder.
-Dashboard offers multiple pages, charts, KPI, tables, pivot, formulas and linked
-filter elements scoped to each page. Changes autosave; the local editing lock
-opens the latest saved definition for consultation. Dataset
-versions stay fixed until **Aggiorna dati**. Queries run in an isolated process;
-see [dashboard limits and configuration](backend/studio/dashboard/worker.py).
+Dashboards offer pages, charts, KPI, tables, pivots, formulas and page filters.
+Category filters offer searchable dropdowns or buttons with **Altri valori** pagination.
+Selected values use OR within a filter and AND across filters; reopening resets them.
+Changes autosave. Saved dashboards open locked; **Aggiorna dati** refreshes snapshots.
+Queries run in an isolated process; see [dashboard limits](backend/studio/dashboard/worker.py).
 Deletion requires confirmation and may be blocked by jobs or dependencies.
 
 ### Knowledge
@@ -84,6 +82,7 @@ Deletion requires confirmation and may be blocked by jobs or dependencies.
   upload or download `.md` files.
 - **Schema:** arrange shapes, text, connections and uploaded PNG/JPEG images
   (10 MiB and 25 million pixels maximum). Images retain their aspect ratio.
+  Wheel zooms in Select/Hand. Box-select mixed groups; each drag or deletion has one undo.
 - **Notebook:** create or upload `.ipynb` files in the native Jupyter editor;
   run Python cells and save their code, output and metadata.
 

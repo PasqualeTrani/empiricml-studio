@@ -487,7 +487,7 @@ it('exposes navigation only in hand/select modes and selection only in select mo
   });
   expect(navigationOptions('hand')).toMatchObject({
     panOnDrag: true,
-    panOnScroll: true,
+    panOnScroll: false,
     zoomOnScroll: true,
     selectionOnDrag: false,
     disableKeyboardA11y: true,
@@ -499,4 +499,40 @@ it('exposes navigation only in hand/select modes and selection only in select mo
     multiSelectionKeyCode: ['Shift', 'Control', 'Meta'],
     disableKeyboardA11y: false,
   });
+});
+
+it('uses an icon-only return control, hides saved status and waits for autosave before leaving', async () => {
+  const { KnowledgePage } = await import('./KnowledgePage');
+  const pending = deferred<Response>();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => pending.promise),
+  );
+  const close = vi.fn();
+  try {
+    render(<KnowledgePage initial={initial} onClose={close} />);
+    const back = screen.getByRole('button', { name: 'Torna alla raccolta' });
+    expect(back.textContent).toBe('');
+    expect(back.getAttribute('title')).toBe('Torna alla raccolta');
+    expect(back.querySelector('svg')?.getAttribute('width')).toBe('22');
+    expect(screen.queryByText('Salvato')).toBeNull();
+    fireEvent.change(await screen.findByLabelText('Titolo documento'), {
+      target: { value: 'Updated' },
+    });
+    expect(screen.getByText('Modifiche da salvare')).toBeTruthy();
+    fireEvent.click(back);
+    expect(close).not.toHaveBeenCalled();
+    expect(screen.getByText('Salvataggio…')).toBeTruthy();
+    await act(async () =>
+      pending.resolve(
+        new Response(
+          JSON.stringify({ ...initial, title: 'Updated', revision: 2 }),
+        ),
+      ),
+    );
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Salvato')).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

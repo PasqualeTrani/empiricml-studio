@@ -23,7 +23,6 @@ export function useExploration(definition: Definition) {
     Record<string, Record<string, Filter>>
   >({});
   const [overrides, setOverrides] = useState<Record<string, Query>>({});
-  const [detailId, setDetail] = useState('');
   const page =
     definition.pages.find((p) => p.id === pageId) || definition.pages[0];
   const pageFilters = filterStates[page.id] || {};
@@ -50,12 +49,6 @@ export function useExploration(definition: Definition) {
     setPage(id);
     select('');
     setSelections([]);
-    setDetail('');
-  };
-  const reset = () => {
-    setSelections([]);
-    setFilterStates({});
-    setOverrides({});
   };
   const selection = (id: string, next: Selection[]) =>
     setSelections((current) => [
@@ -74,10 +67,7 @@ export function useExploration(definition: Definition) {
     setItemFilter,
     overrides,
     setOverrides,
-    detailId,
-    setDetail,
     switchPage,
-    reset,
     selection,
   };
 }

@@ -49,7 +49,11 @@ export interface Item {
   filters: Filter[];
   markdown: string;
   textFormat?: 'plain' | 'markdown';
-  filter?: { column: string; op: Filter['op'] } | null;
+  filter?: {
+    column: string;
+    op: Filter['op'];
+    display?: 'dropdown' | 'buttons';
+  } | null;
   assetId: string;
   color: string;
   decimals: number;
@@ -70,7 +74,7 @@ export interface Definition {
   formulas: Formula[];
   filters: Filter[];
 }
-export interface Summary {
+interface DashboardMetadata {
   id: string;
   title: string;
   projectId: string;
@@ -79,7 +83,11 @@ export interface Summary {
   updatedAt: string;
   publishedAt: string | null;
 }
-export interface Dashboard extends Summary {
+export interface Summary extends DashboardMetadata {
+  datasetIds: string[];
+  pageCount: number;
+}
+export interface Dashboard extends DashboardMetadata {
   draft: Definition;
   published: Definition | null;
 }
@@ -184,7 +192,11 @@ export const newItem = (kind: Kind, datasetId: string): Item => ({
   filters: [],
   markdown: '',
   textFormat: 'plain',
-  ...(kind === 'filter' ? { filter: { column: '', op: 'in' as const } } : {}),
+  ...(kind === 'filter'
+    ? {
+        filter: { column: '', op: 'in' as const, display: 'dropdown' as const },
+      }
+    : {}),
   assetId: '',
   color: '#2dd4bf',
   decimals: 2,

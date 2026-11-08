@@ -96,6 +96,8 @@ def test_creation_summaries_queries_publish_and_draft_are_independent(workspace)
     identifier = item['id']
     summary = client.get(f'/api/v1/projects/{project}/dashboards').json()[0]
     assert 'draft' not in summary and 'published' not in summary
+    assert summary['datasetIds'] == [dataset]
+    assert summary['pageCount'] == 1
     assert identifier not in client.get('/api/v1/projects').text
     batch = {
         'definition': item['draft'],
@@ -372,3 +374,26 @@ def test_filter_choices_saved_filters_formulas_and_invalid_references(workspace)
     assert client.post(
         url, json={**payload, 'versions': {dataset: 'foreign'}}
     ).status_code in {404, 422}
+
+
+def test_filter_display_defaults_and_roundtrips_without_changing_query_filters(
+    workspace,
+):
+    client, _, dataset, _ = workspace
+    item = create(workspace)
+    item['draft']['pages'][0]['items'] = [
+        {
+            'id': 'filter',
+            'kind': 'filter',
+            'datasetId': dataset,
+            'filter': {'column': 'category', 'op': 'in'},
+        }
+    ]
+    item = save(client, item).json()
+    config = item['draft']['pages'][0]['items'][0]['filter']
+    assert config['display'] == 'dropdown'
+    config['display'] = 'buttons'
+    item = save(client, item).json()
+    assert item['draft']['pages'][0]['items'][0]['filter']['display'] == 'buttons'
+    item['draft']['pages'][0]['items'][0]['filter']['display'] = 'unsupported'
+    assert save(client, item).status_code == 422

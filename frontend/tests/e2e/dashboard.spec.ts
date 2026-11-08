@@ -19,13 +19,17 @@ test.beforeEach(({ page }) => {
   });
 });
 
-async function dataset(request: APIRequestContext, projectId: string) {
+async function dataset(
+  request: APIRequestContext,
+  projectId: string,
+  name = 'Measurements',
+) {
   const directoryId = randomUUID();
   const connection = await request.post(
     `/api/v1/projects/${projectId}/connectors`,
     {
       data: {
-        name: 'Dashboard source',
+        name: `Dashboard source ${name}`,
         kind: 'local',
         configuration: {
           location: 'browser',
@@ -42,7 +46,7 @@ async function dataset(request: APIRequestContext, projectId: string) {
     {
       multipart: {
         configuration: JSON.stringify({
-          name: 'Measurements',
+          name,
           source: {
             connectorId: connector.id,
             directoryId,
@@ -83,6 +87,7 @@ test('dashboard creation, layout, filters, locking, copies and desktop navigatio
   ).json();
   createdProjects.push(project.id);
   await dataset(page.request, project.id);
+  await dataset(page.request, project.id, 'Extra dataset');
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
@@ -94,7 +99,7 @@ test('dashboard creation, layout, filters, locking, copies and desktop navigatio
   await dialog
     .getByLabel('Titolo', { exact: true })
     .fill('Performance overview');
-  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('checkbox', { name: /^Measurements/ }).check();
   await dialog.getByRole('button', { name: 'Crea dashboard' }).click();
   await expect(
     page.getByRole('textbox', { name: 'Titolo dashboard' }),
@@ -163,16 +168,38 @@ test('dashboard creation, layout, filters, locking, copies and desktop navigatio
   await expect(
     page.getByRole('button', { name: 'Modifica dashboard' }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Valori: Filtro' }).click();
+  const filtered = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/query') &&
+      response.request().postDataJSON().filters?.[0]?.values.includes('a'),
+  );
   await page.getByLabel('a', { exact: true }).check();
+  const results = await (await filtered).json();
+  const bar = before.draft.pages[0].items.find(
+    (item: { kind: string }) => item.kind === 'bar',
+  );
+  expect(results[bar.id].data.rows).toHaveLength(1);
   await expect(page.locator('.dashboard-kpi strong')).toHaveText('2');
-  await page.getByRole('button', { name: 'Righe di KPI' }).click();
+  await expect(page.getByRole('button', { name: 'Righe di KPI' })).toHaveCount(
+    0,
+  );
   await expect(
-    page
-      .getByRole('dialog', { name: 'Righe di dettaglio' })
-      .getByText('2 righe'),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Chiudi', exact: true }).click();
+    page.getByRole('button', { name: 'Azzera esplorazione' }),
+  ).toHaveCount(0);
   await page.getByRole('button', { name: 'Modifica dashboard' }).click();
+  await page
+    .getByLabel('Elemento Filtro', { exact: true })
+    .locator('.dashboard-drag')
+    .click();
+  await page.getByLabel('Visualizzazione filtro').selectOption('buttons');
+  await expect(
+    page.getByRole('button', { name: 'a', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'b', exact: true }).click();
+  await expect(page.locator('.dashboard-kpi strong')).toHaveText('3');
+  await page.getByRole('button', { name: 'a', exact: true }).click();
+  await expect(page.locator('.dashboard-kpi strong')).toHaveText('1');
   await page
     .getByRole('button', { name: 'Aggiungi pagina', exact: true })
     .click();
@@ -416,4 +443,66 @@ test('reorders across tiles with one undo, cancels gestures, and targets context
   await expect(page.getByLabel('Elemento Testo', { exact: true })).toHaveCount(
     1,
   );
+});
+
+test('collection cards use three columns at desktop widths and deletion does not open the dashboard', async ({
+  page,
+}) => {
+  const project = await (
+    await page.request.post('/api/v1/projects', {
+      data: { name: `Dashboard cards ${Date.now()}` },
+    })
+  ).json();
+  createdProjects.push(project.id);
+  await dataset(page.request, project.id);
+  await dataset(page.request, project.id, 'Secondary');
+  const sources = await (
+    await page.request.get(`/api/v1/projects/${project.id}/dashboard-sources`)
+  ).json();
+  for (const title of [
+    'A long dashboard title that wraps across multiple lines without breaking the card',
+    'Second',
+    'Third',
+    'Fourth',
+  ]) {
+    expect(
+      (
+        await page.request.post(`/api/v1/projects/${project.id}/dashboards`, {
+          data: {
+            title,
+            datasetIds: sources.map((source: { id: string }) => source.id),
+          },
+        })
+      ).status(),
+    ).toBe(201);
+  }
+  await page.goto('/');
+  await page.locator('.project-card').filter({ hasText: project.name }).click();
+  await page.getByRole('tab', { name: /Dashboard/ }).click();
+  for (const width of [1000, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    const cards = page.locator('.dashboard-card');
+    await expect(cards).toHaveCount(4);
+    const boxes = await cards.evaluateAll((elements) =>
+      elements.map((element) => {
+        const rect = element.getBoundingClientRect();
+        return { x: rect.x, y: rect.y, width: rect.width };
+      }),
+    );
+    expect(boxes[1].y).toBeCloseTo(boxes[0].y);
+    expect(boxes[2].y).toBeCloseTo(boxes[0].y);
+    expect(boxes[3].y).toBeGreaterThan(boxes[0].y);
+    expect(boxes[1].x - boxes[0].x - boxes[0].width).toBeCloseTo(16);
+    await expect(cards.first()).toContainText('Measurements');
+    await expect(cards.first()).toContainText('Secondary');
+    await expect(cards.first()).toContainText('1 pagina');
+    await expect(cards.first().locator('time')).toContainText('UTC');
+  }
+  await page
+    .getByRole('button', { name: 'Elimina dashboard Second', exact: true })
+    .click();
+  await expect(
+    page.getByRole('textbox', { name: 'Titolo dashboard' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toBeVisible();
 });

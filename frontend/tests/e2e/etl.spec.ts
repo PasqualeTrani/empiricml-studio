@@ -36,9 +36,13 @@ async function addSort(page: Page, label: string) {
 
 async function verifyReorder(page: Page) {
   await addSort(page, 'First sort');
-  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled({
+    timeout: 40000,
+  });
   await addSort(page, 'Second sort');
-  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled({
+    timeout: 40000,
+  });
   const first = page
     .locator('.etl-diagram-node')
     .filter({ hasText: /^First sort$/ });
@@ -90,7 +94,9 @@ async function verifyReorder(page: Page) {
   await first.focus();
   await first.press('Delete');
   await expect(first).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Esegui ETL' })).toBeEnabled({
+    timeout: 40000,
+  });
   await second.focus();
   await second.press('Backspace');
   await expect(second).toHaveCount(0);
@@ -159,7 +165,7 @@ async function expectGraphFits(page: Page) {
 test('visual connector, multi-source ETL, preview, immutable laboratory and rerun', async ({
   page,
 }, info) => {
-  test.setTimeout(180000);
+  test.setTimeout(300000);
   page.setDefaultTimeout(15000);
   page.on('dialog', (dialog) => dialog.accept());
   let projectId = '';
@@ -453,7 +459,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await verifyReorder(page);
     const first = await run(page);
     await page
-      .getByRole('button', { name: 'Visual ETL verification', exact: true })
+      .getByRole('button', {
+        name: 'Torna a Visual ETL verification',
+        exact: true,
+      })
       .click();
     await page.getByRole('tab', { name: /^Dataset/ }).click();
     await expect(

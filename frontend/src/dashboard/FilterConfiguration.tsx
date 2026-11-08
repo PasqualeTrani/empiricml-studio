@@ -44,6 +44,7 @@ export function FilterConfiguration({
           onChange({
             ...item,
             filter: {
+              ...config,
               column,
               op: numeric(type) || temporal(type) ? 'range' : 'in',
             },
@@ -71,6 +72,26 @@ export function FilterConfiguration({
           ))}
         </select>
       </label>
+      {config.op === 'in' && (
+        <label>
+          Visualizzazione filtro
+          <select
+            value={config.display || 'dropdown'}
+            onChange={(event) =>
+              onChange({
+                ...item,
+                filter: {
+                  ...config,
+                  display: event.target.value as 'dropdown' | 'buttons',
+                },
+              })
+            }
+          >
+            <option value="dropdown">Menù a tendina</option>
+            <option value="buttons">Pulsanti</option>
+          </select>
+        </label>
+      )}
     </>
   );
 }

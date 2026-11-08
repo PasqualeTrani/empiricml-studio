@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { enabledVersions } from './versions';
 import { queryDefinition } from './model';
 import type { Definition, Filter, Results, Selection } from './types';
 
@@ -10,8 +11,6 @@ export interface QueryRequest {
   versions: Record<string, string>;
   selections: Selection[];
   filters: Filter[];
-  detailId?: string;
-  offset?: number;
 }
 export function useQueries({
   id,
@@ -20,8 +19,6 @@ export function useQueries({
   versions,
   selections,
   filters,
-  detailId = '',
-  offset = 0,
 }: QueryRequest) {
   const [results, setResults] = useState<Results>({});
   const [loading, setLoading] = useState(false);
@@ -29,19 +26,19 @@ export function useQueries({
   const signature = JSON.stringify({
     definition: queryDefinition(definition, pageId),
     pageId,
-    versions: Object.fromEntries(
-      definition.datasetIds.map((key) => [key, versions[key]]),
-    ),
+    versions: enabledVersions(definition.datasetIds, versions),
     selections,
     filters,
-    detailId,
-    offset,
   });
   useEffect(() => {
     const controller = new AbortController();
     const body = JSON.parse(signature);
-    if (Object.keys(body.versions).length !== body.definition.datasetIds.length)
+    if (!body.versions) {
+      setLoading(true);
+      setError('');
+      setResults({});
       return;
+    }
     const timer = setTimeout(
       () =>
         void performQuery(

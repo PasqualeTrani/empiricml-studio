@@ -615,3 +615,81 @@ it('opens and saves a legacy definition without normalizing output or positions'
     legacy.definition,
   );
 });
+
+it('shows only the custom function name and kind on hover and keyboard focus', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  const definition: EtlDefinition = {
+    version: 2,
+    nodes: [
+      {
+        id: 'custom',
+        operation: 'custom_function',
+        label: 'My function',
+        position: { x: 0, y: 0 },
+        configured: false,
+        parameters: {
+          code: 'def secret(): pass',
+          bindings: [{ edgeId: 'edge', argument: 'frame' }],
+        },
+      },
+    ],
+    edges: [],
+    output: 'custom',
+  };
+  const view = render(
+    <ReactFlowProvider>
+      <EtlDiagram
+        definition={definition}
+        catalog={[]}
+        datasets={[]}
+        selected="custom"
+        previewNodeId="custom"
+        schemas={{ custom: { issue: 'Invalid code' } } as never}
+        onSelect={vi.fn()}
+        onChange={vi.fn()}
+      />
+    </ReactFlowProvider>,
+  );
+  const node = view.container.querySelector('.etl-diagram-node')!;
+  fireEvent.mouseEnter(node);
+  expect(screen.getByRole('tooltip').textContent).toBe(
+    'My functionFunzione custom',
+  );
+  fireEvent.mouseLeave(node);
+  fireEvent.focus(node);
+  expect(screen.getByRole('tooltip').textContent).toBe(
+    'My functionFunzione custom',
+  );
+});
+
+it('returns through the ETL icon only after the unsaved changes guard permits it', async () => {
+  const { EtlEditor } = await import('./EtlEditor');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(response([]))),
+  );
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const close = vi.fn();
+  render(<EtlEditor initial={initial} projectName="Project" onClose={close} />);
+  const back = screen.getByRole('button', { name: 'Torna a Project' });
+  expect(back.textContent).toBe('');
+  expect(back.querySelector('svg')?.getAttribute('width')).toBe('22');
+  expect(screen.queryByText('Crea il tuo ETL')).toBeNull();
+  expect(screen.queryByLabelText('Percorso ETL')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Nome ETL'), {
+    target: { value: 'Changed ETL' },
+  });
+  fireEvent.click(back);
+  expect(confirm).toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  confirm.mockReturnValue(true);
+  fireEvent.click(back);
+  expect(close).toHaveBeenCalledTimes(1);
+});

@@ -7,11 +7,6 @@ import {
   ConnectionSettings,
   defaultConfiguration,
 } from './ConnectionSettings';
-import {
-  accessLocalFolder,
-  cancelledPicker,
-  isBrowserConnector,
-} from './localFiles';
 import type { Connector, ConnectorCatalog, EtlJob } from './types';
 
 export function ConnectorForm({
@@ -29,9 +24,9 @@ export function ConnectorForm({
   onClose: () => void;
   onTested?: (connectorId: string, status: 'active' | 'error') => void;
 }) {
-  const [kind, setKind] = useState(initial?.kind || 'local');
+  const [kind, setKind] = useState(initial?.kind || 'postgresql');
   const [configuration, setConfiguration] = useState(
-    initial?.configuration || defaultConfiguration('local'),
+    initial?.configuration || defaultConfiguration('postgresql'),
   );
   const [secrets, setSecrets] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -53,8 +48,6 @@ export function ConnectorForm({
       initial,
       busy,
       testing,
-      kind,
-      configuration,
       setBusy,
       setError,
       setTest,
@@ -253,35 +246,19 @@ async function verifySavedConnection({
   initial,
   busy,
   testing,
-  kind,
-  configuration,
   setBusy,
   setError,
   setTest,
   onTested,
-}: ConnectionTestContext) {
+}: Omit<ConnectionTestContext, 'kind' | 'configuration'>) {
   if (!initial || busy || testing) return;
   setBusy(true);
   setError('');
   try {
-    if (isBrowserConnector({ ...initial, kind, configuration })) {
-      await accessLocalFolder(configuration);
-      setTest({
-        id: initial.id,
-        status: 'completed',
-        error: null,
-        createdAt: new Date().toISOString(),
-        result: { message: 'Accesso alla cartella del PC verificato' },
-      });
-      onTested?.(initial.id, 'active');
-    } else {
-      setTest(await post<EtlJob>(`/connectors/${initial.id}/tests`, {}));
-    }
+    setTest(await post<EtlJob>(`/connectors/${initial.id}/tests`, {}));
   } catch (failure) {
-    if (!cancelledPicker(failure)) {
-      setError(String(failure));
-      onTested?.(initial.id, 'error');
-    }
+    setError(String(failure));
+    onTested?.(initial.id, 'error');
   } finally {
     setBusy(false);
   }
@@ -313,11 +290,6 @@ async function submitConnector(
   setBusy(true);
   setError('');
   const data = new FormData(event.currentTarget);
-  if (kind === 'local' && configuration.location !== 'browser') {
-    setError('Seleziona una cartella sul tuo PC.');
-    setBusy(false);
-    return;
-  }
   const body = {
     name: data.get('name'),
     description: data.get('description'),

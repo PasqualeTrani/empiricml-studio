@@ -1,3 +1,8 @@
+import { Collection as DatascriptCollection } from '../datascripts/Collection';
+import { Create as CreateDatascript } from '../datascripts/Create';
+import { Editor as DatascriptEditor } from '../datascripts/Editor';
+import { api } from '../api';
+import type { ProjectDataset } from './types';
 import { DashboardCollection, CreateDashboard } from '../dashboard/Collection';
 import {
   Database,
@@ -18,6 +23,7 @@ export type { DataSubTab } from './useProjectData';
 
 const subTabs: { id: DataSubTab; label: string; icon: typeof Database }[] = [
   { id: 'connections', label: 'Connessioni', icon: Database },
+  { id: 'datascripts', label: 'Datascript', icon: GitBranch },
   { id: 'datasets', label: 'Dataset', icon: Table2 },
   { id: 'etl', label: 'ETL', icon: GitBranch },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -25,7 +31,8 @@ const subTabs: { id: DataSubTab; label: string; icon: typeof Database }[] = [
 
 const createLabels = {
   connections: 'Nuova connessione',
-  datasets: 'Nuovo dataset',
+  datascripts: 'Nuovo Datascript',
+  datasets: 'Nuovo Datascript',
   etl: 'Nuovo ETL',
   dashboard: 'Nuova dashboard',
 };
@@ -90,7 +97,8 @@ export function ProjectData(props: ProjectDataProps) {
           disabled={busy}
           onClick={() => {
             if (subTab === 'connections') setEditingConnector('new');
-            else if (subTab === 'datasets') setEditingDataset('new');
+            else if (subTab === 'datascripts' || subTab === 'datasets')
+              state.setCreatingDatascript(true);
             else if (subTab === 'etl') void createEtl();
             else state.setCreatingDashboard(true);
           }}
@@ -108,6 +116,44 @@ export function ProjectData(props: ProjectDataProps) {
         <p role="alert" className="text-xs text-error mb-4">
           {error}
         </p>
+      )}
+      {subTab === 'datascripts' && (
+        <DatascriptCollection
+          items={state.datascripts}
+          onOpen={(id) => void state.openDatascript(id)}
+          onDelete={(item) =>
+            setDeleting({ id: item.id, name: item.name, type: 'Datascript' })
+          }
+        />
+      )}
+      {state.creatingDatascript && (
+        <CreateDatascript
+          projectId={props.projectId}
+          connectors={state.connectors}
+          onClose={() => state.setCreatingDatascript(false)}
+          onOpen={(item) => {
+            state.setDatascriptError('');
+            state.setCreatingDatascript(false);
+            state.setEditingDatascript(item);
+          }}
+        />
+      )}
+      {state.editingDatascript && (
+        <DatascriptEditor
+          key={state.editingDatascript.id}
+          initial={state.editingDatascript}
+          initialError={state.datascriptError}
+          connectors={state.connectors}
+          onClose={() => {
+            state.setEditingDatascript(null);
+            state.datasetRefreshed();
+          }}
+          onDataset={(id) => {
+            void api<ProjectDataset>(`/project-datasets/${id}`).then(
+              setEditingDataset,
+            );
+          }}
+        />
       )}
       <ConnectionCollection state={state} />
       <DatasetCollection state={state} />
@@ -244,8 +290,7 @@ function DatasetCollection({
     | 'setDeleting'
   >;
 }) {
-  const { subTab, datasets, connectors, etls, setEditingDataset, setDeleting } =
-    state;
+  const { subTab, datasets, etls, setEditingDataset, setDeleting } = state;
   return (
     <>
       {subTab === 'datasets' && (
@@ -255,18 +300,19 @@ function DatasetCollection({
               <Table2 size={32} className="mx-auto text-slate-600 mb-3" />
               <h3 className="text-slate-300 font-medium">Nessun dataset</h3>
               <p className="text-sm text-slate-500 mt-1">
-                Crea un Dataset da un connettore oppure esegui un ETL.
+                Esegui un Datascript oppure un ETL per creare un Dataset.
               </p>
             </div>
           ) : (
             <div className="etl-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {datasets.map((ds) => {
                 const sourceName =
-                  ds.origin === 'connector'
-                    ? connectors.find((c) => c.id === ds.source.connectorId)
-                        ?.name || 'Da connettore'
-                    : etls.find((e) => e.id === ds.source.etlId)?.name ||
-                      'Da ETL';
+                  ds.origin === 'datascript'
+                    ? 'Da Datascript'
+                    : ds.origin === 'etl'
+                      ? etls.find((e) => e.id === ds.source.etlId)?.name ||
+                        'Da ETL'
+                      : 'Indipendente';
                 return (
                   <DatasetCard
                     key={ds.id}

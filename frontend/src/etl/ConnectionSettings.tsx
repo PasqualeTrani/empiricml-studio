@@ -1,4 +1,3 @@
-import { LocalFolderPicker } from './LocalFolderPicker';
 import { SourceBrowser } from './SourceBrowser';
 import type { Connector, ConnectorCatalog } from './types';
 const labels: Record<string, string> = {
@@ -49,13 +48,7 @@ export function ConnectionSettings({
   return (
     <>
       {fields?.map((name) =>
-        kind === 'local' && name === 'directory' ? (
-          <LocalFolderPicker
-            key={name}
-            configuration={configuration}
-            onChange={setConfiguration}
-          />
-        ) : ['path', 'directory'].includes(name) ? (
+        ['path', 'directory'].includes(name) ? (
           <div key={name} className="etl-field">
             <span>{labels[name]}</span>
             <SourceBrowser

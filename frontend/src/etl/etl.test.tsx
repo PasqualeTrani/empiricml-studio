@@ -209,11 +209,14 @@ it('renders only node names inside cards, hides React Flow attribution, shows ho
       projectId: 'p1',
       name: 'Warehouse CSV',
       description: '',
-      kind: 'local',
-      configuration: {},
-      configuredSecrets: [],
+      origin: 'datascript',
+      source: {},
+      currentVersionId: null,
+      currentVersion: null,
+      operation: null,
+      updatedAt: '2026-11-15T00:00:00Z',
     },
-  ] as unknown as ProjectDataset[];
+  ] satisfies ProjectDataset[];
   expect(nodeDetails(definition.nodes[0], catalog[0], datasets)).toEqual([
     { label: 'Dataset', value: 'Warehouse CSV' },
   ]);
@@ -543,8 +546,6 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
   const onOpenEtl = vi.fn();
   render(
     <DatasetForm
-      projectId="project"
-      connectors={[s3Connector]}
       initial={{
         id: 'ds-1',
         projectId: 'project',
@@ -568,7 +569,6 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
         updatedAt: '2026-10-25T10:00:00Z',
       }}
       onClose={vi.fn()}
-      onSaved={vi.fn()}
       onOpenEtl={onOpenEtl}
     />,
   );

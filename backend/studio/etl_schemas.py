@@ -7,7 +7,6 @@ from studio.etl_annotations import EtlAnnotations
 from studio.schemas import Contract, ProjectInput
 
 ConnectorKind = Literal[
-    'local',
     'sql',
     'postgresql',
     'mysql',
@@ -29,7 +28,6 @@ class ConnectorInput(ProjectInput):
 
 
 class FileExtract(Contract):
-    directoryId: str | None = None
     path: str = Field(min_length=1)
     format: Literal['csv', 'parquet', 'excel']
     separator: str = Field(default=',', min_length=1, max_length=1)

@@ -1,20 +1,21 @@
 import { ApiError, api } from '../api';
 import { collectionOf, payload, type Resource } from './types';
 
-export type SaveState = {
-  value: Resource;
+export type Revisioned = { revision: number; updatedAt: string };
+export type SaveState<T = Resource> = {
+  value: T;
   status: 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
   error: string;
 };
-type Writer = (value: Resource, revision: number) => Promise<Resource>;
+export type Writer<T = Resource> = (value: T, revision: number) => Promise<T>;
 const write: Writer = (value, revision) =>
   api(`/${collectionOf(value)}/${value.id}`, {
     method: 'PUT',
     body: JSON.stringify({ ...payload(value), revision }),
   });
 
-export class Autosave {
-  state: SaveState;
+export class Autosave<T extends Revisioned = Resource> {
+  state: SaveState<T>;
   private saved: string | null;
   private revision: number;
   private timer?: ReturnType<typeof setTimeout>;
@@ -22,11 +23,14 @@ export class Autosave {
   private listeners = new Set<() => void>();
 
   constructor(
-    initial: Resource,
-    private writer: Writer = write,
+    initial: T,
+    private writer: Writer<T> = write as unknown as Writer<T>,
+    private serialize: (value: T) => unknown = payload as unknown as (
+      value: T,
+    ) => unknown,
   ) {
     this.state = { value: initial, status: 'saved', error: '' };
-    this.saved = JSON.stringify(payload(initial));
+    this.saved = JSON.stringify(this.serialize(initial));
     this.revision = initial.revision;
   }
   subscribe = (listener: () => void) => {
@@ -38,16 +42,16 @@ export class Autosave {
   };
   snapshot = () => this.state;
   get dirty() {
-    return this.saved !== JSON.stringify(payload(this.state.value));
+    return this.saved !== JSON.stringify(this.serialize(this.state.value));
   }
   get needsProtection() {
     return this.dirty || this.state.status !== 'saved';
   }
-  private publish(update: Partial<SaveState>) {
+  private publish(update: Partial<SaveState<T>>) {
     this.state = { ...this.state, ...update };
     this.listeners.forEach((listener) => listener());
   }
-  edit(value: Resource) {
+  edit(value: T) {
     const blocked =
       this.state.status === 'conflict' || this.state.status === 'error';
     this.publish({
@@ -64,8 +68,8 @@ export class Autosave {
         void this.flush();
       }, 600);
   }
-  private dirtyStatus(value: Resource) {
-    return this.saved === JSON.stringify(payload(value))
+  private dirtyStatus(value: T) {
+    return this.saved === JSON.stringify(this.serialize(value))
       ? ('saved' as const)
       : ('dirty' as const);
   }
@@ -81,7 +85,7 @@ export class Autosave {
   private async drain() {
     while (this.dirty) {
       const value = this.state.value;
-      const signature = JSON.stringify(payload(value));
+      const signature = JSON.stringify(this.serialize(value));
       this.publish({ status: 'saving', error: '' });
       try {
         const response = await this.writer(value, this.revision);

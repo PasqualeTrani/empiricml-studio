@@ -212,6 +212,9 @@ def main():
     stop = threading.Event()
     worker = threading.Thread(target=work, args=(stop,), daemon=True)
     worker.start()
+    from studio_jupyter.datascripts import work as datascript_work
+
+    threading.Thread(target=datascript_work, args=(stop,), daemon=True).start()
     from studio_jupyter.etl_runner import work as etl_work
 
     for lane in ('preview', 'run'):

@@ -1,3 +1,4 @@
+import { sourceDataset } from './datascriptFixture';
 import { expect, test, type Page } from '@playwright/test';
 
 async function seed(page: Page) {
@@ -6,51 +7,16 @@ async function seed(page: Page) {
       data: { name: `Custom ETL ${Date.now()}` },
     })
   ).json();
-  const directoryId = 'da4f5d62-06b7-4d45-84e0-74803df5c86d';
-  const connector = await (
-    await page.request.post(`/api/v1/projects/${project.id}/connectors`, {
-      data: {
-        name: 'Source',
-        kind: 'local',
-        configuration: {
-          location: 'browser',
-          directory: 'Research',
-          directoryId,
-        },
-      },
-    })
-  ).json();
-  const dataset = await (
-    await page.request.post(`/api/v1/projects/${project.id}/datasets/local`, {
-      multipart: {
-        configuration: JSON.stringify({
-          name: 'Input',
-          source: {
-            connectorId: connector.id,
-            directoryId,
-            path: 'data.csv',
-            format: 'csv',
-          },
-        }),
-        file: {
-          name: 'data.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from('x\n1\n2\n3\n'),
-        },
-      },
-    })
-  ).json();
-  await expect
-    .poll(
-      async () =>
-        (
-          await (
-            await page.request.get(`/api/v1/jobs/${dataset.operation.id}`)
-          ).json()
-        ).status,
-      { timeout: 40000 },
-    )
-    .toBe('completed');
+  const dataset = await sourceDataset(
+    page.request,
+    project.id,
+    'Input',
+    {
+      path: 'data.csv',
+      format: 'csv',
+    },
+    Buffer.from('x\n1\n2\n3\n'),
+  );
   await page.request.post(`/api/v1/projects/${project.id}/etls`, {
     data: {
       name: 'Custom graph',

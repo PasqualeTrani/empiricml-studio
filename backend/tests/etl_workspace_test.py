@@ -25,6 +25,9 @@ def workspace(monkeypatch):
     with session() as db:
         db.execute(delete(Record))
     monkeypatch.setattr('studio.etl_execution.controlled_execute', execute)
+    from datascript_fixture_test import execute_template
+
+    monkeypatch.setattr('studio.datascripts.execution.execute', execute_template)
 
 
 def created(path, body):
@@ -45,28 +48,46 @@ def source(
 
 
 def materialize_source(project, connector, params):
-    dataset = created(
-        f'/projects/{project["id"]}/datasets',
-        {
-            'name': 'Source dataset',
-            'source': {'connectorId': connector['id'], **params},
-        },
+    from datascript_fixture_test import template_script
+
+    script = template_script(
+        client,
+        project['id'],
+        'Source dataset',
+        {'connectorId': connector['id'], **params},
     )
-    completed = finish(dataset['operation'])
+    response = client.post(
+        f'/api/v1/datascripts/{script["id"]}/runs',
+        json={'revision': script['revision']},
+    )
+    assert response.status_code == 202, response.text
+    completed = finish(response.json())
     assert completed['status'] == 'completed', completed
-    return client.get(f'/api/v1/project-datasets/{dataset["id"]}').json()
+    return client.get(
+        f'/api/v1/project-datasets/{completed["result"]["projectDatasetId"]}'
+    ).json()
 
 
 def setup():
     project = created('/projects', {'name': 'ETL project'})
-    upload = source(project)
+    path = source_root() / project['id'] / 'source.sqlite'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(path) as database:
+        database.execute('CREATE TABLE data (id INTEGER, x INTEGER, y INTEGER)')
+        database.executemany(
+            'INSERT INTO data VALUES (?, ?, ?)',
+            [(i, i * 10, i * 20) for i in range(1, 7)],
+        )
+    upload = {'path': str(path.relative_to(source_root()))}
     connector = created(
         f'/projects/{project["id"]}/connectors',
-        {'name': 'Local source', 'kind': 'local', 'configuration': {'directory': '.'}},
+        {
+            'name': 'SQLite source',
+            'kind': 'sqlite',
+            'configuration': {'path': upload['path']},
+        },
     )
-    dataset = materialize_source(
-        project, connector, {'path': upload['path'], 'format': 'csv'}
-    )
+    dataset = materialize_source(project, connector, {'query': 'SELECT * FROM data'})
     upload['id'] = dataset['id']
     node = {
         'id': 'source',
@@ -333,10 +354,10 @@ def test_parquet_source_roundtrip():
     project, _, connector, etl = setup()
     buffer = io.BytesIO()
     pl.DataFrame({'x': [1, 2]}).write_parquet(buffer)
-    upload = source(project, 'data.parquet', buffer.getvalue())
-    dataset = materialize_source(
-        project, connector, {'path': upload['path'], 'format': 'parquet'}
-    )
+    from dataset_fixture_test import materialize
+
+    version = materialize(client, project, 'data.parquet', buffer.getvalue())
+    dataset = {'id': version['projectDatasetId']}
     etl['definition']['nodes'][0]['parameters'] = {'datasetId': dataset['id']}
     assert finish(submit(etl))['result']['rows'] == 2
 

@@ -1,7 +1,6 @@
 """Allowlisted connection settings shared by the API and visual forms."""
 
 CATALOG = {
-    'local': ('File locali', ['directory'], []),
     'sql': (
         'SQL generico',
         ['dialect', 'host', 'port', 'user', 'database', 'service'],
@@ -46,7 +45,7 @@ def connector_catalog():
             'label': label,
             'fields': fields,
             'secrets': secrets,
-            'family': 'file' if kind in {'local', 's3'} else 'sql',
+            'family': 'file' if kind == 's3' else 'sql',
         }
         for kind, (label, fields, secrets) in CATALOG.items()
     ]
@@ -54,8 +53,6 @@ def connector_catalog():
 
 def validate_configuration(body, secrets):
     _, fields, secret_fields = CATALOG[body.kind]
-    if body.kind == 'local':
-        fields = [*fields, 'location', 'directoryId']
     if set(body.configuration) - set(fields) or set(secrets) - set(secret_fields):
         raise ValueError('Unknown connector configuration field')
     if body.kind == 'sql' and body.configuration.get('dialect') not in {
@@ -77,25 +74,12 @@ def validate_configuration(body, secrets):
 
 
 def validate_local_source(body):
-    if body.kind == 'local' and body.configuration.get('location') == 'browser':
-        from studio.browser_inputs import validate_directory
-
-        validate_directory(body.configuration)
-        return
-    if body.kind == 'local' and (
-        'location' in body.configuration or 'directoryId' in body.configuration
-    ):
-        raise ValueError('Invalid local folder configuration')
-    if body.kind in {'local', 'sqlite'}:
+    if body.kind == 'sqlite':
         from studio.source_directories import confined_path
 
-        field = 'directory' if body.kind == 'local' else 'path'
-        if not body.configuration.get(field):
-            raise ValueError('Select a local source path')
-        path = confined_path(body.configuration[field])
-        if body.kind == 'local' and not path.is_dir():
-            raise ValueError('Select a source directory')
-        if body.kind == 'sqlite' and not path.is_file():
+        if not body.configuration.get('path'):
+            raise ValueError('Select a SQLite file')
+        if not confined_path(body.configuration['path']).is_file():
             raise ValueError('Select a SQLite file')
 
 

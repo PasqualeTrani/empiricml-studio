@@ -1,8 +1,10 @@
 """Manual refresh isolation, dependency protection and independent preview ownership."""
 
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from datascript_fixture_test import editable
 from etl_workspace_test import client, created, finish, setup, submit
 from etl_workspace_test import workspace as workspace
 from studio.dataset_paths import dataset_path
@@ -12,7 +14,13 @@ from studio.worker import process_one, recover
 
 
 def refresh(identifier):
-    response = client.post(f'/api/v1/project-datasets/{identifier}/refreshes')
+    script = client.get(
+        f'/api/v1/datascripts/{detail(identifier)["source"]["datascriptId"]}'
+    ).json()
+    response = client.post(
+        f'/api/v1/datascripts/{script["id"]}/runs',
+        json={'revision': script['revision']},
+    )
     assert response.status_code == 202, response.text
     return response.json()
 
@@ -26,10 +34,15 @@ def test_refresh_success_failure_snapshot_and_external_source_independence():
     original = detail(source['id'])['currentVersion']
     queued_etl = submit(etl)
     path = source_root() / source['path']
-    path.write_text('id,x,y\n9,90,180\n')
+    with sqlite3.connect(path) as database:
+        database.execute('DELETE FROM data')
+        database.execute('INSERT INTO data VALUES (9, 90, 180)')
     queued_refresh = refresh(source['id'])
     assert (
-        client.post(f'/api/v1/project-datasets/{source["id"]}/refreshes').status_code
+        client.post(
+            f'/api/v1/datascripts/{detail(source["id"])["source"]["datascriptId"]}/runs',
+            json={'revision': 1},
+        ).status_code
         == 409
     )
     assert finish(queued_etl)['result']['rows'] == 6
@@ -53,17 +66,22 @@ def test_refresh_success_failure_snapshot_and_external_source_independence():
 
 def test_first_failure_not_selectable_and_interruption_cleans_partial_output():
     project, source, connector, etl = setup()
-    dataset = created(
-        f'/projects/{project["id"]}/datasets',
+    from datascript_fixture_test import template_script
+
+    script = template_script(
+        client,
+        project['id'],
+        'Missing source',
         {
-            'name': 'Missing source',
-            'source': {
-                'connectorId': connector['id'],
-                'path': 'missing.csv',
-                'format': 'csv',
-            },
+            'connectorId': connector['id'],
+            'query': 'SELECT * FROM missing',
         },
     )
+    job = client.post(
+        f'/api/v1/datascripts/{script["id"]}/runs', json={'revision': 1}
+    ).json()
+    script = client.get(f'/api/v1/datascripts/{script["id"]}').json()
+    dataset = detail(script['outputDatasetId'])
     assert dataset['currentVersionId'] is None
     assert finish(dataset['operation'])['status'] == 'failed'
     etl['definition']['nodes'][0]['parameters'] = {'datasetId': dataset['id']}
@@ -96,7 +114,8 @@ def test_concurrent_refreshes_only_enqueue_once():
         responses = list(
             pool.map(
                 lambda _: client.post(
-                    f'/api/v1/project-datasets/{source["id"]}/refreshes'
+                    f'/api/v1/datascripts/{detail(source["id"])["source"]["datascriptId"]}/runs',
+                    json={'revision': 1},
                 ),
                 range(2),
             )
@@ -154,22 +173,19 @@ def test_source_configuration_required_format_and_project_ownership():
     _, _, connector, _ = setup()
     other = created('/projects', {'name': 'Other project'})
     response = client.post(
-        f'/api/v1/projects/{other["id"]}/datasets',
+        f'/api/v1/projects/{other["id"]}/datascript-template',
         json={
-            'name': 'Foreign',
-            'source': {
-                'connectorId': connector['id'],
-                'path': 'source.csv',
-                'format': 'csv',
-            },
+            'connectorId': connector['id'],
+            'path': 'source.csv',
+            'format': 'csv',
         },
     )
     assert response.status_code == 422
     response = client.post(
-        f'/api/v1/projects/{connector["projectId"]}/datasets',
+        f'/api/v1/projects/{connector["projectId"]}/datascript-template',
         json={
-            'name': 'Missing format',
-            'source': {'connectorId': connector['id'], 'path': 'source.csv'},
+            'connectorId': connector['id'],
+            'path': 'source.csv',
         },
     )
     assert response.status_code == 422
@@ -235,11 +251,15 @@ def test_renaming_keeps_storage_keys_and_versions_until_dataset_deletion():
     dataset = detail(source['id'])
     original = dataset['currentVersion']
     response = client.put(
-        f'/api/v1/project-datasets/{source["id"]}',
+        f'/api/v1/datascripts/{dataset["source"]["datascriptId"]}',
         json={
+            **editable(
+                client.get(
+                    f'/api/v1/datascripts/{dataset["source"]["datascriptId"]}'
+                ).json()
+            ),
             'name': 'Renamed dataset',
             'description': 'New metadata',
-            'source': dataset['source'],
         },
     )
     assert response.status_code == 200
@@ -308,7 +328,7 @@ def test_generic_oracle_uses_service_name_and_requires_valid_port():
         )
 
 
-def test_local_connector_requires_an_explicit_directory():
+def test_local_connector_is_removed():
     project = created('/projects', {'name': 'Local configuration'})
     response = client.post(
         f'/api/v1/projects/{project["id"]}/connectors',

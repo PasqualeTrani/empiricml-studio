@@ -1,14 +1,10 @@
-import { LocalFilePicker } from './LocalFilePicker';
-import { isBrowserConnector } from './localFiles';
 import type { Connector } from './types';
 
 export function SourceFields({
   values,
   connectors,
   onChange,
-  onFile,
 }: {
-  onFile: (file: FileSystemFileHandle | null) => void;
   values: Record<string, unknown>;
   connectors: Connector[];
   onChange: (values: Record<string, unknown>) => void;
@@ -16,7 +12,7 @@ export function SourceFields({
   const selected = connectors.find(
     (connector) => connector.id === values.connectorId,
   );
-  const file = selected && ['local', 's3'].includes(selected.kind);
+  const file = selected && ['s3'].includes(selected.kind);
   const change = (key: string, value: unknown) =>
     onChange({ ...values, [key]: value });
   return (
@@ -27,10 +23,9 @@ export function SourceFields({
           required
           value={String(values.connectorId || '')}
           onChange={(event) => {
-            onFile(null);
             onChange({
               connectorId: event.target.value,
-              ...(['local', 's3'].includes(
+              ...(['s3'].includes(
                 connectors.find((c) => c.id === event.target.value)?.kind || '',
               )
                 ? { format: 'csv' }
@@ -49,24 +44,15 @@ export function SourceFields({
       {selected &&
         (file ? (
           <>
-            {isBrowserConnector(selected) ? (
-              <LocalFilePicker
-                connector={selected}
-                values={values}
-                onChange={onChange}
-                onFile={onFile}
+            <label>
+              File da leggere
+              <input
+                required
+                placeholder="Percorso relativo alla cartella o al prefisso"
+                value={String(values.path || '')}
+                onChange={(event) => change('path', event.target.value)}
               />
-            ) : (
-              <label>
-                File da leggere
-                <input
-                  required
-                  placeholder="Percorso relativo alla cartella o al prefisso"
-                  value={String(values.path || '')}
-                  onChange={(event) => change('path', event.target.value)}
-                />
-              </label>
-            )}
+            </label>
             <FileFormatFields values={values} change={change} />
           </>
         ) : (
@@ -85,26 +71,30 @@ export function SourceFields({
   );
 }
 
-function FileFormatFields({
+export function FileFormatFields({
   values,
   change,
+  fixedFormat = false,
 }: {
+  fixedFormat?: boolean;
   values: Record<string, unknown>;
   change: (key: string, value: unknown) => void;
 }) {
   return (
     <>
-      <label>
-        Formato
-        <select
-          value={String(values.format || 'csv')}
-          onChange={(event) => change('format', event.target.value)}
-        >
-          <option value="csv">CSV</option>
-          <option value="parquet">Parquet</option>
-          <option value="excel">Excel</option>
-        </select>
-      </label>
+      {!fixedFormat && (
+        <label>
+          Formato
+          <select
+            value={String(values.format || 'csv')}
+            onChange={(event) => change('format', event.target.value)}
+          >
+            <option value="csv">CSV</option>
+            <option value="parquet">Parquet</option>
+            <option value="excel">Excel</option>
+          </select>
+        </label>
+      )}
       {values.format !== 'parquet' && (
         <>
           {values.format !== 'excel' && (

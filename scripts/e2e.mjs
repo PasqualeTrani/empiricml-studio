@@ -1,7 +1,31 @@
-import { mkdirSync } from 'node:fs';
+import { testStorage } from './test-storage.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 mkdirSync('.e2e-sources', { recursive: true });
+const storage = testStorage();
+const override = `${storage.root}/compose.yaml`;
+writeFileSync(
+  override,
+  JSON.stringify({
+    volumes: {
+      workspace: {
+        driver_opts: {
+          type: 'none',
+          o: 'bind',
+          device: storage.directory('workspace'),
+        },
+      },
+      'python-environments': {
+        driver_opts: {
+          type: 'none',
+          o: 'bind',
+          device: storage.directory('environments'),
+        },
+      },
+    },
+  }),
+);
 const args = [
   'compose',
   '-p',
@@ -10,6 +34,8 @@ const args = [
   'compose.yaml',
   '-f',
   'docker/compose.e2e.yaml',
+  '-f',
+  override,
 ];
 function run(command, options) {
   const result = spawnSync(command, options, {
@@ -41,7 +67,9 @@ try {
       'build',
       'python-kernel-image',
     ]);
-  run('docker', [...args, 'up', '-d', ...build, '--wait']);
+  if (build.length) run('docker', [...args, 'build']);
+  storage.prepare((args) => run('docker', args));
+  run('docker', [...args, 'up', '-d', '--wait']);
   if (process.env.E2E_LOCAL_BROWSER === '1') {
     run('npx', [
       'playwright',
@@ -62,4 +90,5 @@ try {
   }
 } finally {
   run('docker', [...args, 'down', '--volumes']);
+  storage.cleanup((args) => run('docker', args));
 }

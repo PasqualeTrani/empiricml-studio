@@ -13,7 +13,7 @@ from studio.etl_graph import graph_order, node_inputs
 from studio.etl_validation import validate_node
 from studio.records import records, require
 
-ETL_JOBS = {'etl-run', 'etl-preview', 'connector-test', 'dataset-refresh'}
+ETL_JOBS = {'etl-run', 'etl-preview', 'connector-test', 'datascript-run'}
 
 
 def filename(name):
@@ -100,6 +100,7 @@ def public_job(data):
             'datasets',
             'output',
             'localInput',
+            'projectFiles',
             'asset',
             'query',
             'cacheKey',
@@ -186,10 +187,6 @@ def etl_output(db, record):
 
 def submit_test(db, identifier):
     record = require(db, identifier, 'connector')
-    from studio.browser_inputs import browser_connector
-
-    if browser_connector(record.data):
-        raise ValueError('Verify access to this folder in the browser on your computer')
     return public_job(
         insert(
             db,

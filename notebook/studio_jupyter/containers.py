@@ -3,6 +3,8 @@
 import os
 from pathlib import Path
 
+from docker.errors import NotFound
+
 import docker
 
 LABEL = 'com.empiricml.notebooks'
@@ -42,7 +44,15 @@ def owned_containers(project=None, role=None):
         labels.append(f'{LABEL}.project={project}')
     if role:
         labels.append(f'{LABEL}.role={role}')
-    return client().containers.list(all=True, filters={'label': labels})
+    connection = client()
+    result = []
+    for item in connection.api.containers(all=True, filters={'label': labels}):
+        try:
+            result.append(connection.containers.get(item['Id']))
+        except NotFound:
+            # Fast-finishing jobs may be removed after the list response.
+            continue
+    return result
 
 
 def owned_notebook_containers():

@@ -29,6 +29,9 @@ def delete_record(db, identifier):
     ):
         raise HTTPException(409, 'Dataset is referenced by an immutable laboratory')
     protect_dashboards(db, children)
+    from studio.datascripts.deletion import protect_and_detach
+
+    protect_and_detach(db, children)
     protect_etl_dependencies(db, children)
     protect_active_selection(db, record)
     if record.kind == 'experiment':
@@ -57,6 +60,9 @@ def delete_record(db, identifier):
             remove_artifacts(child.id)
         elif child.kind == 'experiment':
             remove_artifacts(f'{child.parent_id}/{child.id}')
+        from studio.project_files import cleanup_after_commit
+
+        cleanup_after_commit(db, child)
         cleanup_python_notebook(child)
         cleanup_etl_artifacts(child, db)
         db.delete(child)

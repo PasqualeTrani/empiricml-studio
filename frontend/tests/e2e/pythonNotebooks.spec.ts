@@ -1,4 +1,3 @@
-import { writeFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { projectDataset } from './datasetFixture';
 
@@ -26,9 +25,28 @@ test('native Jupyter executes Dataset analysis, saves timers and opens the proje
     const [dataset] = await (
       await page.request.get(`/api/v1/projects/${project.id}/datasets`)
     ).json();
-    await writeFile(`.e2e-sources/${dataset.source.path}`, 'value\n');
+    const script = await (
+      await page.request.get(
+        `/api/v1/datascripts/${dataset.source.datascriptId}`,
+      )
+    ).json();
+    const edited = await page.request.put(`/api/v1/datascripts/${script.id}`, {
+      data: {
+        name: script.name,
+        description: script.description,
+        connections: script.connections,
+        files: {},
+        mode: 'code',
+        source: {},
+        lastTemplate: script.lastTemplate,
+        revision: script.revision,
+        code: 'import polars as pl\n\ndef main():\n    return pl.DataFrame(schema={"value": pl.Int64})\n',
+      },
+    });
+    expect(edited.status()).toBe(200);
     const refresh = await page.request.post(
-      `/api/v1/project-datasets/${dataset.id}/refreshes`,
+      `/api/v1/datascripts/${script.id}/runs`,
+      { data: { revision: (await edited.json()).revision } },
     );
     expect(refresh.status()).toBe(202);
     await expect
@@ -77,6 +95,9 @@ test('native Jupyter executes Dataset analysis, saves timers and opens the proje
     await expect(
       editor.getByText(`Python · ${project.name}`, { exact: true }),
     ).toBeVisible({ timeout: 60000 });
+    await expect(
+      editor.locator('.jp-Notebook-ExecutionIndicator'),
+    ).toHaveAttribute('data-status', 'idle', { timeout: 60000 });
     await editor.locator('.cm-content').first().click();
     await page.keyboard.press('Escape');
     await page.keyboard.press('m');
@@ -91,7 +112,10 @@ test('native Jupyter executes Dataset analysis, saves timers and opens the proje
     await editor
       .getByRole('button', { name: 'Inserisci codice di caricamento' })
       .click();
-    await page.keyboard.press('Control+Enter');
+    const insertedCell = editor.locator('.jp-CodeCell .cm-content').last();
+    await expect(insertedCell).toContainText('load_dataset');
+    await insertedCell.click();
+    await insertedCell.press('Control+Enter');
     await expect(editor.locator('.studio-cell-timer').last()).toContainText(
       'Conclusa',
       { timeout: 30000 },

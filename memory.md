@@ -206,7 +206,7 @@ Keep the Qlty formatting and lint hooks serial. Concurrent pre-commit batches ca
 
 Qlty stores logs, caches and temporary files beneath its user home. A dangling `~/.qlty/cache` symlink causes `File exists (os error 17)`; restore its missing target directory before running hooks. With a read-only home, use a disposable container with writable home and temporary mounts backed by `/tmp`; mount installed tools and repository source read-only for non-mutating checks. Keep toolchain test source read-only; pass new/moved quality-check paths explicitly and retain the SARIF gate.
 
-Trivy's `~/.cache/trivy` may point to a missing temporary directory. Read the symlink and restore its actual target if database downloads fail with `mkdir .../.cache/trivy: file exists`; retain database updates and the dependency hook. Keep the full database under `/tmp` and verify its actual path in scanner logs: the Qlty driver can ignore a shell `TRIVY_CACHE_DIR` override.
+Trivy's `~/.cache/trivy` may point to a missing temporary directory. Read the symlink and restore its actual target if database downloads fail with `mkdir .../.cache/trivy: file exists`; retain database updates and the dependency hook. Keep the full database under `/tmp` and verify its actual path in scanner logs: the Qlty driver can ignore a shell `TRIVY_CACHE_DIR` override. Root-owned Qlty Trivy tool caches and Trivy database caches can block normal-user hooks; restore ownership and owner access on those specific caches, and run hooks as the workspace user.
 
 Providing only localhost does not make the application available for user review; verify and provide the forwarded HTTPS URL.
 

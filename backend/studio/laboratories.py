@@ -12,7 +12,7 @@ from studio.validation import splits
 
 def create_laboratory(db, project_id, body):
     require(db, project_id, 'project')
-    dataset = require(db, body.datasetId, 'dataset').data
+    dataset, lab = selected_inputs(db, project_id, body)
     validate_dataset_project(dataset, project_id)
     columns = {c['name'] for c in dataset['columns']}
     for name in [body.targetVariable, body.groupColumn, body.dateColumn]:
@@ -21,7 +21,6 @@ def create_laboratory(db, project_id, body):
     allowed = REGRESSION if body.problem == 'regression' else CLASSIFICATION
     if not set(body.metrics) <= allowed or len(set(body.metrics)) != len(body.metrics):
         raise ValueError('Select unique metrics applicable to the problem')
-    lab = {**body.model_dump(), 'projectId': project_id}
     frame = read_dataset(dataset)
     target = frame[body.targetVariable]
     if target.null_count() or (body.problem == 'binary' and target.n_unique() != 2):
@@ -34,8 +33,8 @@ def create_laboratory(db, project_id, body):
         raise ValueError('Group column must not contain missing values')
     if body.problem == 'regression' and not target.dtype.is_numeric():
         raise ValueError('Regression requires a numeric target')
-    if body.testDatasetId:
-        lab.update(test_dataset_values(db, lab, body.testDatasetId))
+    if lab['testDatasetId']:
+        lab.update(test_dataset_values(db, lab, lab['testDatasetId']))
     lab['partitionCount'] = len(splits(frame, lab))
     return {
         **insert(
@@ -59,3 +58,17 @@ def create_laboratory(db, project_id, body):
         ),
         'experiments': [],
     }
+
+
+def selected_inputs(db, project_id, body):
+    from studio.project_datasets import snapshot
+
+    dataset = (
+        snapshot(db, project_id, body.datasetSelection)
+        if body.datasetSelection
+        else require(db, body.datasetId, 'dataset').data
+    )
+    lab = {**body.model_dump(), 'projectId': project_id, 'datasetId': dataset['id']}
+    if body.testDatasetSelection:
+        lab['testDatasetId'] = snapshot(db, project_id, body.testDatasetSelection)['id']
+    return dataset, lab

@@ -59,7 +59,7 @@ it('inserts lazy code for the explicit current version and disables unavailable 
     'Pending',
     'Unavailable',
   ]);
-  expect(widget.node.querySelector('select')).toBeNull();
+  expect(widget.node.querySelectorAll('select')).toHaveLength(3);
   expect(buttons[1].disabled).toBe(true);
   expect(buttons[2].disabled).toBe(true);
   buttons[0].click();

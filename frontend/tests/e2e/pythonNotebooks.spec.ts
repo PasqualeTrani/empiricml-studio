@@ -108,13 +108,18 @@ test('native Jupyter executes Dataset analysis, saves timers and opens the proje
       editor.getByRole('heading', { name: 'EDA notes' }),
     ).toBeVisible();
     await editor.getByRole('button', { name: 'Dataset', exact: true }).click();
+    const readMode = editor.getByRole('combobox', {
+      name: 'Lettura Observations',
+    });
+    await expect(readMode).toHaveValue('latest');
+    await readMode.selectOption('all');
     await editor
       .getByRole('button', { name: 'Observations', exact: true })
       .click();
     const insertedCell = editor.locator('.jp-CodeCell .cm-content').last();
     await expect(insertedCell).toContainText('scan_dataset');
-    await expect(insertedCell).toContainText(empty.id);
-    await expect(editor.locator('.studio-datasets select')).toHaveCount(0);
+    await expect(insertedCell).toContainText('notebook-');
+    await expect(editor.locator('.studio-datasets select')).toHaveCount(1);
     await insertedCell.click();
     await insertedCell.press('Control+Enter');
     await expect(editor.locator('.studio-cell-timer').last()).toContainText(

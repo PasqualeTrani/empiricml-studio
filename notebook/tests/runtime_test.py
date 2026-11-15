@@ -168,6 +168,16 @@ print(6 * 7)
             )
         )
 
+    def test_dataset_snapshot_helpers_preserve_lazyframe_completions(self):
+        code = """
+import jedi
+source = 'from studio_data import scan_dataset\\ndf = scan_dataset("dataset", "snapshot")\\ndf.'
+matches = jedi.Script(source).complete()
+assert {'collect', 'filter', 'select'} <= {match.name for match in matches}
+"""
+        reply, outputs = self.receive(self.send(code))
+        self.assertEqual(reply['content']['status'], 'ok', outputs)
+
     def test_execution_timing_excludes_queue_wait_and_survives_reconnect(self):
         first = self.send('import time; time.sleep(1)', 'first')
         second = self.send('time.sleep(0.1)', 'second')

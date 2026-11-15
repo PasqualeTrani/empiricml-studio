@@ -1,3 +1,4 @@
+import { DatasetSettingsFields, defaultSettings } from './DatasetSettings';
 import { Undo2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { EtlResults } from './EtlResults';
@@ -77,6 +78,20 @@ export function EtlEditor({
           />
         </label>
       </div>
+      <details className="etl-form">
+        <summary>Dataset prodotto: partizioni e schedulazione</summary>
+        <DatasetSettingsFields
+          value={
+            etl.datasetSettings ||
+            datasets.find((d) => d.source.etlId === etl.id)?.datasetSettings ||
+            defaultSettings
+          }
+          locked={
+            !!datasets.find((d) => d.source.etlId === etl.id)?.currentVersionId
+          }
+          onChange={(datasetSettings) => setEtl({ ...etl, datasetSettings })}
+        />
+      </details>
       {schemas.error && (
         <p role="alert">
           {formatEtlError(schemas.error, etl.definition.nodes)}

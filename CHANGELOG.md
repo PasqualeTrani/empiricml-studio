@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.2.0 (2026-11-15)
+
+### Feat
+
+- add partitioned datasets and scheduled runs
+
 ## v4.1.0 (2026-11-15)
 
 ### Feat

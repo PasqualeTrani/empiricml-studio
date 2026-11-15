@@ -1,3 +1,4 @@
+import { ReadModeSelect } from '../etl/DatasetSettings';
 import { datasetChoices, datasetLabel } from '../etl/datasetChoices';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
@@ -8,11 +9,15 @@ export function TestDatasetPicker({
   trainingId,
   value,
   onChange,
+  readMode,
+  onReadMode,
 }: {
   projectId?: string;
   trainingId: string;
   value: string;
   onChange: (id: string) => void;
+  readMode?: 'latest' | 'all';
+  onReadMode?: (mode: 'latest' | 'all') => void;
 }) {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [error, setError] = useState('');
@@ -51,6 +56,13 @@ export function TestDatasetPicker({
             ))}
         </select>
       </label>
+      {onReadMode && (
+        <ReadModeSelect
+          label="Lettura test set"
+          value={readMode || 'latest'}
+          onChange={onReadMode}
+        />
+      )}
       {error && <p role="alert">{error}</p>}
     </fieldset>
   );

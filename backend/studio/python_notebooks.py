@@ -118,6 +118,7 @@ def create(db, project_id, title, document=None):
     validate_title(title)
     require(db, project_id, 'project')
     document = validate_document(document if document is not None else empty_document())
+    validate_dataset_references(db, project_id, document)
     identifier = uuid4().hex
     path = write(project_id, identifier, document)
     data = insert_record(
@@ -150,6 +151,7 @@ def save(db, identifier, revision, changes):
     if title is not None:
         values['title'] = title
     if document is not None:
+        validate_dataset_references(db, record.parent_id, validate_document(document))
         values['contentPath'] = write(
             record.parent_id, identifier, validate_document(document)
         )
@@ -188,3 +190,20 @@ def validate_title(title):
         raise ValueError(
             'Notebook title must contain 1–240 characters without path separators or control characters'
         )
+
+
+def validate_dataset_references(db, project_id, document):
+    for cell in document['cells']:
+        reference = cell.get('metadata', {}).get('studioDataset')
+        if reference is None:
+            continue
+        if not isinstance(reference, dict):
+            raise ValueError('Notebook dataset reference must be an object')
+        dataset = require(db, reference.get('projectDatasetId'), 'project-dataset')
+        version = require(db, reference.get('snapshotId'))
+        if dataset.parent_id != project_id or version.parent_id != dataset.id:
+            raise ValueError(
+                'Notebook dataset snapshot belongs to another project or dataset'
+            )
+        if version.kind not in {'dataset', 'notebook-dataset-snapshot'}:
+            raise ValueError('Notebook dataset snapshot is unavailable')

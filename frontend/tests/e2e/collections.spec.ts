@@ -106,13 +106,7 @@ for (const count of [1, 2, 3, 4]) {
     await page.goto('/');
     await checkGrid(page, count);
     await page.locator('.project-card').first().click();
-    for (const name of [
-      /^Connessioni/,
-      /^Datascript/,
-      /^Dataset/,
-      /^ETL/,
-      /^Dashboard/,
-    ]) {
+    for (const name of [/^Connessioni/, /^Dataset/, /^ETL/, /^Dashboard/]) {
       await page.getByRole('tab', { name }).click();
       await checkGrid(page, count);
     }

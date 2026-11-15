@@ -76,10 +76,12 @@ class EtlManagerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             (directory / 'running.json').write_text(
-                json.dumps({'expires': time.time() + 60})
+                json.dumps({'expires': time.time() + 60, 'jobId': 'timeout-job'})
             )
             (directory / 'lease').touch()
-            container = Mock(status='running')
+            container = Mock(
+                status='running', attrs={'State': {'StartedAt': '2026-01-01T00:00:00Z'}}
+            )
             with (
                 patch.object(etl_runner, 'launch', return_value=container),
                 patch.object(

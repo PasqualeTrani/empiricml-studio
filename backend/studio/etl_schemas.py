@@ -3,6 +3,7 @@
 from typing import Any, Literal
 
 from pydantic import Field, model_validator
+from studio.dataset_settings import DatasetSettings
 from studio.etl_annotations import EtlAnnotations
 from studio.schemas import Contract, ProjectInput
 
@@ -55,8 +56,11 @@ class EtlNode(Contract):
 
     @model_validator(mode='after')
     def extract_contract(self):
-        if self.operation == 'extract' and set(self.parameters) - {'datasetId'}:
-            raise ValueError('Extract accepts only datasetId')
+        if self.operation == 'extract' and set(self.parameters) - {
+            'datasetId',
+            'readMode',
+        }:
+            raise ValueError('Extract accepts only datasetId and readMode')
         return self
 
 
@@ -101,6 +105,7 @@ class EtlDefinition(Contract):
 
 
 class EtlInput(ProjectInput):
+    datasetSettings: DatasetSettings | None = None
     definition: EtlDefinition = Field(default_factory=EtlDefinition)
 
 

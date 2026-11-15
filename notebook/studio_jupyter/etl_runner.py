@@ -69,6 +69,10 @@ def run_request(directory, lane, stop):
         if time.time() >= request['expires'] or caller_stopped(directory, stop):
             raise TimeoutError('Isolated ETL request expired')
         container = launch(directory, lane)
+        from studio.project_datasets import record_start
+
+        container.reload()
+        record_start(request['jobId'], container.attrs['State']['StartedAt'])
         wait_for_exit(container, directory, request['expires'], stop)
         result = read_result(directory)
     except Exception as error:

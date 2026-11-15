@@ -1,4 +1,3 @@
-import { Collection as DatascriptCollection } from '../datascripts/Collection';
 import { Create as CreateDatascript } from '../datascripts/Create';
 import { Editor as DatascriptEditor } from '../datascripts/Editor';
 import { api } from '../api';
@@ -23,7 +22,6 @@ export type { DataSubTab } from './useProjectData';
 
 const subTabs: { id: DataSubTab; label: string; icon: typeof Database }[] = [
   { id: 'connections', label: 'Connessioni', icon: Database },
-  { id: 'datascripts', label: 'Datascript', icon: GitBranch },
   { id: 'datasets', label: 'Dataset', icon: Table2 },
   { id: 'etl', label: 'ETL', icon: GitBranch },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -31,7 +29,7 @@ const subTabs: { id: DataSubTab; label: string; icon: typeof Database }[] = [
 
 const createLabels = {
   connections: 'Nuova connessione',
-  datascripts: 'Nuovo Datascript',
+  datasets: 'Nuovo Dataset',
   etl: 'Nuovo ETL',
   dashboard: 'Nuova dashboard',
 };
@@ -91,14 +89,13 @@ export function ProjectData(props: ProjectDataProps) {
             );
           })}
         </div>
-        {subTab !== 'datasets' && (
+        {
           <button
             type="button"
             disabled={busy}
             onClick={() => {
               if (subTab === 'connections') setEditingConnector('new');
-              else if (subTab === 'datascripts')
-                state.setCreatingDatascript(true);
+              else if (subTab === 'datasets') state.setCreatingDatascript(true);
               else if (subTab === 'etl') void createEtl();
               else state.setCreatingDashboard(true);
             }}
@@ -110,22 +107,13 @@ export function ProjectData(props: ProjectDataProps) {
             />
             {createLabels[subTab]}
           </button>
-        )}
+        }
       </div>
 
       {error && (
         <p role="alert" className="text-xs text-error mb-4">
           {error}
         </p>
-      )}
-      {subTab === 'datascripts' && (
-        <DatascriptCollection
-          items={state.datascripts}
-          onOpen={(id) => void state.openDatascript(id)}
-          onDelete={(item) =>
-            setDeleting({ id: item.id, name: item.name, type: 'Datascript' })
-          }
-        />
       )}
       {state.creatingDatascript && (
         <CreateDatascript
@@ -134,7 +122,7 @@ export function ProjectData(props: ProjectDataProps) {
           onClose={() => state.setCreatingDatascript(false)}
           onComplete={() => {
             state.setCreatingDatascript(false);
-            setSubTab('datascripts');
+            setSubTab('datasets');
             state.datasetRefreshed();
           }}
           onOpen={(item, error) => {
@@ -306,7 +294,7 @@ function DatasetCollection({
               <Table2 size={32} className="mx-auto text-slate-600 mb-3" />
               <h3 className="text-slate-300 font-medium">Nessun dataset</h3>
               <p className="text-sm text-slate-500 mt-1">
-                Esegui un Datascript oppure un ETL per creare un Dataset.
+                Crea un dataset da una connessione, un file o uno script Python.
               </p>
             </div>
           ) : (

@@ -17,6 +17,7 @@ from studio.comparison import compare
 from studio.dashboard.api import router as dashboard_router
 from studio.dashboard.worker import lifespan as dashboard_lifespan
 from studio.datascripts.api import router as datascript_router
+from studio.dataset_api import router as dataset_router
 from studio.db import Record, insert, session, update
 from studio.deletion import delete_record as delete_workspace_record
 from studio.etl_api import router as etl_router
@@ -69,6 +70,8 @@ app = FastAPI(
 )
 app.middleware('http')(separate_notebook_origin)
 PREFIX = '/api/v1'
+
+app.include_router(dataset_router)
 app.include_router(dashboard_router)
 app.include_router(knowledge_router)
 app.include_router(python_notebook_router)
@@ -142,10 +145,17 @@ def create_project(body: ProjectInput):
 def datasets():
     with session() as db:
         latest = {
-            r.data.get('currentVersionId') for r in records(db, 'project-dataset')
+            r.data.get('currentVersionId'): any(
+                p.get('rows', 0) for p in r.data.get('partitions', [])
+            )
+            for r in records(db, 'project-dataset')
         }
         return [
-            {**version_summary(r), 'latestVersion': r.id in latest}
+            {
+                **version_summary(r),
+                'latestVersion': r.id in latest,
+                'hasNonemptyPartitions': latest.get(r.id, False),
+            }
             for r in records(db, 'dataset')
         ]
 
@@ -315,7 +325,21 @@ def analysis_history(identifier: str, experimentId: str | None = None):
 @app.put(PREFIX + '/laboratories/{identifier}/test-dataset')
 def attach_test(identifier: str, body: TestDatasetInput):
     with session() as db:
-        return attach_test_dataset(db, identifier, body.datasetId)
+        dataset_id = body.datasetId
+        if 'readMode' in body.model_fields_set and not body.datasetSelection:
+            from studio.schemas import DatasetSelection
+
+            version = require(db, dataset_id, 'dataset')
+            body.datasetSelection = DatasetSelection(
+                projectDatasetId=version.data['projectDatasetId'],
+                readMode=body.readMode,
+            )
+        if body.datasetSelection:
+            from studio.project_datasets import snapshot
+
+            lab = require(db, identifier, 'laboratory')
+            dataset_id = snapshot(db, lab.parent_id, body.datasetSelection)['id']
+        return attach_test_dataset(db, identifier, dataset_id)
 
 
 @app.post(PREFIX + '/laboratories/{identifier}/feature-selections', status_code=202)

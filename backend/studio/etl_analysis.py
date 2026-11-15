@@ -18,11 +18,13 @@ def schema_snapshot(db, project_id, definition):
         if node['operation'] != 'extract':
             continue
         identifier = node['parameters'].get('datasetId')
-        version, issue = source_snapshot(db, project_id, identifier)
+        version, issue = source_snapshot(
+            db, project_id, identifier, node['parameters'].get('readMode', 'latest')
+        )
         if issue:
             issues[node['id']] = issue
         else:
-            datasets[identifier] = version
+            datasets[node['id']] = version
     return {
         'id': str(uuid4()),
         'configuration': {'definition': definition},
@@ -32,11 +34,20 @@ def schema_snapshot(db, project_id, definition):
     }
 
 
-def source_snapshot(db, project_id, identifier):
+def source_snapshot(db, project_id, identifier, mode='latest'):
     if not isinstance(identifier, str) or not identifier:
         return None, 'datasetId: select a dataset'
     try:
-        version = source_version(db, project_id, identifier)
+        from studio.dataset_settings import DatasetSelection
+        from studio.project_datasets import snapshot
+
+        version = snapshot(
+            db, project_id, DatasetSelection(projectDatasetId=identifier, readMode=mode)
+        )
+    except ValueError as error:
+        if str(error) == 'Dataset belongs to another project':
+            raise
+        return None, str(error)
     except HTTPException as error:
         if error.status_code != 404:
             raise
@@ -115,9 +126,12 @@ class SchemaAnalysis:
         if node.get('configured', True) is False:
             raise ValueError('Node needs configuration')
         if node['operation'] == 'extract':
-            if set(node['parameters']) != {'datasetId'}:
+            if set(node['parameters']) - {'datasetId', 'readMode'}:
                 raise ValueError('Extract requires only datasetId')
-            record = self.datasets[node['parameters']['datasetId']]
+            record = (
+                self.datasets.get(identifier)
+                or self.datasets[node['parameters']['datasetId']]
+            )
             return pl.scan_parquet(dataset_path(record))
         validate_node(node)
         return transform(

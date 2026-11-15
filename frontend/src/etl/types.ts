@@ -39,6 +39,8 @@ export interface EtlDefinition {
   annotations?: import('./annotationGeometry').EtlAnnotations | null;
 }
 export interface Etl {
+  outputDatasetId?: string;
+  datasetSettings?: import('./DatasetSettings').DatasetSettings;
   id: string;
   projectId: string;
   name: string;
@@ -85,6 +87,11 @@ export interface DatasetVersion extends Dataset {
   path: string;
 }
 export interface ProjectDataset {
+  datasetSettings?: import('./DatasetSettings').DatasetSettings;
+  revision?: number;
+  sizeBytes?: number;
+  dataUpdatedAt?: string | null;
+  nextRunAt?: string | null;
   id: string;
   projectId: string;
   name: string;
@@ -105,4 +112,17 @@ export interface EtlNodeSchema {
 export interface EtlSchemas {
   inputVersions: Record<string, string>;
   nodes: Record<string, EtlNodeSchema>;
+}
+
+export interface DatasetSelection {
+  projectDatasetId: string;
+  readMode: 'latest' | 'all';
+}
+export interface DatasetPartition {
+  versionId: string;
+  logicalPath: string;
+  path: string;
+  createdAt: string;
+  updatedAt: string;
+  sizeBytes: number;
 }

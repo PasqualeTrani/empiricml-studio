@@ -11,8 +11,10 @@ export interface Column {
   type: string;
 }
 export interface Dataset {
+  projectDatasetId?: string;
   createdAt?: string;
   latestVersion?: boolean;
+  hasNonemptyPartitions?: boolean;
   projectId?: string;
   provenance?: { etlId: string; runId: string };
   id: string;

@@ -127,6 +127,10 @@ def run_request(directory, stop):
         proxy, url = launch_proxy(directory, request)
         wait_for_proxy(directory, proxy, stop)
         container = launch(directory, request, network, url)
+        from studio.project_datasets import record_start
+
+        container.reload()
+        record_start(request['jobId'], container.attrs['State']['StartedAt'])
         wait_for_exit(container, directory, request['expires'], stop)
         result = read_result(directory)
     except Exception as error:

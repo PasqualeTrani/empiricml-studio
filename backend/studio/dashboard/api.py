@@ -25,6 +25,13 @@ def sources(project_id: str):
         return storage.sources(db, project_id)
 
 
+@router.post('/projects/{project_id}/dashboard-sources')
+def selected_sources(project_id: str, body: dict[str, str]):
+    with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
+        return storage.sources(db, project_id, body)
+
+
 @router.post('/projects/{project_id}/dashboards', status_code=201)
 def create(project_id: str, body: Create):
     with session() as db:

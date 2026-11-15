@@ -202,10 +202,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     );
     expect(upload.status()).toBe(201);
     const file = await upload.json();
-    await page.getByRole('tab', { name: /^Datascript/ }).click();
-    await page.getByRole('button', { name: 'Nuovo Datascript' }).click();
+    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await page.getByRole('button', { name: 'Nuovo Dataset' }).click();
     const datasetDialog = page.getByRole('dialog', {
-      name: 'Nuovo Datascript',
+      name: 'Nuovo Dataset',
     });
     await datasetDialog
       .getByLabel('Nome', { exact: true })
@@ -222,19 +222,18 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await environmentReady(page.request, projectId);
     const savedScript = page.waitForResponse(
       (response) =>
-        response.url().endsWith(`/projects/${projectId}/datascripts`) &&
+        response.url().endsWith(`/projects/${projectId}/datasets`) &&
         response.request().method() === 'POST',
     );
-    await datasetDialog
-      .getByRole('button', { name: 'Crea Datascript' })
-      .click();
+    await datasetDialog.getByRole('button', { name: 'Crea Dataset' }).click();
     const savedResponse = await savedScript;
     expect(savedResponse.status()).toBe(201);
-    const script = await savedResponse.json();
+    const { producer: script } = await savedResponse.json();
     await expect(datasetDialog).toHaveCount(0, { timeout: 180000 });
     await page
       .getByRole('button', { name: 'Orders dataset', exact: true })
       .click();
+    await page.getByRole('button', { name: 'Apri Datascript' }).click();
     await page
       .getByLabel('Editor Datascript')
       .getByRole('button', { name: 'Esegui', exact: true })
@@ -261,8 +260,8 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .click();
     await page.getByRole('tab', { name: /^Dataset/ }).click();
     await expect(
-      page.getByRole('button', { name: 'Nuovo Datascript' }),
-    ).toHaveCount(0);
+      page.getByRole('button', { name: 'Nuovo Dataset' }),
+    ).toHaveCount(1);
     await expect(page.getByText('40 righe · 3 colonne')).toBeVisible({
       timeout: 40000,
     });
@@ -275,14 +274,14 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       exact: true,
     });
     await expect(
-      previewDialog.getByRole('heading', {
-        name: 'Anteprima (prime 5 righe)',
-      }),
+      previewDialog.getByRole('tab', { name: 'Anteprima' }),
     ).toBeVisible();
     await expect(
       previewDialog.getByRole('button', { name: 'Apri Datascript' }),
     ).toBeVisible();
-    await page.keyboard.press('Escape');
+    await previewDialog
+      .getByRole('button', { name: 'Chiudi', exact: true })
+      .click();
     await expect(previewDialog).toHaveCount(0);
 
     await page.setViewportSize({ width: 1000, height: 844 });
@@ -298,6 +297,19 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page.getByRole('tab', { name: /^ETL/ }).click();
     await page.getByRole('button', { name: 'Nuovo ETL' }).click();
     await page.getByLabel('Nome ETL').fill('Joined sales');
+    await page
+      .getByText('Dataset prodotto: partizioni e schedulazione', {
+        exact: true,
+      })
+      .click();
+    await page
+      .getByRole('combobox', { name: 'Partizionamento', exact: true })
+      .selectOption('version');
+    await page
+      .getByText('Dataset prodotto: partizioni e schedulazione', {
+        exact: true,
+      })
+      .click();
     await expect(page.getByLabel('Uscita Parquet')).toHaveCount(0);
     await expect(page.getByLabel('Nodo selezionato')).toHaveCount(0);
     await expect(page.locator('.react-flow__attribution')).toHaveCount(0);

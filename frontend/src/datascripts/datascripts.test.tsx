@@ -6,7 +6,6 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { Collection } from './Collection';
 import { Editor } from './Editor';
 import { Autosave } from '../knowledge/autosave';
 import { payload, type Datascript } from './types';
@@ -48,21 +47,6 @@ const initial: Datascript = {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
-});
-
-it('shows UTC metadata and never before the first launch, with independent delete action', () => {
-  const open = vi.fn();
-  const remove = vi.fn();
-  render(<Collection items={[initial]} onOpen={open} onDelete={remove} />);
-  expect(screen.getByText('2026-11-14 12:30 UTC')).toBeTruthy();
-  expect(screen.getByText('Mai')).toBeTruthy();
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Elimina Datascript Source' }),
-  );
-  expect(remove).toHaveBeenCalledWith(initial);
-  expect(open).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Source' }));
-  expect(open).toHaveBeenCalledWith('script');
 });
 
 it('serializes edits during a save and retains the newer Python draft', async () => {

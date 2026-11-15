@@ -7,6 +7,7 @@ from typing import Any, Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from studio.datascripts.validation import validate
+from studio.dataset_settings import DatasetSettings
 from studio.db import insert, update
 from studio.project_datasets import output_snapshot
 from studio.project_environments import environment
@@ -18,6 +19,7 @@ DEFAULT_CODE = 'import polars as pl\n\n\ndef main():\n    pass\n'
 
 
 class DatascriptInput(ProjectInput):
+    datasetSettings: DatasetSettings | None = None
     code: str = Field(default=DEFAULT_CODE, max_length=65536)
     connections: dict[str, str] = Field(default_factory=dict, max_length=50)
     files: dict[str, str] = Field(default_factory=dict, max_length=50)
@@ -58,15 +60,23 @@ def save(db, project_id, body, record=None):
             raise ValueError(
                 'The selected source must remain associated with the Datascript'
             )
-    values = body.model_dump(exclude={'revision'})
+    values = body.model_dump(exclude={'revision', 'datasetSettings'})
     if record:
         if body.revision != record.data['revision']:
             raise HTTPException(
                 409, 'Datascript revision conflict; reload before editing'
             )
+        if body.datasetSettings and record.data.get('outputDatasetId'):
+            from studio.project_datasets import configure
+
+            configure(
+                db,
+                require(db, record.data['outputDatasetId']),
+                body.datasetSettings.model_dump(),
+            )
         update(record, **values, revision=body.revision + 1)
         return record.data
-    return insert(
+    script = insert(
         db,
         'datascript',
         {
@@ -78,6 +88,18 @@ def save(db, project_id, body, record=None):
         },
         project_id,
     )
+
+    db.flush()
+    from studio.project_datasets import create_output
+
+    record = require(db, script['id'])
+    create_output(
+        db,
+        record,
+        'datascript',
+        body.datasetSettings.model_dump() if body.datasetSettings else None,
+    )
+    return record.data
 
 
 def validate_alias(alias):
@@ -107,22 +129,9 @@ def submit(db, identifier, revision):
     files = snapshot(db, record.parent_id, config['files'])
     dataset_id = config.get('outputDatasetId')
     if not dataset_id:
-        dataset = insert(
-            db,
-            'project-dataset',
-            {
-                'name': config['name'],
-                'description': config['description'],
-                'projectId': record.parent_id,
-                'origin': 'datascript',
-                'source': {'datascriptId': record.id},
-                'currentVersionId': None,
-            },
-            record.parent_id,
-        )
-        dataset_id = dataset['id']
-        db.flush()
-        update(record, outputDatasetId=dataset_id)
+        from studio.project_datasets import create_output
+
+        dataset_id = create_output(db, record, 'datascript')
     output = output_snapshot(db, require(db, dataset_id, 'project-dataset').data)
     return insert(
         db,

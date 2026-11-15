@@ -483,7 +483,7 @@ it('shows an explicitly saved null literal without replacing it with the default
   ).toBe('null');
 });
 
-it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders single-panel DatasetForm with preview and origin actions', async () => {
+it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders Dataset page with tree and stable preview', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) =>
@@ -543,6 +543,31 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
   );
   view.unmount();
 
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string) =>
+      response(
+        path.endsWith('/tree')
+          ? []
+          : path.endsWith('/preview')
+            ? {
+                logicalPath: 'v1/data.parquet',
+                columns: [{ name: 'amount', type: 'Float64' }],
+                rows: Array.from({ length: 5 }, (_, i) => ({
+                  amount: 42.5 + i,
+                })),
+              }
+            : path.includes('/etls/')
+              ? { id: 'etl-1', name: 'Pipeline ETL' }
+              : {
+                  id: 'ds-1',
+                  name: 'Sales Dataset',
+                  source: { etlId: 'etl-1' },
+                  origin: 'etl',
+                },
+      ),
+    ),
+  );
   const onOpenEtl = vi.fn();
   render(
     <DatasetForm
@@ -574,9 +599,9 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
       onOpenEtl={onOpenEtl}
     />,
   );
-  expect(
-    screen.getByRole('heading', { name: 'Anteprima (prime 5 righe)' }),
-  ).toBeTruthy();
+  expect(screen.getAllByRole('tab')).toHaveLength(2);
+  fireEvent.click(screen.getByRole('tab', { name: 'Anteprima' }));
+  await screen.findByText('42.5');
   expect(screen.getByText('42.5')).toBeTruthy();
   expect(screen.queryByText('47.5')).toBeNull();
   expect(

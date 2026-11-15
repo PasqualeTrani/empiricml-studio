@@ -110,7 +110,7 @@ it('traps focus, handles Escape and refreshes immutable test set association in 
     '/api/v1/laboratories/lab/test-dataset',
     expect.objectContaining({
       method: 'PUT',
-      body: JSON.stringify({ datasetId: 'test' }),
+      body: JSON.stringify({ datasetId: 'test', readMode: 'latest' }),
     }),
   );
 });

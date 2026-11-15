@@ -91,7 +91,10 @@ def compile_graph(definition, datasets, target=None):
         try:
             inputs = node_inputs(node, incoming[identifier])
             if node['operation'] == 'extract':
-                record = datasets[node['parameters']['datasetId']]
+                record = (
+                    datasets.get(identifier)
+                    or datasets[node['parameters']['datasetId']]
+                )
                 frame = pl.scan_parquet(dataset_path(record))
             else:
                 frame = transform(

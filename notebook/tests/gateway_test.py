@@ -47,7 +47,12 @@ class DatasetManifestTests(unittest.TestCase):
             patch(
                 'studio_jupyter.datasets.require', return_value=SimpleNamespace(data={})
             ),
-            patch('studio_jupyter.datasets.records', return_value=[dataset]),
+            patch(
+                'studio_jupyter.datasets.records',
+                side_effect=lambda db, kind, *args: (
+                    [dataset] if kind == 'project-dataset' else []
+                ),
+            ),
             patch('studio_jupyter.datasets.dataset_versions', return_value=versions),
         ):
             result, root = manifest('project')
@@ -60,6 +65,8 @@ class DatasetManifestTests(unittest.TestCase):
                     'name': 'Numbers',
                     'currentVersionId': 'current',
                     'versions': versions,
+                    'selections': {'latest': 'current'},
+                    'selectionError': None,
                 }
             ],
         )

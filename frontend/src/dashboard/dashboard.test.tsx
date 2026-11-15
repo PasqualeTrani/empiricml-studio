@@ -176,6 +176,7 @@ it('creates only with a title and selected versioned dataset', async () => {
 it('shows collection titles and loads full detail only when opened', async () => {
   const initial = fixture();
   const opened = vi.fn();
+  const removed = vi.fn();
   const fetcher = vi
     .fn()
     .mockResolvedValue({ ok: true, json: async () => initial });
@@ -185,10 +186,16 @@ it('shows collection titles and loads full detail only when opened', async () =>
       items={[{ ...initial, datasetIds: ['dataset'], pageCount: 1 }]}
       datasets={[{ id: 'dataset', name: 'Data' }]}
       onOpen={opened}
-      onDelete={() => {}}
+      onDelete={removed}
     />,
   );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Elimina dashboard Metrics' }),
+  );
+  expect(removed).toHaveBeenCalledOnce();
   expect(fetcher).not.toHaveBeenCalled();
+  expect(screen.getByText('Data')).toBeTruthy();
+  expect(screen.getByText('Pagine')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Metrics' }));
   await waitFor(() => expect(opened).toHaveBeenCalledWith(initial));
 });

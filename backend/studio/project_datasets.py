@@ -61,8 +61,14 @@ def dataset_summary(db, record):
         )
     return {
         **record.data,
-        'currentVersion': require(db, current, 'dataset').data if current else None,
+        'currentVersion': version_summary(require(db, current, 'dataset'))
+        if current
+        else None,
         'operation': {k: jobs[-1].data.get(k) for k in ['id', 'status', 'error']}
         if jobs
         else None,
     }
+
+
+def version_summary(record):
+    return {**record.data, 'preview': record.data.get('preview', [])[:5]}

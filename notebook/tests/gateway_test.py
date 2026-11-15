@@ -34,5 +34,36 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
         )
 
 
+class DatasetManifestTests(unittest.TestCase):
+    def test_current_version_is_explicit_and_independent_of_version_order(self):
+        from studio_jupyter.datasets import manifest
+
+        dataset = SimpleNamespace(
+            id='dataset', data={'name': 'Numbers', 'currentVersionId': 'current'}
+        )
+        versions = [{'id': 'historical'}, {'id': 'current'}]
+        with (
+            patch('studio_jupyter.datasets.session'),
+            patch(
+                'studio_jupyter.datasets.require', return_value=SimpleNamespace(data={})
+            ),
+            patch('studio_jupyter.datasets.records', return_value=[dataset]),
+            patch('studio_jupyter.datasets.dataset_versions', return_value=versions),
+        ):
+            result, root = manifest('project')
+        self.assertIsNone(root)
+        self.assertEqual(
+            result,
+            [
+                {
+                    'id': 'dataset',
+                    'name': 'Numbers',
+                    'currentVersionId': 'current',
+                    'versions': versions,
+                }
+            ],
+        )
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

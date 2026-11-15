@@ -91,6 +91,7 @@ function useKnowledgeSection({
 
 export function KnowledgeSection(props: KnowledgeSectionProps) {
   const state = useKnowledgeSection(props);
+  const [fileActions, setFileActions] = useState<HTMLDivElement | null>(null);
   const { tab, setTab, setItems, error, deleting, setDeleting } = state;
   return (
     <section
@@ -121,7 +122,11 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
             </button>
           ))}
         </div>
-        {tab !== 'files' && <KnowledgeActions state={state} />}
+        {tab === 'files' ? (
+          <div ref={setFileActions} />
+        ) : (
+          <KnowledgeActions state={state} />
+        )}
       </div>
       {
         <h2 className="text-xl font-semibold mb-5">
@@ -130,7 +135,11 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
       }
       {error && <p role="alert">{error}</p>}
       {tab === 'files' ? (
-        <FileCollection key={props.projectId} projectId={props.projectId} />
+        <FileCollection
+          key={props.projectId}
+          projectId={props.projectId}
+          actions={fileActions}
+        />
       ) : (
         <KnowledgeCollection state={state} />
       )}
@@ -237,7 +246,7 @@ function KnowledgeCollection({
       {loading ? (
         <p role="status">Caricamento…</p>
       ) : (
-        <div className="knowledge-grid">
+        <div className="collection-grid knowledge-grid">
           {items.length === 0 && (
             <p>
               Nessun {COLLECTION_LABELS[tab].singular}. Crea il primo per

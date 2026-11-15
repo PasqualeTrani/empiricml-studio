@@ -49,8 +49,8 @@ make down
 
 ## Main workflow
 
-1. Create a project. Open **Data** → **Nuovo Datascript**. Choose **Codice Libero**, **Connessione**
-   or **File Locale**, then **Crea Datascript** to save. Use **Esegui** to publish a Dataset.
+1. Create a project. Open **Data** → **Datascript** → **Nuovo Datascript**. Choose **Codice Libero**,
+   **Connessione** or **File Locale**. **Crea Datascript** saves, waits for Python and runs once to publish a Dataset, then returns to the collection. Later runs use **Esegui** in the editor.
 2. Build an ETL from the node catalog when data needs preparation. Configure
    transformations, inspect previews and publish a Dataset version.
 3. Open **Machine Learning** and create a laboratory. Select the Dataset,
@@ -85,7 +85,7 @@ blocked. Defaults are 300 seconds, one CPU and 1 GiB; see [Compose](compose.yaml
 
 Results include cross-validation and external test scores; undefined scores stay empty.
 Restarting services interrupts active jobs without retrying; queued jobs remain queued.
-Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
+Dataset previews show the first five rows; downloads retain the full Parquet. Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
 autosave; **Aggiorna dati** refreshes snapshots. Jobs and dependencies block deletion.
 
 ### Knowledge
@@ -98,7 +98,7 @@ autosave; **Aggiorna dati** refreshes snapshots. Jobs and dependencies block del
   (10 MiB and 25 million pixels maximum). Images retain their aspect ratio.
   Wheel zooms in Select/Hand. Box-select mixed groups; each drag or deletion has one undo.
 - **Notebook:** create or upload `.ipynb` files in the native Jupyter editor;
-  run Python cells and save their code, output and metadata.
+  run Python cells and save their code, output and metadata. Click a Dataset name to insert `df = scan_dataset(...)` for its current published version as a Polars LazyFrame.
 
 Notebooks in one project share a persistent Python environment, with separate
 kernel variables per notebook. Open the environment panel from the kernel name

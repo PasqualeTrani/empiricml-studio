@@ -324,7 +324,7 @@ export function ProjectDetailView({
                 </div>
               </div>
             ) : (
-              <div className="laboratory-grid animate-fade-in">
+              <div className="collection-grid laboratory-grid animate-fade-in">
                 {project.laboratories.map((lab) => (
                   <LabCard
                     key={lab.id}

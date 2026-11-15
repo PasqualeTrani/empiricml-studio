@@ -200,7 +200,7 @@ for (const viewport of [
       .getByRole('combobox', { name: 'Confronto', exact: true })
       .selectOption('statistical');
     await page.getByLabel('RMSE', { exact: true }).check();
-    await page.getByText('Schema e prime 20 righe', { exact: true }).click();
+    await page.getByText('Anteprima (prime 5 righe)', { exact: true }).click();
     const desktop = viewport.width >= 1280;
     await geometry(page, desktop);
     await expectFieldFocus(page, page.getByLabel('Alpha (%)'));
@@ -209,7 +209,7 @@ for (const viewport of [
       'dark',
     );
     await capture(page, info, 'laboratory-dark');
-    await page.getByText('Schema e prime 20 righe', { exact: true }).click();
+    await page.getByText('Anteprima (prime 5 righe)', { exact: true }).click();
     await expect(page.getByLabel('Nome laboratorio')).toHaveValue(
       'Temporal laboratory',
     );
@@ -286,8 +286,8 @@ for (const viewport of [
   });
 }
 
-for (const count of [4, 5, 6]) {
-  test(`${count} laboratory cards fill complete and incomplete rows`, async ({
+for (const count of [1, 2, 3, 4]) {
+  test(`${count} laboratory cards keep equal widths in incomplete rows`, async ({
     page,
   }, info) => {
     await fixture(page, count);
@@ -303,7 +303,7 @@ for (const count of [4, 5, 6]) {
             ).length;
           }),
         )
-        .toBe(capacity);
+        .toBe(Math.min(count, capacity));
       const layout = await page
         .locator('.laboratory-grid')
         .evaluate((grid) => ({
@@ -320,7 +320,7 @@ for (const count of [4, 5, 6]) {
         expect(
           row.reduce((sum, card) => sum + card.width, 0) +
             (row.length - 1) * 16,
-        ).toBeCloseTo(layout.width, 0);
+        ).toBeCloseTo(((layout.width + 16) * row.length) / capacity - 16, 0);
         expect(
           Math.max(...row.map((card) => card.width)) -
             Math.min(...row.map((card) => card.width)),
@@ -328,7 +328,7 @@ for (const count of [4, 5, 6]) {
       }
       expect(
         layout.cards.filter((card) => card.y === layout.cards[0].y),
-      ).toHaveLength(capacity);
+      ).toHaveLength(Math.min(count, capacity));
       await capture(page, info, `laboratories-${width}`);
     }
   });

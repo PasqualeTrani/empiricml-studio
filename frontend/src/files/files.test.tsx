@@ -30,7 +30,11 @@ it('uploads one file per request and keeps successes when another upload fails',
           };
     }),
   );
-  render(<FileCollection projectId="project" />);
+  const actions = document.createElement('div');
+  document.body.append(actions);
+  render(<FileCollection projectId="project" actions={actions} />);
+  expect(actions.querySelector('button')?.className).toBe('btn-secondary');
+  expect(actions.querySelector('svg')?.getAttribute('width')).toBe('16');
   await screen.findByText(/Nessun file/);
   fireEvent.change(screen.getByLabelText('Carica file'), {
     target: {
@@ -46,4 +50,5 @@ it('uploads one file per request and keeps successes when another upload fails',
   );
   expect(uploads.map((file) => file.name)).toEqual(['same', 'broken', 'same']);
   expect(screen.getByRole('alert').textContent).toContain('broken');
+  actions.remove();
 });

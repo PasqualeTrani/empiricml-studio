@@ -23,11 +23,6 @@
   background: var(--color-ink-700);
   color: white;
 }
-.knowledge-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 1rem;
-}
 .knowledge-card {
   position: relative;
 }

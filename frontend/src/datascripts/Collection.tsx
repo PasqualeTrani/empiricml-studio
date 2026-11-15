@@ -1,3 +1,5 @@
+import { GitBranch } from 'lucide-react';
+import { MetaRows } from '../etl/DataCards';
 import { CardDeleteButton } from '../components/CardDeleteButton';
 import { formatTimestamp } from '../components/formatTimestamp';
 import type { DatascriptSummary } from './types';
@@ -19,15 +21,25 @@ export function Collection({
       </div>
     );
   return (
-    <div className="etl-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="collection-grid etl-resource-grid">
       {items.map((item) => (
         <article
           key={item.id}
           className="card card-hover p-4 group"
           onClick={() => onOpen(item.id)}
         >
-          <div className="flex items-start justify-between gap-3">
-            <button type="button" className="text-left font-semibold">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+              <GitBranch
+                size={18}
+                className="text-amber-400"
+                aria-hidden="true"
+              />
+            </div>
+            <button
+              type="button"
+              className="min-w-0 flex-1 truncate text-left font-semibold text-slate-100 group-hover:text-primary"
+            >
               {item.name}
             </button>
             <CardDeleteButton
@@ -39,20 +51,17 @@ export function Collection({
           {item.description && (
             <p className="text-sm text-slate-400 mt-2">{item.description}</p>
           )}
-          <dl className="text-xs mt-4 space-y-2">
-            <div>
-              <dt>Creato il</dt>
-              <dd>{formatTimestamp(item.createdAt)}</dd>
-            </div>
-            <div>
-              <dt>Ultimo lancio</dt>
-              <dd>
-                {item.lastStartedAt
+          <MetaRows
+            rows={[
+              ['Creato il', formatTimestamp(item.createdAt)],
+              [
+                'Ultimo lancio',
+                item.lastStartedAt
                   ? formatTimestamp(item.lastStartedAt)
-                  : 'Mai'}
-              </dd>
-            </div>
-          </dl>
+                  : 'Mai',
+              ],
+            ]}
+          />
         </article>
       ))}
     </div>

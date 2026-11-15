@@ -36,6 +36,7 @@ from studio.laboratories import create_laboratory
 from studio.metrics import METRIC_CATALOG
 from studio.native_lab import empty_results
 from studio.notebook_access import separate_notebook_origin
+from studio.project_datasets import version_summary
 from studio.project_environments import environment as project_environment
 from studio.project_files import router as files_router
 from studio.python_notebook_api import router as python_notebook_router
@@ -144,14 +145,15 @@ def datasets():
             r.data.get('currentVersionId') for r in records(db, 'project-dataset')
         }
         return [
-            {**r.data, 'latestVersion': r.id in latest} for r in records(db, 'dataset')
+            {**version_summary(r), 'latestVersion': r.id in latest}
+            for r in records(db, 'dataset')
         ]
 
 
 @app.get(PREFIX + '/datasets/{identifier}')
 def dataset_detail(identifier: str):
     with session() as db:
-        return require(db, identifier, 'dataset').data
+        return version_summary(require(db, identifier, 'dataset'))
 
 
 @app.post(PREFIX + '/projects/{identifier}/laboratories', status_code=201)

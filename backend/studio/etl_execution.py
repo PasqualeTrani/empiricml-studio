@@ -67,7 +67,7 @@ def materialize_output(frame, job, kind):
                 'Output schema is empty or contains a reserved row identifier'
             )
         count = persisted.select(pl.len()).collect().item()
-        preview = json_safe(persisted.limit(20).collect().to_dicts())
+        preview = json_safe(persisted.head(5).collect().to_dicts())
         with temporary.open('rb') as handle:
             os.fsync(handle.fileno())
         temporary.replace(path)

@@ -335,3 +335,51 @@ def test_local_connector_is_removed():
         json={'name': 'Missing directory', 'kind': 'local'},
     )
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize('count', [0, 3, 5, 12])
+def test_persisted_preview_is_limited_without_truncating_parquet(count):
+    import polars as pl
+    from studio.etl_execution import materialize_output
+
+    values = list(range(count))
+    result = materialize_output(
+        pl.DataFrame({'value': values}, schema={'value': pl.Int64}).lazy(),
+        {
+            'id': 'run',
+            'configuration': {'id': 'etl', 'projectId': 'project'},
+            'output': {'path': 'preview/data.parquet', 'projectDatasetId': 'dataset'},
+        },
+        'etl-run',
+    )
+    assert result['rows'] == count
+    assert result['preview'] == [{'value': value} for value in values[:5]]
+    assert pl.read_parquet(DATA_DIR / result['path'])['value'].to_list() == values
+    assert result['columns'] == [{'name': 'value', 'type': 'Int64'}]
+
+
+def test_historical_previews_are_capped_without_rewriting_metadata_or_files():
+    import polars as pl
+
+    project, source, _, _ = setup()
+    current = detail(source['id'])['currentVersion']
+    historical = [{'id': value} for value in range(20)]
+    with session() as db:
+        update(db.get(Record, current['id']), preview=historical)
+    path = dataset_path(current)
+    before = path.read_bytes()
+    versions = client.get(f'/api/v1/project-datasets/{source["id"]}/versions').json()
+    assert (
+        client.get(f'/api/v1/datasets/{current["id"]}').json()['preview']
+        == historical[:5]
+    )
+    assert client.get('/api/v1/datasets').json()[0]['preview'] == historical[:5]
+    assert versions[0]['preview'] == historical[:5]
+    assert detail(source['id'])['currentVersion']['preview'] == historical[:5]
+    listed = client.get(f'/api/v1/projects/{project["id"]}/datasets').json()
+    assert listed[0]['currentVersion']['preview'] == historical[:5]
+    with session() as db:
+        assert db.get(Record, current['id']).data['preview'] == historical
+    download = client.get(f'/api/v1/datasets/{current["id"]}/download')
+    assert download.content == before == path.read_bytes()
+    assert pl.read_parquet(path).height == current['rows']

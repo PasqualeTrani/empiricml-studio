@@ -16,6 +16,7 @@ from studio.etl_schemas import ConnectorInput, EtlDefinition, EtlInput, EtlSubmi
 from studio.etls import public_job, save_connector, save_etl, submit_etl, submit_test
 from studio.project_datasets import (
     dataset_summary,
+    version_summary,
 )
 from studio.records import records, require
 from studio.source_directories import browse
@@ -92,7 +93,7 @@ def project_dataset(identifier: str):
 def versions(identifier: str):
     with session() as db:
         require(db, identifier, 'project-dataset')
-        return [r.data for r in records(db, 'dataset', identifier)]
+        return [version_summary(r) for r in records(db, 'dataset', identifier)]
 
 
 @router.get('/projects/{identifier}/etls')

@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.1.0 (2026-11-15)
+
+### Feat
+
+- streamline resource collections and Datascript creation
+
 ## v4.0.0 (2026-11-15)
 
 ### BREAKING CHANGE

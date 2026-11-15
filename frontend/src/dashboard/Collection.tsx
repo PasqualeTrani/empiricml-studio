@@ -1,3 +1,4 @@
+import { MetaRows } from '../etl/DataCards';
 import { useEffect, useRef, useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
 import { formatTimestamp } from '../components/formatTimestamp';
@@ -39,36 +40,45 @@ export function DashboardCollection({
           </p>
         </div>
       ) : (
-        <div className="dashboard-collection">
+        <div className="collection-grid dashboard-collection">
           {items.map((item) => (
-            <article key={item.id} className="card dashboard-card">
-              <button
-                className="dashboard-card-open"
-                aria-label={item.title}
-                onClick={() => void open(item.id)}
-              >
-                <LayoutDashboard size={24} aria-hidden="true" />
-                <h3>{item.title}</h3>
-                <p>
-                  {item.datasetIds
-                    .map(
-                      (id) =>
-                        datasets.find((dataset) => dataset.id === id)?.name ||
-                        id,
-                    )
-                    .join(', ')}
-                </p>
-                <p>
-                  {item.pageCount} {item.pageCount === 1 ? 'pagina' : 'pagine'}
-                </p>
-                <time dateTime={item.updatedAt}>
-                  {formatTimestamp(item.updatedAt)}
-                </time>
-              </button>
-              <CardDeleteButton
-                className="dashboard-card-delete"
-                onDelete={() => onDelete(item)}
-                aria-label={`Elimina dashboard ${item.title}`}
+            <article
+              key={item.id}
+              className="card card-hover p-4 group"
+              onClick={() => void open(item.id)}
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-lg bg-teal-500/10 border border-teal-500/20 flex items-center justify-center shrink-0">
+                  <LayoutDashboard
+                    size={18}
+                    className="text-teal-400"
+                    aria-hidden="true"
+                  />
+                </div>
+                <button className="min-w-0 flex-1 truncate text-left font-semibold text-slate-100 group-hover:text-primary">
+                  {item.title}
+                </button>
+                <CardDeleteButton
+                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-error p-1 rounded-md transition"
+                  onDelete={() => onDelete(item)}
+                  aria-label={`Elimina dashboard ${item.title}`}
+                />
+              </div>
+              <MetaRows
+                rows={[
+                  [
+                    'Dataset',
+                    item.datasetIds
+                      .map(
+                        (id) =>
+                          datasets.find((dataset) => dataset.id === id)?.name ||
+                          id,
+                      )
+                      .join(', '),
+                  ],
+                  ['Pagine', String(item.pageCount)],
+                  ['Aggiornato', formatTimestamp(item.updatedAt)],
+                ]}
               />
             </article>
           ))}

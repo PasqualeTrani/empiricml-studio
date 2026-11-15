@@ -561,7 +561,9 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
           name: 'Sales Dataset',
           rows: 10,
           columns: [{ name: 'amount', type: 'Float64' }],
-          preview: [{ amount: 42.5 }],
+          preview: Array.from({ length: 20 }, (_, index) => ({
+            amount: 42.5 + index,
+          })),
           createdAt: '2026-10-25T10:00:00Z',
           path: '/tmp/v1.parquet',
         },
@@ -573,9 +575,13 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
     />,
   );
   expect(
-    screen.getByRole('heading', { name: 'Anteprima (prime 20 righe)' }),
+    screen.getByRole('heading', { name: 'Anteprima (prime 5 righe)' }),
   ).toBeTruthy();
   expect(screen.getByText('42.5')).toBeTruthy();
+  expect(screen.queryByText('47.5')).toBeNull();
+  expect(
+    document.querySelectorAll('.dataset-preview-scroll tbody tr'),
+  ).toHaveLength(5);
   expect(screen.queryByLabelText('Storico versioni')).toBeNull();
   expect(screen.queryByText('Scarica Parquet')).toBeNull();
   expect(screen.queryByRole('heading', { name: 'Schema' })).toBeNull();

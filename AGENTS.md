@@ -46,7 +46,12 @@ Keep entries short and actionable. Update or remove entries when they become out
 - Add or update tests for every behavior change. For bugs, first add a regression test that fails for the expected reason.
 - Cover normal behavior, failures, boundaries, regressions, state transitions, and relevant security cases.
 - Keep tests readable, independent, deterministic, and meaningful.
-- Run focused checks while working. Before completion, run the full available test suite and applicable lint, formatting, type, and build checks.
+- Run new or modified tests and existing tests covering directly or indirectly affected functionality. Explain the selection briefly.
+- Run the full suite only when explicitly requested, the impact is system-wide, or affected functionality cannot be reliably delimited.
+- Once selected tests pass, run all applicable pre-commit hooks and applicable lint, formatting, type, and build checks. Preserve configured global checks.
+- After manual or automatic corrections that may affect behavior, rerun affected tests, expanding the selection if needed, then rerun applicable checks. Judge corrections by their effects, not by which tool prompted them; formatting-only or other demonstrably non-behavioral corrections do not require test reruns.
+- Repeat until selected tests and required checks pass and no later change invalidates their results.
+- For documentation- or instruction-only changes, run relevant validation without application tests.
 - Separate pre-existing failures from regressions and report commands and results accurately.
 
 ## Run the Application

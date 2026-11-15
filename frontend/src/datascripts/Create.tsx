@@ -1,3 +1,4 @@
+import { DatasetSettingsFields } from '../etl/DatasetSettings';
 import { LoaderCircle } from 'lucide-react';
 import { useCreate } from './useCreate';
 import { useRef } from 'react';
@@ -20,6 +21,8 @@ export function Create({
   onClose: () => void;
 }) {
   const {
+    datasetSettings,
+    setDatasetSettings,
     value,
     setValue,
     pending,
@@ -37,7 +40,7 @@ export function Create({
       className="editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/80"
       role="dialog"
       aria-modal="true"
-      aria-label="Nuovo Datascript"
+      aria-label="Nuovo Dataset"
     >
       <form
         aria-busy={busy}
@@ -47,7 +50,7 @@ export function Create({
           void create(event.currentTarget);
         }}
       >
-        <h2>Nuovo Datascript</h2>
+        <h2>Nuovo Dataset</h2>
         <fieldset disabled={busy} className="space-y-4" inert={busy}>
           <label>
             Nome
@@ -56,7 +59,7 @@ export function Create({
               name="name"
               required
               minLength={3}
-              defaultValue="Nuovo Datascript"
+              defaultValue="Nuovo Dataset"
             />
           </label>
           <label>
@@ -71,6 +74,10 @@ export function Create({
             onError={setError}
             onPending={setPending}
           />
+          <DatasetSettingsFields
+            value={datasetSettings}
+            onChange={setDatasetSettings}
+          />
         </fieldset>
         {error && <p role="alert">{error}</p>}
         <footer className="flex justify-end gap-2">
@@ -83,7 +90,7 @@ export function Create({
             Annulla
           </button>
           <button className="btn-primary" disabled={busy || pending}>
-            Crea Datascript
+            Crea Dataset
           </button>
         </footer>
       </form>
@@ -96,7 +103,7 @@ export function Create({
           ref={(element) => element?.focus()}
         >
           <LoaderCircle className="animate-spin" size={32} aria-hidden="true" />
-          Datascript in esecuzione…
+          Generazione dataset in corso…
         </div>
       )}
     </div>

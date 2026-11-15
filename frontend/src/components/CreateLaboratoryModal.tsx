@@ -1,3 +1,4 @@
+import { ReadModeSelect } from '../etl/DatasetSettings';
 import { FlaskConical } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
@@ -28,6 +29,8 @@ export function CreateLaboratoryModal({
   useModalFocus(isOpen, onClose, inputRef);
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [readMode, setReadMode] = useState<'latest' | 'all'>('latest');
+  const [testReadMode, setTestReadMode] = useState<'latest' | 'all'>('latest');
   const [datasetId, setDatasetId] = useState('');
   const [testDatasetId, setTestDatasetId] = useState('');
   const [target, setTarget] = useState('');
@@ -74,6 +77,12 @@ export function CreateLaboratoryModal({
                 name: data.get('name'),
                 description: data.get('description'),
                 datasetId,
+                datasetSelection: selection(datasets, datasetId, readMode),
+                testDatasetSelection: selection(
+                  datasets,
+                  testDatasetId,
+                  testReadMode,
+                ),
                 testDatasetId: testDatasetId || null,
                 targetVariable: target,
                 problem,
@@ -136,6 +145,7 @@ export function CreateLaboratoryModal({
                 ))}
               </select>
             </label>
+            <ReadModeSelect value={readMode} onChange={setReadMode} />
             <DatasetPreview dataset={dataset} />
             <details>
               <summary>
@@ -147,6 +157,8 @@ export function CreateLaboratoryModal({
                 trainingId={datasetId}
                 value={testDatasetId}
                 onChange={setTestDatasetId}
+                readMode={testReadMode}
+                onReadMode={setTestReadMode}
               />
             </details>
             <label>
@@ -284,4 +296,15 @@ function LaboratoryMetrics({
       </div>
     </fieldset>
   );
+}
+
+function selection(
+  datasets: Dataset[],
+  identifier: string,
+  readMode: 'latest' | 'all',
+) {
+  const projectDatasetId = datasets.find(
+    (d) => d.id === identifier,
+  )?.projectDatasetId;
+  return projectDatasetId ? { projectDatasetId, readMode } : undefined;
 }

@@ -68,6 +68,7 @@ export interface Page {
   filters: Filter[];
 }
 export interface Definition {
+  readModes?: Record<string, 'latest' | 'all'>;
   version: 1;
   datasetIds: string[];
   pages: Page[];

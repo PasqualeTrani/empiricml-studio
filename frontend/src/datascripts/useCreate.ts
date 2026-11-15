@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { defaultSettings } from '../etl/DatasetSettings';
+import type { ProjectDataset } from '../etl/types';
 import { post } from '../api';
 import { createRun } from './createRun';
 import { defaults, type Datascript } from './types';
@@ -9,6 +11,7 @@ export function useCreate(
   onComplete: () => void,
   onClose: () => void,
 ) {
+  const [datasetSettings, setDatasetSettings] = useState(defaultSettings);
   const [value, setValue] = useState(defaults);
   const [pending, setPending] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,11 +36,16 @@ export function useCreate(
     let script: Datascript | null = null;
     try {
       const data = new FormData(form);
-      script = await post<Datascript>(`/projects/${projectId}/datascripts`, {
+      const created = await post<{
+        producer: Datascript;
+        dataset: ProjectDataset;
+      }>(`/projects/${projectId}/datasets`, {
         name: data.get('name'),
         description: data.get('description'),
         ...value,
+        datasetSettings,
       });
+      script = created.producer;
       await createRun(script);
       onComplete();
     } catch (failure) {
@@ -49,6 +57,8 @@ export function useCreate(
     }
   }
   return {
+    datasetSettings,
+    setDatasetSettings,
     value,
     setValue,
     pending,

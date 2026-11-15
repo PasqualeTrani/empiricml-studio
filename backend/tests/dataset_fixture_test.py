@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from datascript_fixture_test import execute_template, template_script
-from studio.db import Record, session
+from studio.db import Record, now, session, update
 from studio.etl_execution import process_etl
 
 
@@ -34,7 +34,9 @@ def materialize(client, project, name, content, separator=','):
     )
     assert response.status_code == 202, response.text
     with session() as db:
-        job = db.get(Record, response.json()['id']).data
+        record = db.get(Record, response.json()['id'])
+        update(record, status='running', startedAt=now())
+        job = record.data
     with patch(
         'studio.etl_execution.controlled_execute',
         lambda job, kind: execute_template(job),

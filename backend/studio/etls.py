@@ -60,14 +60,45 @@ def save_etl(db, project_id, body, existing=None):
             if record.parent_id != project_id:
                 raise ValueError(f'Node {node.id}: dataset belongs to another project')
     values = {
-        **body.model_dump(),
+        **body.model_dump(exclude={'datasetSettings'}),
         'projectId': project_id,
         'filename': filename(body.name),
     }
     if existing:
+        configure_output(db, existing, body)
         update(existing, **values)
         return existing.data
-    return insert(db, 'etl', {**values, 'latestDatasetId': None}, project_id)
+    created = insert(db, 'etl', {**values, 'latestDatasetId': None}, project_id)
+    db.flush()
+    from studio.project_datasets import create_output
+
+    record = require(db, created['id'])
+    create_output(
+        db,
+        record,
+        'etl',
+        body.datasetSettings.model_dump() if body.datasetSettings else None,
+    )
+    return record.data
+
+
+def configure_output(db, producer, body):
+    from studio.project_datasets import configure
+
+    identifier = producer.data.get('outputDatasetId')
+    if not identifier:
+        return
+    dataset = require(db, identifier, 'project-dataset')
+    if body.datasetSettings:
+        configure(db, dataset, body.datasetSettings.model_dump())
+    # The draft output starts with the editor's placeholder name. Follow draft
+    # renames only while that default remains untouched and no data is published.
+    if (
+        not dataset.data.get('currentVersionId')
+        and dataset.data['name'] == producer.data['name']
+        and body.name != producer.data['name']
+    ):
+        update(dataset, name=body.name, revision=dataset.data.get('revision', 1) + 1)
 
 
 def etl_summary(data):
@@ -110,8 +141,11 @@ def public_job(data):
 
 
 def submit_etl(db, identifier, body, kind):
-    # Serialize the check and insertion across concurrent API requests.
     db.execute(text('BEGIN IMMEDIATE'))
+    return submit_saved_etl(db, identifier, body, kind)
+
+
+def submit_saved_etl(db, identifier, body, kind):
     record = require(db, identifier, 'etl')
     if kind == 'etl-run' and any(
         r.data['status'] in {'queued', 'running'} for r in records(db, kind, identifier)
@@ -155,7 +189,7 @@ def snapshot_inputs(db, project_id, definition, target):
         node_inputs(node, incoming[node_id])
         if node['operation'] == 'extract':
             dataset_id, snapshot = snapshot_dataset(db, project_id, node)
-            snapshots[dataset_id] = snapshot
+            snapshots[node_id] = snapshot
         else:
             validate_node(node)
     return snapshots
@@ -166,22 +200,9 @@ def etl_output(db, record):
 
     dataset_id = record.data.get('outputDatasetId')
     if not dataset_id:
-        output_dataset = insert(
-            db,
-            'project-dataset',
-            {
-                'name': record.data['name'],
-                'description': '',
-                'projectId': record.parent_id,
-                'origin': 'etl',
-                'source': {'etlId': record.id},
-                'currentVersionId': None,
-            },
-            record.parent_id,
-        )
-        dataset_id = output_dataset['id']
-        db.flush()
-        update(record, outputDatasetId=dataset_id)
+        from studio.project_datasets import create_output
+
+        dataset_id = create_output(db, record, 'etl')
     return output_snapshot(db, require(db, dataset_id, 'project-dataset').data)
 
 
@@ -206,13 +227,13 @@ def submit_test(db, identifier):
 
 
 def snapshot_dataset(db, project_id, node):
-    if set(node['parameters']) != {'datasetId'}:
-        raise ValueError('Extract requires only datasetId')
-    dataset_id = node['parameters']['datasetId']
-    dataset = require(db, dataset_id, 'project-dataset')
-    if dataset.parent_id != project_id:
-        raise ValueError('Dataset belongs to another project')
-    version_id = dataset.data.get('currentVersionId')
-    if not version_id:
-        raise ValueError('Dataset has no ready version')
-    return dataset_id, deepcopy(require(db, version_id, 'dataset').data)
+    from studio.dataset_settings import DatasetSelection
+    from studio.project_datasets import snapshot
+
+    params = node['parameters']
+    if set(params) - {'datasetId', 'readMode'} or not params.get('datasetId'):
+        raise ValueError('Extract requires datasetId and optional readMode')
+    selection = DatasetSelection(
+        projectDatasetId=params['datasetId'], readMode=params.get('readMode', 'latest')
+    )
+    return selection.projectDatasetId, snapshot(db, project_id, selection)

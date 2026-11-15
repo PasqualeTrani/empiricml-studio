@@ -25,6 +25,7 @@ test-results/
 sources/*
 !sources/.gitkeep
 .e2e-sources/
+/.e2e-sources
 
 *.zip
 
@@ -35,3 +36,8 @@ sources/*
 
 notebook/lib/
 notebook/labextension/
+
+# Build outputs may be symlinks to temporary storage.
+/frontend/dist
+/notebook/lib
+/notebook/labextension

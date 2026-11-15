@@ -9,6 +9,7 @@ export function etlPayload(etl: Etl) {
     name: etl.name,
     description: etl.description,
     definition: etl.definition,
+    ...(etl.datasetSettings ? { datasetSettings: etl.datasetSettings } : {}),
   };
 }
 export function useEtlEditor(initial: Etl, versions = '') {

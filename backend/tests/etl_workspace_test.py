@@ -411,7 +411,7 @@ def test_publication_failure_preserves_last_result(monkeypatch):
     previous = finish(submit(etl))['result']
     job = submit(etl)
     monkeypatch.setattr(
-        'studio.etl_execution.insert_record',
+        'studio.project_datasets.insert_record',
         lambda *_: (_ for _ in ()).throw(ValueError('Publication failed')),
     )
     failed = finish(job)
@@ -570,9 +570,9 @@ def test_schema_endpoint_is_read_only_project_scoped_and_partial(monkeypatch):
     assert client.get(f'/api/v1/etls/{etl["id"]}/runs').json() == []
     with session() as db:
         version = db.get(Record, upload['id'])
-        version.data = {**version.data, 'currentVersionId': None}
+        version.data = {**version.data, 'currentVersionId': None, 'partitions': []}
     result = client.post(f'/api/v1/etls/{etl["id"]}/schemas', json=definition).json()
-    assert result['nodes']['source']['issue'] == 'Dataset has no ready version'
+    assert result['nodes']['source']['issue'] == 'Dataset has no ready partition'
     assert result['inputVersions'] == {}
     other = created('/projects', {'name': 'Other schemas'})
     foreign = created(f'/projects/{other["id"]}/etls', {'name': 'Foreign ETL'})

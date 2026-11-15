@@ -1,3 +1,4 @@
+import { ReadModeSelect } from '../etl/DatasetSettings';
 import { FormulaEditor } from './FormulaEditor';
 import { NumberField } from './Fields';
 import { datasetUses, fits } from './model';
@@ -114,6 +115,11 @@ export function PageSettings({
                 />
                 {source.name}
               </label>
+              <DatasetReadMode
+                definition={definition}
+                identifier={source.id}
+                onChange={onChange}
+              />
               {enabled && uses.length > 0 && (
                 <small>Utilizzato da: {uses.join(', ')}</small>
               )}
@@ -141,5 +147,28 @@ export function PageSettings({
         onChange={onChange}
       />
     </aside>
+  );
+}
+
+function DatasetReadMode({
+  definition,
+  identifier,
+  onChange,
+}: {
+  definition: Definition;
+  identifier: string;
+  onChange: (definition: Definition) => void;
+}) {
+  if (!definition.datasetIds.includes(identifier)) return null;
+  return (
+    <ReadModeSelect
+      value={definition.readModes?.[identifier] || 'latest'}
+      onChange={(mode) =>
+        onChange({
+          ...definition,
+          readModes: { ...definition.readModes, [identifier]: mode },
+        })
+      }
+    />
   );
 }

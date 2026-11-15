@@ -12,13 +12,25 @@ from studio.db import Record, insert, now
 from studio.records import records, require
 
 
-def sources(db, project_id):
+def sources(db, project_id, modes=None):
     require(db, project_id, 'project')
     result = []
     for record in records(db, 'project-dataset', project_id):
         current = record.data.get('currentVersionId')
         if current:
-            version = require(db, current, 'dataset')
+            from studio.dataset_settings import DatasetSelection
+            from studio.project_datasets import snapshot as select_snapshot
+
+            selected = select_snapshot(
+                db,
+                project_id,
+                DatasetSelection(
+                    projectDatasetId=record.id,
+                    readMode=(modes or {}).get(record.id, 'latest'),
+                ),
+            )
+            version = require(db, selected['id'], 'dataset')
+            current = version.id
             result.append(
                 {
                     'id': record.id,
@@ -37,10 +49,23 @@ def snapshot(db, project_id, definition, versions=None):
         dataset = require(db, identifier, 'project-dataset')
         if dataset.parent_id != project_id:
             raise ValueError('Dataset belongs to another project')
+        from studio.dataset_settings import DatasetSelection
+        from studio.project_datasets import snapshot as select_snapshot
+
+        selected = (
+            select_snapshot(
+                db,
+                project_id,
+                DatasetSelection(
+                    projectDatasetId=identifier,
+                    readMode=definition.readModes.get(identifier, 'latest'),
+                ),
+            )
+            if versions is None
+            else None
+        )
         version_id = (
-            (versions or {}).get(identifier)
-            if versions is not None
-            else dataset.data.get('currentVersionId')
+            (versions or {}).get(identifier) if versions is not None else selected['id']
         )
         if not version_id:
             raise ValueError('Each enabled dataset requires an available version')

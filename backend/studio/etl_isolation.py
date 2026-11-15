@@ -43,7 +43,11 @@ def prepare_request(job, kind, directory, timeout):
     for node in definition['nodes']:
         if node['operation'] != 'extract':
             continue
-        key = node['parameters'].get('datasetId')
+        key = (
+            node['id']
+            if node['id'] in job['datasets']
+            else node['parameters'].get('datasetId')
+        )
         record = job['datasets'].get(key)
         if record is None or key in snapshots:
             continue

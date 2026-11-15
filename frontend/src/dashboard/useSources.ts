@@ -3,6 +3,7 @@ import { api } from '../api';
 import type { Definition, Source } from './types';
 
 export function useSources(projectId: string, definition: Definition) {
+  const modeKey = readModeKey(definition);
   const [latest, setLatest] = useState<Source[]>([]);
   const [snapshots, setSnapshots] = useState<Record<string, Source>>({});
   const [versions, setVersions] = useState<Record<string, string>>({});
@@ -10,11 +11,14 @@ export function useSources(projectId: string, definition: Definition) {
   const [sourceLoading, setSourceLoading] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
+    setVersions({});
+    setSourceLoading(true);
     const load = async () => {
       try {
-        const next = await api<Source[]>(
-          `/projects/${projectId}/dashboard-sources`,
-          { signal: controller.signal },
+        const next = await requestSources(
+          projectId,
+          modeKey,
+          controller.signal,
         );
         if (controller.signal.aborted) return;
         setError('');
@@ -39,10 +43,8 @@ export function useSources(projectId: string, definition: Definition) {
       controller.abort();
       clearInterval(timer);
     };
-  }, [projectId]);
-  const sources = latest.map(
-    (source) => snapshots[versions[source.id]] || source,
-  );
+  }, [projectId, modeKey]);
+  const sources = selectedSources(latest, snapshots, versions);
   const stale = hasNewVersions(latest, definition.datasetIds, versions);
   const refresh = () =>
     setVersions(
@@ -69,4 +71,27 @@ function hasNewVersions(
       versions[source.id] &&
       versions[source.id] !== source.versionId,
   );
+}
+
+function readModeKey(definition: Definition) {
+  return JSON.stringify(definition.readModes || {});
+}
+function requestSources(
+  projectId: string,
+  modeKey: string,
+  signal: AbortSignal,
+) {
+  return api<Source[]>(
+    `/projects/${projectId}/dashboard-sources`,
+    Object.keys(JSON.parse(modeKey)).length
+      ? { signal, method: 'POST', body: modeKey }
+      : { signal },
+  );
+}
+function selectedSources(
+  latest: Source[],
+  snapshots: Record<string, Source>,
+  versions: Record<string, string>,
+) {
+  return latest.map((source) => snapshots[versions[source.id]] || source);
 }

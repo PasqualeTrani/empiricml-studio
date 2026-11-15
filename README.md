@@ -6,7 +6,7 @@ The interface is in Italian and uses a single dark theme.
 
 Each project has three sections:
 
-- **Data:** connections, Datascripts, versioned Datasets, ETL pipelines and dashboards.
+- **Data:** connections, partitioned Datasets, ETL pipelines and dashboards.
 - **Machine Learning:** laboratories, experiments, comparisons and results.
 - **Knowledge:** Files, Docs, Schema and Python Notebook collections.
 
@@ -18,7 +18,7 @@ services through Docker Compose. SQLite and named volumes preserve your work.
 Prerequisites: a cloned repository, Docker Engine 28+ with Compose v2, and Make.
 Run commands from the repository root. The container setup needs no local
 Node.js/Python installation, `.env` file or manual database initialization.
-Allow disk space for images, datasets, artifacts and project Python environments.
+Reserve disk space for images, datasets and Python environments.
 
 ```sh
 make up
@@ -49,19 +49,18 @@ make down
 
 ## Main workflow
 
-1. Create a project. Open **Data** → **Datascript** → **Nuovo Datascript**. Choose **Codice Libero**,
-   **Connessione** or **File Locale**. **Crea Datascript** saves, waits for Python and runs once to publish a Dataset, then returns to the collection. Later runs use **Esegui** in the editor.
+1. Create a project. Open **Data** → **Dataset** → **Nuovo Dataset**. Choose **Codice Libero**,
+   **Connessione** or **File Locale**. **Crea Dataset** saves, waits for Python and runs once to publish a Dataset, then returns to the collection. Later runs use **Esegui** in the editor.
 2. Build an ETL from the node catalog when data needs preparation. Configure
    transformations, inspect previews and publish a Dataset version.
 3. Open **Machine Learning** and create a laboratory. Select the Dataset,
    prediction target, validation protocol and metrics; optionally attach an
-   external test Dataset. The laboratory's training data and protocol are fixed.
+   external test Dataset. Training data and protocol are fixed.
 4. Create an experiment. Add preprocessing, features, algorithms and target
    transformations from the catalog. Launch individual configurations, baseline
    models or hyperparameter searches and follow their queued/running status.
 5. Inspect completed results, compare experiments and select a laboratory Best.
-   Available follow-up actions reuse a configuration as a draft, calculate
-   feature importance and perform automatic feature selection.
+   Follow-up actions reuse configurations, calculate importance or select features.
 
 Datascripts define synchronous `main()` without arguments, returning a `polars.DataFrame`:
 
@@ -74,19 +73,17 @@ def main():
 ```
 
 **Esegui** saves the draft and snapshots code, connection settings and the project's Python environment. **Librerie** manages packages shared with notebooks. Runs create
-versions of the same Dataset; failures preserve the previous version. Deleting a
-Datascript retains its Dataset. Deleting an unused Dataset lets the next run recreate it.
-Python stays editable; source changes regenerate untouched templates. Customized code requires confirmation. File mode selects CSV, Parquet or Excel
-from Knowledge → Files, with CSV separator/header/skip and Excel sheet/header/skip options. Use `studio_datascript.read_sql(alias, query)`, `read_file(alias, path, **options)` for S3,
-or `read_project_file(alias, **options)` with explicitly associated resources. Files persist across runs; SQLite retains read-only `sources/`. Dataset inputs and scheduling are excluded.
-Runs use a private container with public HTTP/HTTPS access through a filtering proxy;
-clients must honor proxy variables. Internal addresses and infrastructure metadata are
-blocked. Defaults are 300 seconds, one CPU and 1 GiB; see [Compose](compose.yaml).
-
+partitions of the same Dataset; failures preserve published data. Deleting an unused
+Dataset also deletes its internal Datascript. References from consumers block deletion.
+Python stays editable. Source changes regenerate untouched templates; customized code requires confirmation. File mode selects CSV, Parquet or Excel from Knowledge → Files. Use `studio_datascript.read_sql(alias, query)`, `read_file(alias, path, **options)` for S3,
+or `read_project_file(alias, **options)` with explicitly associated resources. Files persist across runs; SQLite retains read-only `sources/`. Optional five-field cron schedules run in UTC; missed or busy starts are logged and skipped.
+Runs use private containers and a public HTTP/HTTPS filtering proxy. Defaults: 300 seconds, one CPU, 1 GiB; see [Compose](compose.yaml).
 Results include cross-validation and external test scores; undefined scores stay empty.
 Restarting services interrupts active jobs without retrying; queued jobs remain queued.
-Dataset previews show the first five rows; downloads retain the full Parquet. Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
+Dataset pages contain **Alberatura** and **Anteprima**: an expandable file tree and the first five rows of one uniformly selected file. Refresh selects again. Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
 autosave; **Aggiorna dati** refreshes snapshots. Jobs and dependencies block deletion.
+Datasets overwrite `data.parquet`, append `v1/data.parquet`, `v2/data.parquet`, etc., or overwrite a UTC time partition (`YYYY/MM/DD/HH/mm/data.parquet`, with selectable depth). Partitions use actual start time; mode and granularity lock after first success. ETL outputs share these settings.
+Consumers default to **Ultima partizione**. **Tutte le partizioni** concatenates in ascending order without deduplication or schema conversion. Immutable snapshots preserve consumer data but add storage beyond the tree's decimal MB total; reading all partitions adds I/O. No retry, catch-up, retention or downstream launch.
 
 ### Knowledge
 
@@ -98,11 +95,9 @@ autosave; **Aggiorna dati** refreshes snapshots. Jobs and dependencies block del
   (10 MiB and 25 million pixels maximum). Images retain their aspect ratio.
   Wheel zooms in Select/Hand. Box-select mixed groups; each drag or deletion has one undo.
 - **Notebook:** create or upload `.ipynb` files in the native Jupyter editor;
-  run Python cells and save their code, output and metadata. Click a Dataset name to insert `df = scan_dataset(...)` for its current published version as a Polars LazyFrame.
+  run Python cells and save their code, output and metadata. Click a Dataset name to insert `df = scan_dataset(...)` for an immutable latest/all snapshot as a Polars LazyFrame.
 
-Notebooks in one project share a persistent Python environment, with separate
-kernel variables per notebook. Open the environment panel from the kernel name
-to manage packages. Environment changes ask before stopping affected kernels.
+Project notebooks share a Python environment, with separate kernel variables. The kernel menu manages packages and confirms environment changes.
 Kernel execution has no network access; use the environment panel for packages.
 
 ETL **Funzione Custom** accepts one or more ordered `pl.LazyFrame` inputs and must

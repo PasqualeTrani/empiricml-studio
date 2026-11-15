@@ -53,6 +53,29 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+  scheduler:
+    image: empiricml-studio-backend
+    pull_policy: never
+    network_mode: service:api
+    command: [python, -m, studio.scheduler]
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - workspace:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          "import time; from pathlib import Path; assert time.time()-Path('/data/scheduler.heartbeat').stat().st_mtime < 60",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
   preview-worker:
     image: empiricml-studio-backend
     pull_policy: never

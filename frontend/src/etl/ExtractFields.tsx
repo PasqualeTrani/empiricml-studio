@@ -1,3 +1,4 @@
+import { ReadModeSelect } from './DatasetSettings';
 import type { ProjectDataset } from './types';
 
 export function ExtractFields({
@@ -10,21 +11,29 @@ export function ExtractFields({
   onChange: (values: Record<string, unknown>) => void;
 }) {
   return (
-    <label>
-      Dataset
-      <select
-        value={String(values.datasetId || '')}
-        onChange={(event) => onChange({ datasetId: event.target.value })}
-      >
-        <option value="">Scegli Dataset</option>
-        {datasets
-          .filter((d) => d.currentVersionId)
-          .map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-      </select>
-    </label>
+    <>
+      <label>
+        Dataset
+        <select
+          value={String(values.datasetId || '')}
+          onChange={(event) =>
+            onChange({ ...values, datasetId: event.target.value })
+          }
+        >
+          <option value="">Scegli Dataset</option>
+          {datasets
+            .filter((d) => d.currentVersionId)
+            .map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+        </select>
+      </label>
+      <ReadModeSelect
+        value={values.readMode === 'all' ? 'all' : 'latest'}
+        onChange={(readMode) => onChange({ ...values, readMode })}
+      />
+    </>
   );
 }

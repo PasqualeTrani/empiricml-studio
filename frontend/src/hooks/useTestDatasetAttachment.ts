@@ -6,6 +6,7 @@ export function useTestDatasetAttachment(
   laboratoryId: string,
   onAttached: (lab: Laboratory) => void,
 ) {
+  const [readMode, setReadMode] = useState<'latest' | 'all'>('latest');
   const [datasetId, setDatasetId] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,7 +26,10 @@ export function useTestDatasetAttachment(
         {
           method: 'PUT',
           signal: request.signal,
-          body: JSON.stringify({ datasetId }),
+          body: JSON.stringify({
+            datasetId,
+            readMode,
+          }),
         },
       );
       if (!request.signal.aborted) onAttached(saved);
@@ -35,5 +39,14 @@ export function useTestDatasetAttachment(
       if (!request.signal.aborted) setBusy(false);
     }
   }
-  return { datasetId, setDatasetId, error, busy, locked, attach };
+  return {
+    readMode,
+    setReadMode,
+    datasetId,
+    setDatasetId,
+    error,
+    busy,
+    locked,
+    attach,
+  };
 }

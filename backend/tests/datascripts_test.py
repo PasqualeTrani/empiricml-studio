@@ -161,7 +161,7 @@ def test_delete_producer_retains_dataset_and_historical_provenance():
     assert client.delete(f'/api/v1/records/{connector["id"]}').status_code == 204
 
 
-def test_deleting_unused_dataset_recreates_destination(monkeypatch):
+def test_deleting_unused_dataset_deletes_its_internal_producer(monkeypatch):
     item = script()
     result_frame(monkeypatch, pl.DataFrame({'x': [1]}))
     first = finish(submit(item).json())['result']
@@ -170,11 +170,7 @@ def test_deleting_unused_dataset_recreates_destination(monkeypatch):
     assert client.delete(f'/api/v1/records/{identifier}').status_code == 409
     finish(queued)
     assert client.delete(f'/api/v1/records/{identifier}').status_code == 204
-    assert (
-        client.get(f'/api/v1/datascripts/{item["id"]}').json()['outputDatasetId']
-        is None
-    )
-    assert finish(submit(item).json())['result']['projectDatasetId'] != identifier
+    assert client.get(f'/api/v1/datascripts/{item["id"]}').status_code == 404
 
 
 def test_unready_environment_and_removed_endpoints():
@@ -183,10 +179,12 @@ def test_unready_environment_and_removed_endpoints():
     response = submit(item)
     assert response.status_code == 409
     assert 'environment' in response.text
-    assert client.get(f'/api/v1/projects/{project["id"]}/datasets').json() == []
+    datasets = client.get(f'/api/v1/projects/{project["id"]}/datasets').json()
+    assert len(datasets) == 1
+    assert datasets[0]['currentVersionId'] is None
     assert (
         client.post(f'/api/v1/projects/{project["id"]}/datasets', json={}).status_code
-        == 405
+        == 422
     )
     assert client.post('/api/v1/project-datasets/missing/refreshes').status_code == 404
 

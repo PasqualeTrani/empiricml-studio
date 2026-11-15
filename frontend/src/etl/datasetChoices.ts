@@ -5,7 +5,7 @@ export function datasetChoices(datasets: Dataset[], projectId?: string) {
     (dataset) =>
       dataset.projectId === projectId &&
       dataset.latestVersion &&
-      dataset.rows > 0,
+      (dataset.rows > 0 || dataset.hasNonemptyPartitions),
   );
 }
 export function datasetLabel(dataset: Dataset) {

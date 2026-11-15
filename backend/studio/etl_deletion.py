@@ -39,6 +39,7 @@ def protect_etl_dependencies(db, children):
             raise HTTPException(
                 409, 'ETL result is referenced by an immutable laboratory'
             )
+    protect_notebooks(db, deleting)
     protect_etl_references(db, deleting)
 
 
@@ -74,8 +75,39 @@ def cleanup_etl_artifacts(record, db):
 
         event.listen(db, 'after_commit', lambda _: remove_files(record.id), once=True)
     elif record.kind == 'dataset':
-        dataset_path(record.data).unlink(missing_ok=True)
+        from sqlalchemy import event
+
+        path = dataset_path(record.data)
+        event.listen(
+            db, 'after_commit', lambda _: path.unlink(missing_ok=True), once=True
+        )
+    elif record.kind == 'project-dataset' and record.data.get('storageKey'):
+        from sqlalchemy import event
+        from studio.project_datasets import tree_root
+
+        root = tree_root(db, record)
+        event.listen(
+            db,
+            'after_commit',
+            lambda _: shutil.rmtree(root, ignore_errors=True),
+            once=True,
+        )
     elif record.kind == 'project' and record.data.get('storageKey'):
         shutil.rmtree(
             DATA_DIR / 'projects' / record.data['storageKey'], ignore_errors=True
         )
+
+
+def protect_notebooks(db, deleting):
+    from studio.python_notebooks import read
+
+    for notebook in records(db, 'python-notebook'):
+        if notebook.id in deleting:
+            continue
+        for cell in read(notebook).get('cells', []):
+            reference = cell.get('metadata', {}).get('studioDataset', {})
+            if {
+                reference.get('projectDatasetId'),
+                reference.get('snapshotId'),
+            } & deleting:
+                raise HTTPException(409, 'Dataset is referenced by a Python notebook')

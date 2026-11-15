@@ -6,6 +6,10 @@ from studio.db import DATA_DIR, Record, session
 
 
 def main():
+    from studio.project_datasets import recover_storage
+
+    recover_storage()
+
     from sqlalchemy import text
     from studio.records import records
 

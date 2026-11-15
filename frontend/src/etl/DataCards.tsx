@@ -151,9 +151,9 @@ export function DatasetCard({
     ],
     [
       'Aggiornato',
-      dataset.currentVersion
-        ? formatTimestamp(dataset.currentVersion.createdAt)
-        : formatTimestamp(dataset.updatedAt),
+      formatTimestamp(
+        dataset.dataUpdatedAt || dataset.currentVersion?.createdAt,
+      ),
     ],
   ];
   return (

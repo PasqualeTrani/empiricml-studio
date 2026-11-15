@@ -11,12 +11,16 @@ import polars as pl
 from studio.connector_secrets import safe_error
 from studio.connectors import connector
 from studio.dataset_paths import dataset_path
-from studio.db import DATA_DIR, Record, insert_record, now, session, update
+from studio.db import DATA_DIR, Record, now, session, update
 from studio.etl_graph import compile_graph
 from studio.serialization import json_safe
 
 
 def execute(job, kind):
+    if kind == 'etl-run':
+        from studio.project_datasets import record_start
+
+        record_start(job['id'], now())
     if kind == 'connector-test':
         try:
             return connector(next(iter(job['connectors'].values()))).test()
@@ -77,7 +81,7 @@ def materialize_output(frame, job, kind):
         finally:
             os.close(descriptor)
         return {
-            'name': path.name,
+            'name': job['output'].get('name', path.name),
             'projectDatasetId': job['output']['projectDatasetId'],
             'rows': count,
             'columns': columns(schema),
@@ -166,20 +170,15 @@ def process_etl(job, kind):
     try:
         result = controlled_execute(job, kind)
         with session() as db:
+            from sqlalchemy import text
+
+            db.execute(text('BEGIN IMMEDIATE'))
             if kind in {'etl-run', 'datascript-run'}:
                 if not dataset_path(result).is_file():
                     raise ValueError('Output file is missing')
-                dataset_id = job['output']['projectDatasetId']
-                result = insert_record(
-                    db,
-                    Record(
-                        id=job['output']['versionId'],
-                        kind='dataset',
-                        data=result,
-                        parent_id=dataset_id,
-                    ),
-                )
-                update(db.get(Record, dataset_id), currentVersionId=result['id'])
+                from studio.project_datasets import publish
+
+                result = publish(db, job, result)
                 if kind == 'etl-run':
                     update(
                         db.get(Record, job['configuration']['id']),
@@ -205,6 +204,9 @@ def process_etl(job, kind):
                 finishedAt=now(),
             )
 
+    if kind in {'etl-run', 'datascript-run'}:
+        reconcile_output(job)
+
 
 def cleanup_output(job, kind):
     from studio.datascripts.execution import cancel_requests
@@ -216,3 +218,11 @@ def cleanup_output(job, kind):
     if kind in {'etl-run', 'datascript-run'} and job.get('output'):
         directory = (DATA_DIR / job['output']['path']).parent
         shutil.rmtree(directory, ignore_errors=True)
+
+
+def reconcile_output(job):
+    from studio.project_datasets import reconcile
+    from studio.records import require
+
+    with session() as db:
+        reconcile(db, require(db, job['output']['projectDatasetId']))

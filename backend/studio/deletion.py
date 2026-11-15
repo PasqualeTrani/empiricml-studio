@@ -21,6 +21,7 @@ def descendants(db, identifier):
 def delete_record(db, identifier):
     record = require(db, identifier)
     children = descendants(db, identifier)
+    include_producers(db, record, children)
     if any(r.data.get('status') in {'queued', 'running'} for r in children):
         raise HTTPException(409, 'Deletion blocked while jobs are active')
     if record.kind == 'dataset' and any(
@@ -86,3 +87,12 @@ def cleanup_python_notebook(record):
         if record.kind == 'python-notebook':
             directory /= record.id
         shutil.rmtree(directory, ignore_errors=True)
+
+
+def include_producers(db, record, children):
+    if record.kind == 'etl' and record.data.get('outputDatasetId'):
+        output = require(db, record.data['outputDatasetId'])
+        if not output.data.get('currentVersionId'):
+            children.extend(descendants(db, output.id))
+    if record.kind == 'project-dataset' and record.data['source'].get('datascriptId'):
+        children.extend(descendants(db, record.data['source']['datascriptId']))

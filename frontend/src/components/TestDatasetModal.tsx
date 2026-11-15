@@ -13,8 +13,16 @@ export function TestDatasetModal({
   onClose: () => void;
   onAttached: (laboratory: Laboratory) => void;
 }) {
-  const { datasetId, setDatasetId, error, busy, locked, attach } =
-    useTestDatasetAttachment(laboratory.id, onAttached);
+  const {
+    readMode,
+    setReadMode,
+    datasetId,
+    setDatasetId,
+    error,
+    busy,
+    locked,
+    attach,
+  } = useTestDatasetAttachment(laboratory.id, onAttached);
   const focus = useRef<HTMLButtonElement>(null);
   const close = () => {
     if (!locked) onClose();
@@ -46,6 +54,8 @@ export function TestDatasetModal({
             <TestDatasetPicker
               projectId={laboratory.projectId}
               trainingId={laboratory.datasetId}
+              readMode={readMode}
+              onReadMode={setReadMode}
               value={datasetId}
               onChange={setDatasetId}
             />

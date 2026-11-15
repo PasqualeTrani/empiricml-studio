@@ -14,7 +14,14 @@ class ProjectInput(Contract):
     description: str = ''
 
 
+class DatasetSelection(Contract):
+    projectDatasetId: str
+    readMode: Literal['latest', 'all'] = 'latest'
+
+
 class LaboratoryInput(ProjectInput):
+    datasetSelection: DatasetSelection | None = None
+    testDatasetSelection: DatasetSelection | None = None
     datasetId: str
     testDatasetId: str | None = None
     targetVariable: str
@@ -216,7 +223,9 @@ class FeatureImportanceInput(Contract):
 
 
 class TestDatasetInput(Contract):
+    readMode: Literal['latest', 'all'] = 'latest'
     datasetId: str
+    datasetSelection: DatasetSelection | None = None
 
 
 class TestEvaluationInput(Contract):

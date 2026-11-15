@@ -22,12 +22,12 @@ function setup(failure = '', environmentReady = true) {
   const fetch = vi.fn<(url: string, options?: RequestInit) => Promise<unknown>>(
     async (url: string) => {
       if (
-        (failure === 'save' && url.endsWith('/datascripts')) ||
+        (failure === 'save' && url.endsWith('/datasets')) ||
         (failure === 'connection' && url.includes('/datascript-runs/')) ||
         (failure === 'submission' && url.endsWith('/runs'))
       )
         throw new TypeError('Connection lost');
-      let data: unknown = script;
+      let data: unknown = { producer: script, dataset: { id: 'dataset' } };
       if (url.endsWith('/python-environment')) {
         data = {
           activeVersion: ready ? 'environment' : null,
@@ -79,14 +79,14 @@ it.each([true, false])(
       target: { value: 'Optional description' },
     });
     const form = screen
-      .getByRole('button', { name: 'Crea Datascript' })
+      .getByRole('button', { name: 'Crea Dataset' })
       .closest('form')!;
     await act(async () => {
       fireEvent.submit(form);
       fireEvent.submit(form);
     });
     expect(screen.getByRole('status').textContent).toContain(
-      'Datascript in esecuzione…',
+      'Generazione dataset in corso…',
     );
     expect(form.getAttribute('aria-busy')).toBe('true');
     expect((screen.getByLabelText('Nome') as HTMLInputElement).disabled).toBe(
@@ -109,7 +109,7 @@ it.each([true, false])(
       ([, options]) => options?.method === 'POST',
     );
     expect(writes.map(([url]) => url)).toEqual([
-      '/api/v1/projects/project/datascripts',
+      '/api/v1/projects/project/datasets',
       '/api/v1/datascripts/script/runs',
     ]);
     expect(JSON.parse(String(writes[1][1]?.body))).toEqual({ revision: 3 });
@@ -125,7 +125,7 @@ it('keeps the completed form after a failed save', async () => {
     target: { value: 'My source' },
   });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Crea Datascript' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crea Dataset' }));
   });
   expect((screen.getByLabelText('Nome') as HTMLInputElement).value).toBe(
     'My source',
@@ -140,7 +140,7 @@ it.each(['environment', 'submission', 'connection', 'run'])(
   async (failure) => {
     const state = setup(failure);
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Crea Datascript' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Crea Dataset' }));
     });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6000);

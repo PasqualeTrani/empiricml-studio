@@ -1,15 +1,10 @@
-import type { Datascript, DatascriptSummary } from '../datascripts/types';
+import type { Datascript } from '../datascripts/types';
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
 import type { Dashboard, Summary } from '../dashboard/types';
 import type { Connector, ConnectorCatalog, Etl, ProjectDataset } from './types';
 
-export type DataSubTab =
-  | 'connections'
-  | 'datascripts'
-  | 'datasets'
-  | 'etl'
-  | 'dashboard';
+export type DataSubTab = 'connections' | 'datasets' | 'etl' | 'dashboard';
 
 export interface ProjectDataProps {
   projectId: string;
@@ -27,7 +22,6 @@ export function useProjectData({
 }: ProjectDataProps) {
   const [subTab, setSubTab] = useState<DataSubTab>(initialSubTab);
   const [datascriptError, setDatascriptError] = useState('');
-  const [datascripts, setDatascripts] = useState<DatascriptSummary[]>([]);
   const [editingDatascript, setEditingDatascript] = useState<Datascript | null>(
     null,
   );
@@ -71,7 +65,6 @@ export function useProjectData({
     setDatasets,
     setEtls,
     setDashboards,
-    setDatascripts,
     setError,
   });
 
@@ -139,7 +132,6 @@ export function useProjectData({
 
   const counts: Record<DataSubTab, number> = {
     connections: connectors.length,
-    datascripts: datascripts.length,
     datasets: datasets.length,
     etl: etls.length,
     dashboard: dashboards.length,
@@ -161,7 +153,6 @@ export function useProjectData({
   return {
     datascriptError,
     setDatascriptError,
-    datascripts,
     editingDatascript,
     setEditingDatascript,
     creatingDatascript,
@@ -210,14 +201,12 @@ function useProjectResources(
     setDatasets,
     setEtls,
     setDashboards,
-    setDatascripts,
     setError,
   }: {
     setConnectors: (items: Connector[]) => void;
     setDatasets: (items: ProjectDataset[]) => void;
     setEtls: (items: Etl[]) => void;
     setDashboards: (items: Summary[]) => void;
-    setDatascripts: (items: DatascriptSummary[]) => void;
     setError: (message: string) => void;
   },
 ) {
@@ -229,19 +218,17 @@ function useProjectResources(
       loading = true;
       try {
         const opts = { signal: controller.signal };
-        const [c, d, e, dashboards, scripts] = await Promise.all([
+        const [c, d, e, dashboards] = await Promise.all([
           api<Connector[]>(`/projects/${projectId}/connectors`, opts),
           api<ProjectDataset[]>(`/projects/${projectId}/datasets`, opts),
           api<Etl[]>(`/projects/${projectId}/etls`, opts),
           api<Summary[]>(`/projects/${projectId}/dashboards`, opts),
-          api<DatascriptSummary[]>(`/projects/${projectId}/datascripts`, opts),
         ]);
         if (!controller.signal.aborted) {
           setConnectors(c);
           setDatasets(d);
           setEtls(e);
           setDashboards(dashboards);
-          setDatascripts(scripts);
         }
       } catch (failure) {
         if (!controller.signal.aborted) setError(String(failure));
@@ -262,7 +249,6 @@ function useProjectResources(
     setDatasets,
     setEtls,
     setDashboards,
-    setDatascripts,
     setError,
   ]);
 }

@@ -126,6 +126,7 @@ class Page(Contract):
 
 
 class Definition(Contract):
+    readModes: dict[str, Literal['latest', 'all']] = Field(default_factory=dict)
     version: Literal[1] = 1
     datasetIds: list[str] = Field(min_length=1, max_length=30)
     pages: list[Page] = Field(min_length=1, max_length=30)

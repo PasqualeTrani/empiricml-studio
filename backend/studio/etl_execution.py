@@ -8,13 +8,11 @@ import time
 from pathlib import Path
 
 import polars as pl
-from studio.browser_inputs import cleanup_input, input_path
 from studio.connector_secrets import safe_error
-from studio.connectors import connector, extract, scan_file
+from studio.connectors import connector
 from studio.dataset_paths import dataset_path
 from studio.db import DATA_DIR, Record, insert_record, now, session, update
 from studio.etl_graph import compile_graph
-from studio.etl_schemas import FileExtract
 from studio.serialization import json_safe
 
 
@@ -27,29 +25,14 @@ def execute(job, kind):
                 f'Connection test failed ({type(error).__name__}); verify settings and credentials'
             ) from None
     config = job['configuration']
-    if kind == 'etl-publish':
-        return materialize_output(
-            pl.scan_parquet(job['isolatedOutput']), job, 'etl-run'
-        )
+    if kind in {'datascript-run', 'etl-publish'}:
+        return execute_isolated(job, kind)
     if kind == 'etl-schemas':
         from studio.etl_analysis import analyze_graph
 
         return analyze_graph(config['definition'], job['datasets'], job['issues'])
     target = job.get('nodeId') if kind == 'etl-preview' else None
-    if kind == 'dataset-refresh':
-        source = config['source']
-        if job.get('localInput'):
-            params = FileExtract(
-                **{k: v for k, v in source.items() if k != 'connectorId'}
-            )
-            frame = scan_file(input_path(job['localInput']), params)
-        else:
-            frame = extract(job['connectors'][source['connectorId']], source)
-        disconnected = []
-    else:
-        frame, disconnected = compile_graph(
-            config['definition'], job['datasets'], target
-        )
+    frame, disconnected = compile_graph(config['definition'], job['datasets'], target)
     if kind == 'etl-preview':
         result = frame.limit(5).collect()
         return {
@@ -58,6 +41,14 @@ def execute(job, kind):
             'disconnected': disconnected,
         }
     return materialize_output(frame, job, kind)
+
+
+def execute_isolated(job, kind):
+    if kind == 'datascript-run':
+        from studio.datascripts.execution import execute as execute_datascript
+
+        return execute_datascript(job)
+    return materialize_output(pl.scan_parquet(job['isolatedOutput']), job, 'etl-run')
 
 
 def materialize_output(frame, job, kind):
@@ -119,6 +110,10 @@ def child_execute(job, kind, result_path):
 def controlled_execute(job, kind):
     from studio.etl_isolation import has_custom, isolated_execute
 
+    if kind == 'datascript-run':
+        from studio.datascripts.execution import execute as execute_datascript
+
+        return execute_datascript(job)
     definition = job.get('configuration', {}).get('definition')
     if kind != 'etl-publish' and definition and has_custom(definition):
         return isolated_execute(job, kind)
@@ -171,7 +166,7 @@ def process_etl(job, kind):
     try:
         result = controlled_execute(job, kind)
         with session() as db:
-            if kind in {'etl-run', 'dataset-refresh'}:
+            if kind in {'etl-run', 'datascript-run'}:
                 if not dataset_path(result).is_file():
                     raise ValueError('Output file is missing')
                 dataset_id = job['output']['projectDatasetId']
@@ -194,28 +189,30 @@ def process_etl(job, kind):
                 db.get(Record, job['id']),
                 status='completed',
                 result=result,
+                logs=job.get('logs', ''),
                 finishedAt=now(),
             )
     except Exception as error:
+        from studio.datascripts.execution import InterruptedRun
+
         cleanup_output(job, kind)
         with session() as db:
             update(
                 db.get(Record, job['id']),
-                status='failed',
+                status='interrupted' if isinstance(error, InterruptedRun) else 'failed',
                 error=safe_error(error, job['connectors']),
+                logs=job.get('logs', ''),
                 finishedAt=now(),
             )
 
-    finally:
-        cleanup_input(job)
-
 
 def cleanup_output(job, kind):
+    from studio.datascripts.execution import cancel_requests
     from studio.etl_isolation import cancel_job_requests
 
+    cancel_requests(job['id'])
     cancel_job_requests(job['id'])
-    cleanup_input(job)
     shutil.rmtree(DATA_DIR / 'etl-jobs' / job['id'], ignore_errors=True)
-    if kind in {'etl-run', 'dataset-refresh'} and job.get('output'):
+    if kind in {'etl-run', 'datascript-run'} and job.get('output'):
         directory = (DATA_DIR / job['output']['path']).parent
         shutil.rmtree(directory, ignore_errors=True)

@@ -1,4 +1,4 @@
-import { Database, Cloud, Layers, Boxes, Folder } from 'lucide-react';
+import { Database, Cloud, Layers, Boxes } from 'lucide-react';
 
 const map: Record<
   string,
@@ -14,7 +14,6 @@ const map: Record<
   bigquery: { icon: Layers, color: 'text-indigo-300', bg: 'bg-indigo-500/10' },
   snowflake: { icon: Boxes, color: 'text-cyan-300', bg: 'bg-cyan-500/10' },
   databricks: { icon: Layers, color: 'text-rose-300', bg: 'bg-rose-500/10' },
-  local: { icon: Folder, color: 'text-teal-300', bg: 'bg-teal-500/10' },
 };
 
 const fallback = {

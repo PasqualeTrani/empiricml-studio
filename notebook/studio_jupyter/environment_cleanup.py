@@ -12,6 +12,13 @@ from studio_jupyter import containers
 def cleanup_versions(state):
     directory = Path('/environments') / state['projectId']
     keep = {state['activeVersion']}
+    with session() as db:
+        keep.update(
+            run.data['environmentVersion']
+            for run in records(db, 'datascript-run')
+            if run.data['projectId'] == state['projectId']
+            and run.data['status'] in {'queued', 'running'}
+        )
     operation = state['operation']
     if operation['status'] not in {'cancelled', 'failed'}:
         keep.add(operation.get('candidate'))

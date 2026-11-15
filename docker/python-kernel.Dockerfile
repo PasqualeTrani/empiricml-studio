@@ -11,6 +11,7 @@ RUN /opt/base/bin/python -m pip install --no-cache-dir -r /opt/studio/base-requi
     && chmod -R a+rX /opt
 COPY --chmod=0755 notebook/studio_kernel /opt/studio/studio_kernel
 COPY --chmod=0644 notebook/studio_kernel/studio_data.py notebook/install_environment.py /opt/studio/
+COPY --chmod=0755 notebook/studio_datascript /opt/studio/studio_datascript
 USER 1000:1000
 WORKDIR /work
 CMD ["/opt/base/bin/python", "-m", "studio_kernel"]

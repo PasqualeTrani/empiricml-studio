@@ -1,5 +1,5 @@
+import { environmentReady } from './datascriptFixture';
 import { verifyEtlToolbar } from './etlToolbar';
-import { localPickerFixture } from './localPickerFixture';
 import { expect, test, type Page } from '@playwright/test';
 import { addFeature, addModel, launch } from './canvasActions';
 
@@ -175,7 +175,6 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     Array.from({ length: 40 }, (_, i) => `${i},${i + 1},${2 * i + 1}`).join(
       '\n',
     );
-  await localPickerFixture(page, csv);
   await page.goto('/');
   await page
     .getByRole('button', { name: 'Nuovo progetto', exact: true })
@@ -189,115 +188,112 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
   await page.getByRole('button', { name: /Crea progetto/i }).click();
   projectId = (await (await created).json()).id;
   try {
-    await page.getByRole('button', { name: 'Nuova connessione' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Configura connettore' });
-    await dialog.getByLabel('Nome', { exact: true }).fill('Shared local files');
-    await dialog
-      .getByRole('button', { name: 'Scegli cartella sul PC' })
-      .click();
-    await expect(
-      dialog.getByText('Cartella sul tuo PC: PC Research'),
-    ).toBeVisible();
-    const connected = page.waitForResponse(
-      (response) =>
-        response.url().endsWith('/connectors') &&
-        response.request().method() === 'POST',
+    const upload = await page.request.post(
+      `/api/v1/projects/${projectId}/files/upload`,
+      {
+        multipart: {
+          file: {
+            name: 'orders.csv',
+            mimeType: 'text/csv',
+            buffer: Buffer.from(csv),
+          },
+        },
+      },
     );
-    await dialog.getByRole('button', { name: 'Salva connettore' }).click();
-    const connector = await (await connected).json();
-    await expect(dialog).toHaveCount(0);
-
-    await page
-      .locator('.etl-resource-grid article')
-      .filter({ hasText: 'Shared local files' })
-      .click();
-    await dialog.getByRole('button', { name: 'Verifica connessione' }).click();
-    await expect(
-      dialog.getByText(/Accesso alla cartella del PC verificato/),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-
-    await page.reload();
-    await page
-      .locator('.project-card')
-      .filter({ hasText: 'Visual ETL verification' })
-      .click();
+    expect(upload.status()).toBe(201);
+    const file = await upload.json();
     await page.getByRole('tab', { name: /^Dataset/ }).click();
-    await page.getByRole('button', { name: 'Nuovo dataset' }).click();
+    await page.getByRole('button', { name: 'Nuovo Datascript' }).click();
     const datasetDialog = page.getByRole('dialog', {
-      name: 'Configura Dataset',
+      name: 'Nuovo Datascript',
     });
     await datasetDialog
       .getByLabel('Nome', { exact: true })
       .fill('Orders dataset');
-    await datasetDialog
-      .getByRole('combobox', { name: 'Connettore', exact: true })
-      .selectOption(connector.id);
-    await datasetDialog
-      .getByRole('button', { name: 'Scegli file dal PC' })
-      .click();
+    await datasetDialog.getByLabel('Modalità').selectOption('file');
+    const generated = page.waitForResponse((response) =>
+      response.url().endsWith('/datascript-template'),
+    );
+    await datasetDialog.getByLabel('File del progetto').selectOption(file.id);
+    await generated;
     await expect(
-      datasetDialog.getByText('File selezionato: nested/orders.csv'),
-    ).toBeVisible();
+      datasetDialog.getByRole('textbox', { name: 'Codice Python' }),
+    ).toContainText('read_project_file');
+    await environmentReady(page.request, projectId);
+    const savedScript = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/projects/${projectId}/datascripts`) &&
+        response.request().method() === 'POST',
+    );
+    await datasetDialog
+      .getByRole('button', { name: 'Crea Datascript' })
+      .click();
+    const savedResponse = await savedScript;
+    expect(savedResponse.status()).toBe(201);
+    const script = await savedResponse.json();
     expect(
-      await page.evaluate(() => Reflect.get(window, 'localFilePickerStarts')),
-    ).toEqual(['PC Research']);
-    const datasetCreated = page.waitForResponse(
-      (response) =>
-        response.url().endsWith('/datasets/local') &&
-        response.request().method() === 'POST',
-    );
-    await datasetDialog.getByRole('button', { name: 'Salva Dataset' }).click();
-    const dataset = await (await datasetCreated).json();
-    await expect(page.getByText('40 righe · 3 colonne')).toBeVisible({
-      timeout: 40000,
-    });
-    await expect(
-      page.getByText('Da connettore', { exact: true }).first(),
-    ).toBeVisible();
-
+      await (
+        await page.request.get(`/api/v1/datascripts/${script.id}/runs`)
+      ).json(),
+    ).toEqual([]);
     await page
-      .locator('.etl-resource-grid article')
-      .filter({ hasText: 'Orders dataset' })
+      .getByLabel('Editor Datascript')
+      .getByRole('button', { name: 'Esegui', exact: true })
       .click();
     await expect(
-      datasetDialog.getByRole('heading', {
-        name: 'Anteprima (prime 20 righe)',
-        exact: true,
-      }),
-    ).toBeVisible();
-    await expect(datasetDialog.getByLabel('Storico versioni')).toHaveCount(0);
-    await expect(
-      datasetDialog.getByRole('heading', { name: 'Schema', exact: true }),
-    ).toHaveCount(0);
-    await expect(datasetDialog.getByText('Scarica Parquet')).toHaveCount(0);
-    const refreshed = page.waitForResponse(
-      (response) =>
-        response.url().endsWith('/refreshes/local') &&
-        response.request().method() === 'POST',
-    );
-    await datasetDialog
-      .getByRole('button', { name: 'Aggiorna', exact: true })
+      page
+        .getByLabel('Editor Datascript')
+        .getByText('Completato', { exact: false }),
+    ).toBeVisible({ timeout: 120000 });
+    await page
+      .getByLabel('Editor Datascript')
+      .getByRole('button', { name: 'Esegui', exact: true })
       .click();
-    expect((await refreshed).status()).toBe(202);
     await expect
       .poll(
         async () =>
           (
-            await page.request
-              .get(`/api/v1/project-datasets/${dataset.id}`)
-              .then((r) => r.json())
-          ).operation.status,
-        { timeout: 40000 },
+            await (
+              await page.request.get(`/api/v1/datascripts/${script.id}/runs`)
+            ).json()
+          ).filter((r: { status: string }) => r.status === 'completed').length,
+        { timeout: 120000 },
       )
-      .toBe('completed');
+      .toBe(2);
+    const dataset = (
+      await (
+        await page.request.get(`/api/v1/projects/${projectId}/datasets`)
+      ).json()
+    )[0];
+    await page
+      .getByLabel('Editor Datascript')
+      .getByRole('button', { name: 'Chiudi', exact: true })
+      .click();
+    await expect(page.getByText('40 righe · 3 colonne')).toBeVisible({
+      timeout: 40000,
+    });
+    await page
+      .locator('.etl-resource-grid article')
+      .filter({ hasText: 'Orders dataset' })
+      .click();
+    const previewDialog = page.getByRole('dialog', {
+      name: 'Dataset',
+      exact: true,
+    });
+    await expect(
+      previewDialog.getByRole('heading', {
+        name: 'Anteprima (prime 20 righe)',
+      }),
+    ).toBeVisible();
+    await expect(
+      previewDialog.getByRole('button', { name: 'Apri Datascript' }),
+    ).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(datasetDialog).toHaveCount(0);
+    await expect(previewDialog).toHaveCount(0);
 
     await page.setViewportSize({ width: 1000, height: 844 });
     await expect(
-      page.getByText('Da connettore', { exact: true }).first(),
+      page.getByText('Da Datascript', { exact: true }).first(),
     ).toBeVisible();
     await page.screenshot({
       path: info.outputPath('datasets-dark-1000.png'),

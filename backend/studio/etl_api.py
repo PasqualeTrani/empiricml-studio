@@ -5,7 +5,6 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import text
 from studio.connector_catalog import connector_catalog
 from studio.connector_secrets import public_connector
 from studio.dataset_paths import dataset_path
@@ -16,10 +15,7 @@ from studio.etl_execution import controlled_execute
 from studio.etl_schemas import ConnectorInput, EtlDefinition, EtlInput, EtlSubmission
 from studio.etls import public_job, save_connector, save_etl, submit_etl, submit_test
 from studio.project_datasets import (
-    DatasetInput,
     dataset_summary,
-    refresh_dataset,
-    save_dataset,
 )
 from studio.records import records, require
 from studio.source_directories import browse
@@ -86,43 +82,10 @@ def project_datasets(identifier: str):
         ]
 
 
-@router.post('/projects/{identifier}/datasets', status_code=201)
-def create_dataset(identifier: str, body: DatasetInput):
-    with session() as db:
-        db.execute(text('BEGIN IMMEDIATE'))
-        data = save_dataset(db, identifier, body)
-        db.flush()
-        refresh_dataset(db, data['id'])
-        db.flush()
-        return dataset_summary(db, require(db, data['id']))
-
-
 @router.get('/project-datasets/{identifier}')
 def project_dataset(identifier: str):
     with session() as db:
         return dataset_summary(db, require(db, identifier, 'project-dataset'))
-
-
-@router.put('/project-datasets/{identifier}')
-def edit_dataset(identifier: str, body: DatasetInput):
-    with session() as db:
-        db.execute(text('BEGIN IMMEDIATE'))
-        record = require(db, identifier, 'project-dataset')
-        return save_dataset(db, record.parent_id, body, record)
-
-
-@router.post('/project-datasets/{identifier}/refreshes', status_code=202)
-def refresh(identifier: str):
-    with session() as db:
-        db.execute(text('BEGIN IMMEDIATE'))
-        return public_job(refresh_dataset(db, identifier))
-
-
-@router.get('/project-datasets/{identifier}/refreshes')
-def refreshes(identifier: str):
-    with session() as db:
-        require(db, identifier, 'project-dataset')
-        return [public_job(r.data) for r in records(db, 'dataset-refresh', identifier)]
 
 
 @router.get('/project-datasets/{identifier}/versions')

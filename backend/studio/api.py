@@ -8,7 +8,6 @@ from studio.analyses import submit_analysis
 from studio.baselines import baseline_catalog
 from studio.batches import submit_batch
 from studio.best_experiment import best_state, require_complete, set_best
-from studio.browser_dataset_api import router as browser_dataset_router
 from studio.catalog import (
     model_catalog,
     model_metadata,
@@ -17,6 +16,7 @@ from studio.catalog import (
 from studio.comparison import compare
 from studio.dashboard.api import router as dashboard_router
 from studio.dashboard.worker import lifespan as dashboard_lifespan
+from studio.datascripts.api import router as datascript_router
 from studio.db import Record, insert, session, update
 from studio.deletion import delete_record as delete_workspace_record
 from studio.etl_api import router as etl_router
@@ -37,6 +37,7 @@ from studio.metrics import METRIC_CATALOG
 from studio.native_lab import empty_results
 from studio.notebook_access import separate_notebook_origin
 from studio.project_environments import environment as project_environment
+from studio.project_files import router as files_router
 from studio.python_notebook_api import router as python_notebook_router
 from studio.records import records, require
 from studio.schemas import (
@@ -71,7 +72,9 @@ app.include_router(dashboard_router)
 app.include_router(knowledge_router)
 app.include_router(python_notebook_router)
 app.include_router(etl_router)
-app.include_router(browser_dataset_router)
+app.include_router(datascript_router)
+
+app.include_router(files_router)
 
 
 @app.exception_handler(ValueError)

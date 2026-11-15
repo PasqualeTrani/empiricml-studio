@@ -8,7 +8,7 @@ import polars as pl
 import pytest
 from studio.connector_secrets import encrypt
 from studio.connector_sql import validate_query
-from studio.connectors import LocalConnector, S3Connector, SqlConnector
+from studio.connectors import S3Connector, SqlConnector, scan_file
 from studio.etl_schemas import FileExtract, SqlExtract
 from studio.source_directories import source_root
 
@@ -51,12 +51,11 @@ def test_local_source_rejects_traversal_and_symlink(tmp_path):
     link = root / 'linked.csv'
     link.unlink(missing_ok=True)
     link.symlink_to(outside)
-    adapter = LocalConnector(
-        {'projectId': 'confined', 'configuration': {'directory': 'confined'}}
-    )
-    for path in ['../../outside.csv', str(outside), 'linked.csv']:
+    from studio.source_directories import confined_path
+
+    for path in ['../../outside.csv', str(outside), 'confined/linked.csv']:
         with pytest.raises(ValueError):
-            adapter.load_data(FileExtract(path=path, format='csv'))
+            confined_path(path)
 
 
 def test_real_excel_source():
@@ -76,11 +75,7 @@ def test_real_excel_source():
         for name, contents in files.items():
             archive.writestr(name, contents)
     path.write_bytes(buffer.getvalue())
-    frame = (
-        LocalConnector({'projectId': 'excel', 'configuration': {'directory': 'excel'}})
-        .load_data(FileExtract(path='book.xlsx', format='excel'))
-        .collect()
-    )
+    frame = scan_file(path, FileExtract(path='book.xlsx', format='excel')).collect()
     assert frame['value'][0] == 42
 
 

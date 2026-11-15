@@ -6,16 +6,16 @@ The interface is in Italian and uses a single dark theme.
 
 Each project has three sections:
 
-- **Data:** connections, versioned Datasets, visual ETL pipelines and dashboards.
+- **Data:** connections, Datascripts, versioned Datasets, ETL pipelines and dashboards.
 - **Machine Learning:** laboratories, experiments, comparisons and results.
-- **Knowledge:** Docs, Schema and Python Notebook collections.
+- **Knowledge:** Files, Docs, Schema and Python Notebook collections.
 
 Studio runs a React frontend, FastAPI backend, background workers and Jupyter
 services through Docker Compose. SQLite and named volumes preserve your work.
 
 ## Quick start
 
-Prerequisites: a cloned repository, Docker with Compose v2, and Make.
+Prerequisites: a cloned repository, Docker Engine 28+ with Compose v2, and Make.
 Run commands from the repository root. The container setup needs no local
 Node.js/Python installation, `.env` file or manual database initialization.
 Allow disk space for images, datasets, artifacts and project Python environments.
@@ -49,8 +49,8 @@ make down
 
 ## Main workflow
 
-1. Create a project and open **Data**. Upload a CSV/Parquet Dataset or configure
-   a connection. Local connector files belong in `sources/`, mounted read-only.
+1. Create a project. Open **Data** → **Nuovo Datascript**. Choose **Codice Libero**, **Connessione**
+   or **File Locale**, then **Crea Datascript** to save. Use **Esegui** to publish a Dataset.
 2. Build an ETL from the node catalog when data needs preparation. Configure
    transformations, inspect previews and publish a Dataset version.
 3. Open **Machine Learning** and create a laboratory. Select the Dataset,
@@ -63,21 +63,35 @@ make down
    Available follow-up actions reuse a configuration as a draft, calculate
    feature importance and perform automatic feature selection.
 
-Results include cross-validation scores, fold details and external test scores
-when configured. Undefined scores remain empty. Failed/interrupted jobs expose
-errors; partially evaluated, early-stopped experiments cannot become Best.
-Restarting services interrupts active jobs without automatically retrying them;
-queued jobs remain queued.
+Datascripts define synchronous `main()` without arguments, returning a `polars.DataFrame`:
 
-Dashboards offer pages, charts, KPI, tables, pivots, formulas and page filters.
-Category filters offer searchable dropdowns or buttons with **Altri valori** pagination.
-Selected values use OR within a filter and AND across filters; reopening resets them.
-Changes autosave. Saved dashboards open locked; **Aggiorna dati** refreshes snapshots.
-Queries run in an isolated process; see [dashboard limits](backend/studio/dashboard/worker.py).
-Deletion requires confirmation and may be blocked by jobs or dependencies.
+```python
+import polars as pl
+
+
+def main():
+    return pl.DataFrame({"value": [1, 2, 3]})
+```
+
+**Esegui** saves the draft and snapshots code, connection settings and the project's Python environment. **Librerie** manages packages shared with notebooks. Runs create
+versions of the same Dataset; failures preserve the previous version. Deleting a
+Datascript retains its Dataset. Deleting an unused Dataset lets the next run recreate it.
+Python stays editable; source changes regenerate untouched templates. Customized code requires confirmation. File mode selects CSV, Parquet or Excel
+from Knowledge → Files, with CSV separator/header/skip and Excel sheet/header/skip options. Use `studio_datascript.read_sql(alias, query)`, `read_file(alias, path, **options)` for S3,
+or `read_project_file(alias, **options)` with explicitly associated resources. Files persist across runs; SQLite retains read-only `sources/`. Dataset inputs and scheduling are excluded.
+Runs use a private container with public HTTP/HTTPS access through a filtering proxy;
+clients must honor proxy variables. Internal addresses and infrastructure metadata are
+blocked. Defaults are 300 seconds, one CPU and 1 GiB; see [Compose](compose.yaml).
+
+Results include cross-validation and external test scores; undefined scores stay empty.
+Restarting services interrupts active jobs without retrying; queued jobs remain queued.
+Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
+autosave; **Aggiorna dati** refreshes snapshots. Jobs and dependencies block deletion.
 
 ### Knowledge
 
+- **Files:** upload any format (256 MiB per file), download or delete attachments.
+  Duplicate names never replace files; Datascript references block deletion.
 - **Docs:** write project notes with rich-text controls, stored as Markdown;
   upload or download `.md` files.
 - **Schema:** arrange shapes, text, connections and uploaded PNG/JPEG images
@@ -90,9 +104,6 @@ Notebooks in one project share a persistent Python environment, with separate
 kernel variables per notebook. Open the environment panel from the kernel name
 to manage packages. Environment changes ask before stopping affected kernels.
 Kernel execution has no network access; use the environment panel for packages.
-EDA belongs in Jupyter. Upgrading removes all previous Schema charts, tables,
-pivots and their jobs; restoring them requires a pre-upgrade backup. `make up`
-stops old workers before migrating. Shape geometry and connections are preserved.
 
 ETL **Funzione Custom** accepts one or more ordered `pl.LazyFrame` inputs and must
 return one `pl.LazyFrame`. Select inputs before editing Python; `pl` is available
@@ -138,19 +149,14 @@ frontend/            HTML and frontend tool configuration
 backend/             API, workers, migrations and backend tests
 notebook/            Jupyter integration, extension and dependency pins
 scripts/             Tool installation, quality, builds and verification
-sources/             User-provided local connector files
+sources/             User-provided SQLite databases
 Dockerfile paths:    backend/Dockerfile and docker/*.Dockerfile
 .agents/, .codex/    Coding-assistant settings and mirrored project skills
 ```
 
-The root holds one npm manifest/lockfile, the Makefile, Compose and shared
-quality/release configuration. Installed dependencies live in `node_modules/`;
-it may link to another `node_modules` directory and must remain available.
-
-Generated outputs include `frontend/dist/`, `notebook/lib/`,
-`notebook/labextension/`, coverage and browser reports. `.e2e-sources/` holds
-local connector fixtures for the isolated browser environment. These ignored
-paths are separate from application source.
+The root holds shared commands/configuration. Keep `node_modules/` available, including its symlink.
+Generated outputs include `frontend/dist/`, `notebook/lib/`, `notebook/labextension/`,
+coverage and browser reports; `.e2e-sources/` holds isolated browser fixtures.
 
 ## Persistence and maintenance
 
@@ -172,17 +178,11 @@ If the page is blank, check JavaScript/CSS requests as well as API health.
 For space issues, inspect `df -h . /tmp` and `docker system df`. Do not prune
 unrelated images or persistent volumes to make a build fit. Rebuildable caches
 can use `/tmp`; Buildx client settings do not relocate Docker image storage.
-For hook permission issues, use writable `PRE_COMMIT_HOME`, `npm_config_cache`
-and `TMPDIR` directories, and check Qlty's home/cache permissions and symlinks.
-Keep temporary database/cache directories separate from served assets, which
-need read and directory-traversal permissions. See [memory.md](memory.md) for
-Codespaces-specific operational constraints.
+For hook permissions and Codespaces storage constraints, see [memory.md](memory.md).
 
 ## Contributing and configuration
 
-Read [AGENTS.md](AGENTS.md) and [project memory](memory.md) before changing code.
-Preserve unrelated changes and keep repository content in English.
-Install the quality tools before running hooks; retain existing Git LFS hooks.
+Read [AGENTS.md](AGENTS.md) before changing code; retain existing Git LFS hooks.
 For coding-assistant setup, see [the setup script](scripts/setup-antigravity.mjs)
 and [shared settings](.agents/antigravity-cli/settings.json).
 

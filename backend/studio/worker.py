@@ -62,7 +62,10 @@ def process_one():
             lab, dataset, test_dataset = laboratory_inputs(db, job_values)
         if kind == 'experiment' and not prepare_execution(db, job, lab):
             return True
-        update(job, status='running', startedAt=now())
+        started = now()
+        update(job, status='running', startedAt=started)
+        if kind == 'datascript-run':
+            update(db.get(Record, job.parent_id), lastStartedAt=started)
         job_values = job.data
     if kind in ETL_JOBS:
         process_etl(job_values, kind)

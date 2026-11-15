@@ -1,3 +1,4 @@
+import { FileCollection } from '../files/Collection';
 import { Trash2, Upload, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
@@ -22,9 +23,9 @@ function useKnowledgeSection({
   onOpen,
   refreshKey = 0,
 }: KnowledgeSectionProps) {
-  const [tab, setTab] = useState<'documents' | 'diagrams' | 'python-notebooks'>(
-    'documents',
-  );
+  const [tab, setTab] = useState<
+    'documents' | 'diagrams' | 'python-notebooks' | 'files'
+  >('documents');
   const [items, setItems] = useState<Summary[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -33,6 +34,7 @@ function useKnowledgeSection({
   const file = useRef<HTMLInputElement>(null);
   const loadedCollection = useRef('');
   useEffect(() => {
+    if (tab === 'files') return;
     let active = true;
     const collectionKey = `${projectId}/${tab}`;
     if (loadedCollection.current !== collectionKey) setLoading(true);
@@ -103,6 +105,7 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
         >
           {(
             [
+              ['files', 'Files'],
               ['documents', 'Docs'],
               ['diagrams', 'Schema'],
               ['python-notebooks', 'Notebook'],
@@ -118,7 +121,7 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
             </button>
           ))}
         </div>
-        <KnowledgeActions state={state} />
+        {tab !== 'files' && <KnowledgeActions state={state} />}
       </div>
       {
         <h2 className="text-xl font-semibold mb-5">
@@ -126,7 +129,11 @@ export function KnowledgeSection(props: KnowledgeSectionProps) {
         </h2>
       }
       {error && <p role="alert">{error}</p>}
-      <KnowledgeCollection state={state} />
+      {tab === 'files' ? (
+        <FileCollection key={props.projectId} projectId={props.projectId} />
+      ) : (
+        <KnowledgeCollection state={state} />
+      )}
       <ConfirmDeleteModal
         isOpen={!!deleting}
         title={COLLECTION_LABELS[tab].delete}

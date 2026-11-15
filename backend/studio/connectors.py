@@ -36,24 +36,6 @@ def scan_file(path, params, storage_options=None):
 
 
 @dataclass
-class LocalConnector:
-    record: dict
-
-    def load_data(self, params: FileExtract) -> pl.LazyFrame:
-        return scan_file(
-            confined_path(
-                params.path, confined_path(self.record['configuration']['directory'])
-            ),
-            params,
-        )
-
-    def test(self):
-        if not confined_path(self.record['configuration']['directory']).is_dir():
-            raise ValueError('Source directory is unavailable')
-        return {'message': 'Source directory available'}
-
-
-@dataclass
 class SqlConnector:
     record: dict
 
@@ -158,15 +140,13 @@ class S3Connector:
 
 
 def connector(record):
-    adapter = {'local': LocalConnector, 's3': S3Connector}.get(
-        record['kind'], SqlConnector
-    )
+    adapter = {'s3': S3Connector}.get(record['kind'], SqlConnector)
     return adapter(record)
 
 
 def extract(record, parameters):
     params = {key: value for key, value in parameters.items() if key != 'connectorId'}
-    contract = FileExtract if record['kind'] in {'local', 's3'} else SqlExtract
+    contract = FileExtract if record['kind'] == 's3' else SqlExtract
     request = contract(**params)
     if isinstance(request, SqlExtract):
         validate_query(request.query, record['kind'], record['configuration'])

@@ -1,4 +1,10 @@
 export const COLLECTION_LABELS = {
+  files: {
+    label: 'Files',
+    singular: 'file',
+    create: 'Upload',
+    delete: 'Elimina file',
+  },
   documents: {
     label: 'Docs',
     singular: 'documento',

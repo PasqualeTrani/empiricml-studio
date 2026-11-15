@@ -1,10 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Autosave } from './autosave';
+import { Autosave, type Revisioned, type Writer } from './autosave';
 import type { NavigationDetail } from './navigation';
 import type { Resource } from './types';
 
-export function useAutosave(initial: Resource) {
-  const [store] = useState(() => new Autosave(initial));
+export function useAutosave<T extends Revisioned = Resource>(
+  initial: T,
+  writer?: Writer<T>,
+  serialize?: (value: T) => unknown,
+) {
+  const [store] = useState(() => new Autosave(initial, writer, serialize));
   const state = useSyncExternalStore(store.subscribe, store.snapshot);
   useEffect(() => {
     const unload = (event: BeforeUnloadEvent) => {
@@ -27,7 +31,8 @@ export function useAutosave(initial: Resource) {
   }, [store]);
   return {
     ...state,
-    edit: (value: Resource) => store.edit(value),
+    edit: (value: T) => store.edit(value),
     flush: store.flush,
+    current: () => store.snapshot().value,
   };
 }

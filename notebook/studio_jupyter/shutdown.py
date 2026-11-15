@@ -17,6 +17,18 @@ def remove_owned_containers():
             pass
 
 
+def remove_datascript_networks():
+    labels = [
+        f'{containers.LABEL}={containers.instance()}',
+        f'{containers.LABEL}.role=datascript',
+    ]
+    for network in containers.client().networks.list(filters={'label': labels}):
+        try:
+            network.remove()
+        except NotFound:
+            pass
+
+
 def install_shutdown(loop, stop, worker):
     async def shutdown():
         if stop.is_set():
@@ -29,6 +41,7 @@ def install_shutdown(loop, stop, worker):
             await asyncio.to_thread(remove_owned_containers)
             await asyncio.to_thread(worker.join, 5)
             await asyncio.to_thread(remove_owned_containers)
+            await asyncio.to_thread(remove_datascript_networks)
         finally:
             loop.stop()
 

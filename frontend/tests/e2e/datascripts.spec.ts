@@ -1,0 +1,99 @@
+import { expect, test } from '@playwright/test';
+import { environmentReady } from './datascriptFixture';
+
+test('Datascript saves Python, versions one Dataset and preserves it after deletion', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240000);
+  const project = await (
+    await request.post('/api/v1/projects', {
+      data: { name: `Datascript ${Date.now()}` },
+    })
+  ).json();
+  try {
+    await environmentReady(request, project.id);
+    await page.goto('/');
+    await page
+      .locator('.project-card')
+      .filter({ hasText: project.name })
+      .click();
+    await page.getByRole('tab', { name: /^Datascript/ }).click();
+    await page.getByRole('button', { name: 'Nuovo Datascript' }).click();
+    const create = page.getByRole('dialog', { name: 'Nuovo Datascript' });
+    await create.getByLabel('Nome', { exact: true }).fill('Daily numbers');
+    await create.getByLabel('Modalità').selectOption('code');
+    await create
+      .getByRole('textbox', { name: 'Codice Python' })
+      .fill(
+        'import polars as pl\n\ndef main():\n    return pl.DataFrame({"value": [1, 2, 3]})\n',
+      );
+    await create.getByRole('button', { name: 'Crea Datascript' }).click();
+    const editor = page.getByLabel('Editor Datascript');
+    await expect(editor).toBeVisible();
+    await expect(editor.getByText('Ultimo lancio: Mai')).toBeVisible();
+    await editor.getByRole('button', { name: 'Valida', exact: true }).click();
+    await expect(editor.getByText('Codice valido')).toBeVisible();
+    await editor.getByRole('button', { name: 'Esegui', exact: true }).click();
+    await expect(editor.getByText(/Completato · Revisione 1/)).toBeVisible({
+      timeout: 120000,
+    });
+    const [script] = await (
+      await request.get(`/api/v1/projects/${project.id}/datascripts`)
+    ).json();
+    const first = await (
+      await request.get(`/api/v1/project-datasets/${script.outputDatasetId}`)
+    ).json();
+    await editor
+      .getByRole('textbox', { name: 'Codice Python' })
+      .fill(
+        'import polars as pl\n\ndef main():\n    print("updated")\n    return pl.DataFrame({"value": [9]})\n',
+      );
+    await editor.getByRole('button', { name: 'Esegui', exact: true }).click();
+    await expect(editor.getByText(/Completato · Revisione 2/)).toBeVisible({
+      timeout: 120000,
+    });
+    await expect(editor.getByLabel('Log esecuzione')).toHaveText('updated');
+    const current = await (
+      await request.get(`/api/v1/project-datasets/${first.id}`)
+    ).json();
+    expect(current.currentVersion.preview).toEqual([{ value: 9 }]);
+    expect(current.currentVersionId).not.toBe(first.currentVersionId);
+    expect(
+      (
+        await (
+          await request.get(`/api/v1/project-datasets/${first.id}/versions`)
+        ).json()
+      ).length,
+    ).toBe(2);
+    await editor.getByRole('button', { name: 'Chiudi', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Elimina Datascript Daily numbers' })
+      .click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Elimina definitivamente', exact: true })
+      .click();
+    await expect(
+      page.getByRole('button', { name: 'Daily numbers', exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await page
+      .locator('.etl-resource-grid article')
+      .filter({ hasText: 'Daily numbers' })
+      .click();
+    const dataset = page.getByRole('dialog', { name: 'Dataset', exact: true });
+    await expect(dataset.getByText('9', { exact: true })).toBeVisible();
+    await expect(
+      dataset.getByRole('button', { name: 'Apri Datascript' }),
+    ).toHaveCount(0);
+  } finally {
+    await expect
+      .poll(
+        async () =>
+          (await request.delete(`/api/v1/records/${project.id}`)).status(),
+        { timeout: 40000 },
+      )
+      .toBe(204);
+  }
+});

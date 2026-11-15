@@ -16,14 +16,6 @@ function connectionRows(conn: Connector): [string, string][] {
       ['Credenziali', secrets],
     ];
   }
-  if (conn.kind === 'local') {
-    return [
-      ['Origine', cfg.location === 'browser' ? 'Cartella PC' : 'Server'],
-      ['Cartella', cfg.directory || '—'],
-      ['Tipo', 'File locale'],
-      ['Descrizione', conn.description || '—'],
-    ];
-  }
   if (conn.kind === 'sqlite') {
     return [
       ['Percorso', cfg.path || '—'],
@@ -183,7 +175,11 @@ export function DatasetCard({
           <span
             className={`dataset-origin dataset-origin-${dataset.origin} text-xs text-slate-500 truncate block`}
           >
-            {dataset.origin === 'connector' ? 'Da connettore' : 'Da ETL'}
+            {dataset.origin === 'datascript'
+              ? 'Da Datascript'
+              : dataset.origin === 'etl'
+                ? 'Da ETL'
+                : 'Indipendente'}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">

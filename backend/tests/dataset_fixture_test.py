@@ -2,46 +2,46 @@
 
 from pathlib import Path
 from unittest.mock import patch
-from uuid import uuid4
 
+from datascript_fixture_test import execute_template, template_script
 from studio.db import Record, session
-from studio.etl_execution import execute, process_etl
-from studio.source_directories import source_root
+from studio.etl_execution import process_etl
 
 
 def materialize(client, project, name, content, separator=','):
-    root = source_root()
-    root.mkdir(parents=True, exist_ok=True)
-    filename = uuid4().hex + Path(name).suffix
-    (root / filename).write_bytes(
-        content.encode() if isinstance(content, str) else content
-    )
-    connector = client.post(
-        f'/api/v1/projects/{project["id"]}/connectors',
-        json={
-            'name': 'Fixture source',
-            'kind': 'local',
-            'configuration': {'directory': '.'},
+    upload = client.post(
+        f'/api/v1/projects/{project["id"]}/files/upload',
+        files={
+            'file': (
+                Path(name).name,
+                content.encode() if isinstance(content, str) else content,
+            )
         },
     )
-    assert connector.status_code == 201, connector.text
-    dataset = client.post(
-        f'/api/v1/projects/{project["id"]}/datasets',
-        json={
-            'name': Path(name).name,
-            'source': {
-                'connectorId': connector.json()['id'],
-                'path': filename,
-                'format': 'parquet' if filename.endswith('.parquet') else 'csv',
-                'separator': separator,
-            },
+    assert upload.status_code == 201, upload.text
+    script = template_script(
+        client,
+        project['id'],
+        Path(name).name,
+        {
+            'mode': 'file',
+            'source': {'fileId': upload.json()['id'], 'separator': separator},
         },
     )
-    assert dataset.status_code == 201, dataset.text
+    response = client.post(
+        f'/api/v1/datascripts/{script["id"]}/runs',
+        json={'revision': script['revision']},
+    )
+    assert response.status_code == 202, response.text
     with session() as db:
-        job = db.get(Record, dataset.json()['operation']['id']).data
-    with patch('studio.etl_execution.controlled_execute', execute):
-        process_etl(job, 'dataset-refresh')
-    detail = client.get(f'/api/v1/project-datasets/{dataset.json()["id"]}').json()
+        job = db.get(Record, response.json()['id']).data
+    with patch(
+        'studio.etl_execution.controlled_execute',
+        lambda job, kind: execute_template(job),
+    ):
+        process_etl(job, 'datascript-run')
+    detail = client.get(
+        f'/api/v1/project-datasets/{job["output"]["projectDatasetId"]}'
+    ).json()
     assert detail['operation']['status'] == 'completed', detail
     return detail['currentVersion']

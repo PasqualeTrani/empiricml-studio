@@ -6,7 +6,15 @@ from studio.db import DATA_DIR, Record, session
 
 
 def main():
+    from sqlalchemy import text
+    from studio.records import records
+
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
+        retained = {record.id for record in records(db, 'project-file')}
+        for path in (DATA_DIR / 'project-files').glob('*'):
+            if path.name not in retained and path.is_file():
+                path.unlink()
         marker = db.get(Record, 'schema-eda-cleanup')
         if marker is None:
             return

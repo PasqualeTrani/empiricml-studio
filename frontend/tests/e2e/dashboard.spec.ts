@@ -1,3 +1,4 @@
+import { sourceDataset } from './datascriptFixture';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
@@ -24,57 +25,13 @@ async function dataset(
   projectId: string,
   name = 'Measurements',
 ) {
-  const directoryId = randomUUID();
-  const connection = await request.post(
-    `/api/v1/projects/${projectId}/connectors`,
-    {
-      data: {
-        name: `Dashboard source ${name}`,
-        kind: 'local',
-        configuration: {
-          location: 'browser',
-          directoryId,
-          directory: 'Dashboard fixtures',
-        },
-      },
-    },
+  return sourceDataset(
+    request,
+    projectId,
+    name,
+    { path: 'measurements.csv' },
+    Buffer.from('category,x,y\na,1,2\na,3,6\nb,5,10\n'),
   );
-  expect(connection.status()).toBe(201);
-  const connector = await connection.json();
-  const response = await request.post(
-    `/api/v1/projects/${projectId}/datasets/local`,
-    {
-      multipart: {
-        configuration: JSON.stringify({
-          name,
-          source: {
-            connectorId: connector.id,
-            directoryId,
-            path: 'measurements.csv',
-            format: 'csv',
-          },
-        }),
-        file: {
-          name: 'measurements.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from('category,x,y\na,1,2\na,3,6\nb,5,10\n'),
-        },
-      },
-    },
-  );
-  expect(response.status()).toBe(201);
-  const data = await response.json();
-  await expect
-    .poll(
-      async () =>
-        (
-          await (
-            await request.get(`/api/v1/project-datasets/${data.id}`)
-          ).json()
-        ).currentVersionId,
-      { timeout: 30000 },
-    )
-    .toBeTruthy();
 }
 
 test('dashboard creation, layout, filters, locking, copies and desktop navigation', async ({

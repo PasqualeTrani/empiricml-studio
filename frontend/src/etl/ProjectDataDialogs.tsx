@@ -1,27 +1,9 @@
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ConnectorForm } from './ConnectorForm';
 import { DatasetForm } from './DatasetForm';
-import type { ComponentProps } from 'react';
 import type { useProjectData } from './useProjectData';
 
-type ConnectorFormProps = ComponentProps<typeof ConnectorForm>;
-type DatasetFormProps = ComponentProps<typeof DatasetForm>;
-
-interface DataFormsState {
-  projectId: string;
-  catalog: ConnectorFormProps['catalog'];
-  editingConnector: ConnectorFormProps['initial'] | 'new' | null;
-  connectors: DatasetFormProps['connectors'];
-  editingDataset: DatasetFormProps['initial'] | 'new' | null;
-  activeDataset: DatasetFormProps['initial'];
-  closeConnector: ConnectorFormProps['onClose'];
-  connectorTested: ConnectorFormProps['onTested'];
-  connectorSaved: ConnectorFormProps['onSaved'];
-  closeDataset: DatasetFormProps['onClose'];
-  datasetRefreshed: DatasetFormProps['onRefreshed'];
-  openDatasetEtl: DatasetFormProps['onOpenEtl'];
-  datasetSaved: DatasetFormProps['onSaved'];
-}
+type DataFormsState = ReturnType<typeof useProjectData>;
 
 export function DataForms({ state }: { state: DataFormsState }) {
   const {
@@ -32,12 +14,9 @@ export function DataForms({ state }: { state: DataFormsState }) {
     connectorTested,
     connectorSaved,
     editingDataset,
-    connectors,
     activeDataset,
     closeDataset,
-    datasetRefreshed,
     openDatasetEtl,
-    datasetSaved,
   } = state;
   return (
     <>
@@ -52,15 +31,15 @@ export function DataForms({ state }: { state: DataFormsState }) {
         />
       )}
 
-      {editingDataset && (
+      {editingDataset && activeDataset && (
         <DatasetForm
-          projectId={projectId}
-          connectors={connectors}
           initial={activeDataset}
           onClose={closeDataset}
-          onRefreshed={datasetRefreshed}
           onOpenEtl={openDatasetEtl}
-          onSaved={datasetSaved}
+          onOpenDatascript={(id) => {
+            closeDataset();
+            void state.openDatascript(id);
+          }}
         />
       )}
     </>

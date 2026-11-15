@@ -1,3 +1,4 @@
+import { testStorage } from './test-storage.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
@@ -27,11 +28,16 @@ const volumes = ['data', 'environments', 'runtime'].map(
   (kind) => `${instance}-${kind}`,
 );
 let managerStopped = false;
+const storage = testStorage();
 try {
-  for (const [file, image] of [
-    ['python-kernel', 'python-kernel'],
-    ['jupyter', 'jupyter'],
-  ]) {
+  for (const name of volumes)
+    docker(['volume', 'create', ...storage.volume(name), name]);
+  for (const [file, image] of process.env.NOTEBOOK_TEST_SKIP_BUILD === '1'
+    ? []
+    : [
+        ['python-kernel', 'python-kernel'],
+        ['jupyter', 'jupyter'],
+      ]) {
     docker([
       'build',
       '--network',
@@ -43,6 +49,7 @@ try {
       '.',
     ]);
   }
+  storage.prepare(docker);
   docker([
     'run',
     '-d',
@@ -72,7 +79,20 @@ try {
   docker(['exec', instance, 'python', '/opt/studio/seed_test_workspace.py']);
   docker(['exec', instance, 'python', '/opt/studio/tests/gateway_test.py']);
   docker(['exec', instance, 'python', '/opt/studio/tests/etl_manager_test.py']);
+  docker([
+    'exec',
+    instance,
+    'python',
+    '/opt/studio/tests/container_listing_test.py',
+  ]);
   docker(['exec', instance, 'python', '/opt/studio/tests/runtime_test.py']);
+  docker(['exec', instance, 'python', '/opt/studio/tests/datascripts_test.py']);
+  docker([
+    'exec',
+    instance,
+    'python',
+    '/opt/studio/tests/datascript_management_test.py',
+  ]);
   docker([
     'exec',
     instance,
@@ -92,6 +112,7 @@ try {
     'pytest',
     '-q',
     'tests/etl_container_test.py',
+    'tests/datascript_container_test.py',
   ]);
   docker([
     'exec',
@@ -139,4 +160,5 @@ try {
     stdio: 'inherit',
     env: environment,
   });
+  storage.cleanup(docker);
 }

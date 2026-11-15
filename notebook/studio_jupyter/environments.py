@@ -170,7 +170,6 @@ def activate(state):
             or record.data['operation']['status'] != 'approved'
         ):
             return
-        previous = record.data['activeVersion']
         update(
             record,
             activeVersion=operation['candidate'],
@@ -179,8 +178,7 @@ def activate(state):
             requestedPackages=operation.get('requestedPackages', []),
             operation={**operation, 'status': 'completed'},
         )
-    if previous and previous != operation['candidate']:
-        shutil.rmtree(Path('/environments') / project / previous, ignore_errors=True)
+    # Reconciliation retains versions referenced by queued/running Datascripts.
 
 
 def recover():

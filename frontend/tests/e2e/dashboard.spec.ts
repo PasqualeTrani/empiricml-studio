@@ -402,7 +402,7 @@ test('reorders across tiles with one undo, cancels gestures, and targets context
   );
 });
 
-test('collection cards use three columns at desktop widths and deletion does not open the dashboard', async ({
+test('collection cards share responsive columns and deletion does not open the dashboard', async ({
   page,
 }) => {
   const project = await (
@@ -438,7 +438,7 @@ test('collection cards use three columns at desktop widths and deletion does not
   await page.getByRole('tab', { name: /Dashboard/ }).click();
   for (const width of [1000, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 });
-    const cards = page.locator('.dashboard-card');
+    const cards = page.locator('.dashboard-collection article');
     await expect(cards).toHaveCount(4);
     const boxes = await cards.evaluateAll((elements) =>
       elements.map((element) => {
@@ -447,13 +447,19 @@ test('collection cards use three columns at desktop widths and deletion does not
       }),
     );
     expect(boxes[1].y).toBeCloseTo(boxes[0].y);
-    expect(boxes[2].y).toBeCloseTo(boxes[0].y);
+    if (width < 1024) expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
+    else expect(boxes[2].y).toBeCloseTo(boxes[0].y);
+    for (const box of boxes) expect(box.width).toBeCloseTo(boxes[0].width, 0);
     expect(boxes[3].y).toBeGreaterThan(boxes[0].y);
     expect(boxes[1].x - boxes[0].x - boxes[0].width).toBeCloseTo(16);
     await expect(cards.first()).toContainText('Measurements');
     await expect(cards.first()).toContainText('Secondary');
-    await expect(cards.first()).toContainText('1 pagina');
-    await expect(cards.first().locator('time')).toContainText('UTC');
+    await expect(cards.first().getByText('Pagine').locator('..')).toContainText(
+      '1',
+    );
+    await expect(
+      cards.first().getByText('Aggiornato').locator('..'),
+    ).toContainText('UTC');
   }
   await page
     .getByRole('button', { name: 'Elimina dashboard Second', exact: true })

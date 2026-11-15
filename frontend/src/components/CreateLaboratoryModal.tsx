@@ -236,11 +236,11 @@ function DatasetPreview({ dataset }: { dataset: Dataset | undefined }) {
   if (!dataset) return null;
   return (
     <details>
-      <summary>Schema e prime 20 righe</summary>
+      <summary>Anteprima (prime 5 righe)</summary>
       <div className="table-scroll">
         <DataPreviewTable
           columns={dataset.columns}
-          rows={dataset.preview}
+          rows={dataset.preview.slice(0, 5)}
           label="Anteprima dataset"
         />
       </div>

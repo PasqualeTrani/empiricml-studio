@@ -69,7 +69,7 @@ function DatasetPreview({ initial }: { initial?: ProjectDataset }) {
         <div className="pt-4 border-t border-ink-700 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-slate-200">
-              Anteprima (prime 20 righe)
+              Anteprima (prime 5 righe)
             </h3>
             {version && (
               <span className="text-xs text-slate-400">
@@ -88,7 +88,7 @@ function DatasetPreview({ initial }: { initial?: ProjectDataset }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {version.preview.map((row, i) => (
+                  {version.preview.slice(0, 5).map((row, i) => (
                     <tr key={i}>
                       {version.columns.map((c) => (
                         <td key={c.name}>{String(row[c.name] ?? 'null')}</td>

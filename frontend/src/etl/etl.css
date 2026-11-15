@@ -381,12 +381,6 @@
 .etl-results li {
   padding: 8px;
 }
-.etl-resource-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
-  margin-block: 20px;
-}
 .etl-resource-grid h3 {
   font-weight: 600;
 }

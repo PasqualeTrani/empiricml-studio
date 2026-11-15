@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { environmentReady } from './datascriptFixture';
 
 test('Datascript saves Python, versions one Dataset and preserves it after deletion', async ({
   page,
@@ -12,7 +11,6 @@ test('Datascript saves Python, versions one Dataset and preserves it after delet
     })
   ).json();
   try {
-    await environmentReady(request, project.id);
     await page.goto('/');
     await page
       .locator('.project-card')
@@ -29,15 +27,18 @@ test('Datascript saves Python, versions one Dataset and preserves it after delet
         'import polars as pl\n\ndef main():\n    return pl.DataFrame({"value": [1, 2, 3]})\n',
       );
     await create.getByRole('button', { name: 'Crea Datascript' }).click();
+    await expect(create.getByRole('status')).toHaveText(
+      'Datascript in esecuzione…',
+    );
+    await expect(create).toHaveCount(0, { timeout: 180000 });
+    await expect(
+      page.getByRole('tab', { name: /^Datascript/ }),
+    ).toHaveAttribute('aria-selected', 'true');
+    await page
+      .getByRole('button', { name: 'Daily numbers', exact: true })
+      .click();
     const editor = page.getByLabel('Editor Datascript');
-    await expect(editor).toBeVisible();
-    await expect(editor.getByText('Ultimo lancio: Mai')).toBeVisible();
-    await editor.getByRole('button', { name: 'Valida', exact: true }).click();
-    await expect(editor.getByText('Codice valido')).toBeVisible();
-    await editor.getByRole('button', { name: 'Esegui', exact: true }).click();
-    await expect(editor.getByText(/Completato · Revisione 1/)).toBeVisible({
-      timeout: 120000,
-    });
+    await expect(editor.getByText(/Completato · Revisione 1/)).toBeVisible();
     const [script] = await (
       await request.get(`/api/v1/projects/${project.id}/datascripts`)
     ).json();

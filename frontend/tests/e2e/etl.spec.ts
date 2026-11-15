@@ -202,7 +202,7 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     );
     expect(upload.status()).toBe(201);
     const file = await upload.json();
-    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await page.getByRole('tab', { name: /^Datascript/ }).click();
     await page.getByRole('button', { name: 'Nuovo Datascript' }).click();
     const datasetDialog = page.getByRole('dialog', {
       name: 'Nuovo Datascript',
@@ -231,20 +231,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     const savedResponse = await savedScript;
     expect(savedResponse.status()).toBe(201);
     const script = await savedResponse.json();
-    expect(
-      await (
-        await page.request.get(`/api/v1/datascripts/${script.id}/runs`)
-      ).json(),
-    ).toEqual([]);
+    await expect(datasetDialog).toHaveCount(0, { timeout: 180000 });
     await page
-      .getByLabel('Editor Datascript')
-      .getByRole('button', { name: 'Esegui', exact: true })
+      .getByRole('button', { name: 'Orders dataset', exact: true })
       .click();
-    await expect(
-      page
-        .getByLabel('Editor Datascript')
-        .getByText('Completato', { exact: false }),
-    ).toBeVisible({ timeout: 120000 });
     await page
       .getByLabel('Editor Datascript')
       .getByRole('button', { name: 'Esegui', exact: true })
@@ -269,6 +259,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .getByLabel('Editor Datascript')
       .getByRole('button', { name: 'Chiudi', exact: true })
       .click();
+    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await expect(
+      page.getByRole('button', { name: 'Nuovo Datascript' }),
+    ).toHaveCount(0);
     await expect(page.getByText('40 righe · 3 colonne')).toBeVisible({
       timeout: 40000,
     });
@@ -282,7 +276,7 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     });
     await expect(
       previewDialog.getByRole('heading', {
-        name: 'Anteprima (prime 20 righe)',
+        name: 'Anteprima (prime 5 righe)',
       }),
     ).toBeVisible();
     await expect(
@@ -292,9 +286,10 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expect(previewDialog).toHaveCount(0);
 
     await page.setViewportSize({ width: 1000, height: 844 });
-    await expect(
-      page.getByText('Da Datascript', { exact: true }).first(),
-    ).toBeVisible();
+    await expect(previewDialog).toHaveCount(0);
+    await expect(page.locator('.etl-resource-grid .status-badge')).toHaveCount(
+      0,
+    );
     await page.screenshot({
       path: info.outputPath('datasets-dark-1000.png'),
       fullPage: true,
@@ -462,8 +457,13 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .click();
     await page.getByRole('tab', { name: /^Dataset/ }).click();
     await expect(
-      page.getByText('Da ETL', { exact: true }).first(),
+      page.getByRole('button', { name: 'Joined sales', exact: true }),
     ).toBeVisible();
+    await expect(
+      page.locator(
+        '.etl-resource-grid .dataset-origin, .etl-resource-grid .status-badge',
+      ),
+    ).toHaveCount(0);
     await expect(page.locator('.etl-resource-grid article')).toHaveCount(2);
 
     await page

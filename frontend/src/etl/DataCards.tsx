@@ -62,7 +62,7 @@ function databaseConnectionRows(conn: Connector): [string, string][] {
   ];
 }
 
-function MetaRows({ rows }: { rows: [string, string][] }) {
+export function MetaRows({ rows }: { rows: [string, string][] }) {
   return (
     <div className="mt-4 pt-3 border-t border-ink-700 space-y-1.5">
       {rows.map(([label, value]) => (
@@ -96,9 +96,12 @@ export function ConnectionCard({
       <div className="flex items-start gap-3">
         <ConnectionIcon type={connector.kind} />
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-slate-100 truncate group-hover:text-primary transition">
+          <button
+            type="button"
+            className="max-w-full text-left font-semibold text-slate-100 truncate group-hover:text-primary transition"
+          >
             {connector.name}
-          </h3>
+          </button>
           <p className="text-xs text-slate-500 capitalize">{label}</p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -129,12 +132,6 @@ export function DatasetCard({
 }) {
   const opStatus = dataset.operation?.status || '';
   const active = ['queued', 'running'].includes(opStatus);
-  const status =
-    opStatus === 'failed'
-      ? 'error'
-      : active || !dataset.currentVersion
-        ? 'draft'
-        : 'active';
   const rows: [string, string][] = [
     ['Sorgente', sourceName],
     [
@@ -169,21 +166,14 @@ export function DatasetCard({
           <Table2 size={18} className="text-teal-400" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-slate-100 truncate group-hover:text-primary transition">
-            {dataset.name}
-          </h3>
-          <span
-            className={`dataset-origin dataset-origin-${dataset.origin} text-xs text-slate-500 truncate block`}
+          <button
+            type="button"
+            className="max-w-full text-left font-semibold text-slate-100 truncate group-hover:text-primary transition"
           >
-            {dataset.origin === 'datascript'
-              ? 'Da Datascript'
-              : dataset.origin === 'etl'
-                ? 'Da ETL'
-                : 'Indipendente'}
-          </span>
+            {dataset.name}
+          </button>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <StatusBadge status={status} />
           <CardDeleteButton
             onDelete={onDelete}
             disabled={active}
@@ -234,12 +224,6 @@ export function EtlCard({
           : 'Nessun risultato disponibile',
     ],
     ['Step', `${etl.definition.nodes.length} operazioni`],
-    [
-      'Pipeline',
-      etl.definition.nodes.length > 0
-        ? etl.definition.nodes.map((n) => n.label || n.operation).join(' → ')
-        : '—',
-    ],
   ];
   return (
     <article
@@ -251,12 +235,14 @@ export function EtlCard({
           <GitBranch size={18} className="text-amber-400" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-slate-100 truncate group-hover:text-primary transition">
+          <button
+            type="button"
+            className="max-w-full text-left font-semibold text-slate-100 truncate group-hover:text-primary transition"
+          >
             {etl.name}
-          </h3>
+          </button>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <StatusBadge status={etl.latestDatasetId ? 'active' : 'draft'} />
           <CardDeleteButton
             onDelete={onDelete}
             className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-error p-1 rounded-md hover:bg-error/10 transition"

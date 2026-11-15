@@ -140,43 +140,6 @@ it('waits for autosave and submits the accepted revision when Run is clicked', a
   expect(stored.code).toBe('new code');
 });
 
-it('starts with editable free code and creates without running', async () => {
-  const { Create } = await import('./Create');
-  const requests: string[] = [];
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string, options?: RequestInit) => {
-      if (options?.method === 'POST') requests.push(url);
-      return {
-        ok: true,
-        status: 200,
-        json: async () => (url.endsWith('/files') ? [] : initial),
-      };
-    }),
-  );
-  const open = vi.fn();
-  render(
-    <Create
-      projectId="project"
-      connectors={[]}
-      onOpen={open}
-      onClose={vi.fn()}
-    />,
-  );
-  expect((screen.getByLabelText('Modalità') as HTMLSelectElement).value).toBe(
-    'code',
-  );
-  expect(
-    (screen.getByLabelText('Codice Python') as HTMLTextAreaElement).value,
-  ).toContain('    pass');
-  fireEvent.change(screen.getByLabelText('Codice Python'), {
-    target: { value: 'def main():\n    return custom()' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Crea Datascript' }));
-  await waitFor(() => expect(open).toHaveBeenCalled());
-  expect(requests).toEqual(['/api/v1/projects/project/datascripts']);
-});
-
 it('filters files and preserves configuration when customized template replacement is cancelled', async () => {
   const { AuthoringFields } = await import('./AuthoringFields');
   const { useState } = await import('react');

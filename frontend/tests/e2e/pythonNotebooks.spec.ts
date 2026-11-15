@@ -108,12 +108,13 @@ test('native Jupyter executes Dataset analysis, saves timers and opens the proje
       editor.getByRole('heading', { name: 'EDA notes' }),
     ).toBeVisible();
     await editor.getByRole('button', { name: 'Dataset', exact: true }).click();
-    await editor.getByLabel('Versione Observations').selectOption(original.id);
     await editor
-      .getByRole('button', { name: 'Inserisci codice di caricamento' })
+      .getByRole('button', { name: 'Observations', exact: true })
       .click();
     const insertedCell = editor.locator('.jp-CodeCell .cm-content').last();
-    await expect(insertedCell).toContainText('load_dataset');
+    await expect(insertedCell).toContainText('scan_dataset');
+    await expect(insertedCell).toContainText(empty.id);
+    await expect(editor.locator('.studio-datasets select')).toHaveCount(0);
     await insertedCell.click();
     await insertedCell.press('Control+Enter');
     await expect(editor.locator('.studio-cell-timer').last()).toContainText(
@@ -131,7 +132,9 @@ test('native Jupyter executes Dataset analysis, saves timers and opens the proje
     for (let index = 0; index < 3; index++)
       await page.keyboard.press('Backspace');
     await page.keyboard.insertText(`
-from studio_data import scan_dataset, dataset_path
+from studio_data import scan_dataset, load_dataset, dataset_path
+import polars as pl
+assert isinstance(df, pl.LazyFrame)
 assert load_dataset("${dataset.id}", "${original.id}", format="pandas")["value"].sum() == 6
 assert scan_dataset("${dataset.id}", "${original.id}").collect().height == 3
 assert load_dataset("${dataset.id}", "${empty.id}").is_empty()
@@ -147,7 +150,7 @@ except OSError:
     pass
 else:
     raise AssertionError("Dataset is writable")
-print(df["value"].sum())`);
+print(load_dataset("${dataset.id}", "${original.id}")["value"].sum())`);
     await page.keyboard.press('Control+Enter');
     await expect(editor.locator('.jp-OutputArea-output')).toContainText('6', {
       timeout: 30000,

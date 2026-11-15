@@ -10,6 +10,6 @@ export default defineConfig({
       ? { 'X-Github-Token': process.env.E2E_GITHUB_TOKEN }
       : {},
   },
-  outputDir: 'test-results',
+  outputDir: process.env.E2E_OUTPUT_DIR || 'test-results',
   reporter: 'list',
 });

@@ -1,14 +1,32 @@
+import { createPortal } from 'react-dom';
+import { Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { formatTimestamp } from '../components/formatTimestamp';
 import type { ProjectFile } from './types';
 
-export function FileCollection({ projectId }: { projectId: string }) {
+export function FileCollection({
+  projectId,
+  actions,
+}: {
+  projectId: string;
+  actions?: HTMLElement | null;
+}) {
   const { items, setItems, errors, busy, upload } =
     useFileCollection(projectId);
   const [deleting, setDeleting] = useState<ProjectFile | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const uploadButton = (
+    <button
+      className="btn-secondary"
+      disabled={busy}
+      onClick={() => input.current?.click()}
+    >
+      <Upload size={16} aria-hidden="true" />
+      {busy ? 'Caricamento…' : 'Upload'}
+    </button>
+  );
   return (
     <div className="space-y-4">
       <input
@@ -24,13 +42,7 @@ export function FileCollection({ projectId }: { projectId: string }) {
           void upload(selected);
         }}
       />
-      <button
-        className="btn-primary"
-        disabled={busy}
-        onClick={() => input.current?.click()}
-      >
-        {busy ? 'Caricamento…' : 'Upload'}
-      </button>
+      {actions ? createPortal(uploadButton, actions) : uploadButton}
       {errors.map((error, index) => (
         <p role="alert" key={index}>
           {error}
@@ -41,7 +53,7 @@ export function FileCollection({ projectId }: { projectId: string }) {
           Nessun file. Carica i file del progetto (massimo 256 MiB per file).
         </p>
       )}
-      <div className="knowledge-grid">
+      <div className="collection-grid knowledge-grid">
         {items.map((item) => (
           <article key={item.id} className="card p-4 space-y-3">
             <h3 className="break-all">{item.name}</h3>

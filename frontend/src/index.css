@@ -977,6 +977,28 @@ button.primary-action:hover {
   overflow: auto;
 }
 
+.collection-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.collection-grid > * {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .collection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .creation-panel .parameter-grid > *,
 .creation-panel .metric-options > * {
   min-width: 0;
@@ -993,22 +1015,7 @@ button.primary-action:hover {
   margin-top: 0.5rem;
 }
 
-.laboratory-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.laboratory-card {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
 @media (min-width: 768px) {
-  .laboratory-card {
-    flex-basis: calc((100% - 1rem) / 2);
-  }
-
   .creation-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1019,10 +1026,6 @@ button.primary-action:hover {
 }
 
 @media (min-width: 1280px) {
-  .laboratory-card {
-    flex-basis: calc((100% - 2rem) / 3);
-  }
-
   .creation-panel {
     display: flex;
     flex-direction: column;

@@ -103,7 +103,7 @@ export function Editor({
           </label>
           <label>
             Descrizione
-            <textarea
+            <input
               value={value.description}
               onChange={(e) => edit({ ...value, description: e.target.value })}
             />

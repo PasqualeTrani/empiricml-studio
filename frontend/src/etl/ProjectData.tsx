@@ -32,7 +32,6 @@ const subTabs: { id: DataSubTab; label: string; icon: typeof Database }[] = [
 const createLabels = {
   connections: 'Nuova connessione',
   datascripts: 'Nuovo Datascript',
-  datasets: 'Nuovo Datascript',
   etl: 'Nuovo ETL',
   dashboard: 'Nuova dashboard',
 };
@@ -92,24 +91,26 @@ export function ProjectData(props: ProjectDataProps) {
             );
           })}
         </div>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            if (subTab === 'connections') setEditingConnector('new');
-            else if (subTab === 'datascripts' || subTab === 'datasets')
-              state.setCreatingDatascript(true);
-            else if (subTab === 'etl') void createEtl();
-            else state.setCreatingDashboard(true);
-          }}
-          className="btn-primary primary-action group"
-        >
-          <Plus
-            size={16}
-            className="transition group-hover:rotate-90 duration-300"
-          />
-          {createLabels[subTab]}
-        </button>
+        {subTab !== 'datasets' && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (subTab === 'connections') setEditingConnector('new');
+              else if (subTab === 'datascripts')
+                state.setCreatingDatascript(true);
+              else if (subTab === 'etl') void createEtl();
+              else state.setCreatingDashboard(true);
+            }}
+            className="btn-primary primary-action group"
+          >
+            <Plus
+              size={16}
+              className="transition group-hover:rotate-90 duration-300"
+            />
+            {createLabels[subTab]}
+          </button>
+        )}
       </div>
 
       {error && (
@@ -131,8 +132,13 @@ export function ProjectData(props: ProjectDataProps) {
           projectId={props.projectId}
           connectors={state.connectors}
           onClose={() => state.setCreatingDatascript(false)}
-          onOpen={(item) => {
-            state.setDatascriptError('');
+          onComplete={() => {
+            state.setCreatingDatascript(false);
+            setSubTab('datascripts');
+            state.datasetRefreshed();
+          }}
+          onOpen={(item, error) => {
+            state.setDatascriptError(error);
             state.setCreatingDatascript(false);
             state.setEditingDatascript(item);
           }}
@@ -169,7 +175,7 @@ export function ProjectData(props: ProjectDataProps) {
               </p>
             </div>
           ) : (
-            <div className="etl-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="collection-grid etl-resource-grid">
               {etls.map((etl) => (
                 <EtlCard
                   key={etl.id}
@@ -249,7 +255,7 @@ function ConnectionCollection({
               </p>
             </div>
           ) : (
-            <div className="etl-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="collection-grid etl-resource-grid">
               {connectors.map((conn) => (
                 <ConnectionCard
                   key={conn.id}
@@ -304,7 +310,7 @@ function DatasetCollection({
               </p>
             </div>
           ) : (
-            <div className="etl-resource-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="collection-grid etl-resource-grid">
               {datasets.map((ds) => {
                 const sourceName =
                   ds.origin === 'datascript'

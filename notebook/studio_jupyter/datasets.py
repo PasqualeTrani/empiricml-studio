@@ -16,7 +16,12 @@ def manifest(project_id):
         for dataset in records(db, 'project-dataset', project_id):
             versions = dataset_versions(db, dataset, root)
             result.append(
-                {'id': dataset.id, 'name': dataset.data['name'], 'versions': versions}
+                {
+                    'id': dataset.id,
+                    'name': dataset.data['name'],
+                    'currentVersionId': dataset.data.get('currentVersionId'),
+                    'versions': versions,
+                }
             )
         return result, root
 

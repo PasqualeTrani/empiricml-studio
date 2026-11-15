@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.0.0 (2026-11-15)
+
+### BREAKING CHANGE
+
+- replace connector Dataset creation and refresh APIs and local-folder connectors with Datascripts and project Files. Existing published Dataset versions remain available.
+
+### Feat
+
+- add Datascripts and persistent project Files
+
 ## v3.3.0 (2026-11-08)
 
 ### Feat

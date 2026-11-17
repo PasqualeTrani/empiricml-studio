@@ -1,16 +1,13 @@
 import { LoaderCircle } from 'lucide-react';
 import { DataPreviewTable } from '../components/DataPreviewTable';
-import { formatTimestamp } from '../components/formatTimestamp';
-import { formatEtlError, nodeDisplayName } from './etlGraphHelpers';
-import type { EtlJob, EtlNode, EtlPreview } from './types';
+import { nodeDisplayName } from './etlGraphHelpers';
+import type { EtlNode, EtlPreview } from './types';
 
 export function EtlResults({
   preview,
   loading = false,
   error = '',
   stale,
-  runs,
-  outputName,
   nodes = [],
   previewNodeId,
 }: {
@@ -18,8 +15,6 @@ export function EtlResults({
   error?: string;
   preview: EtlPreview | undefined;
   stale: boolean;
-  runs: EtlJob[];
-  outputName?: string;
   nodes?: EtlNode[];
   previewNodeId?: string;
 }) {
@@ -74,25 +69,6 @@ export function EtlResults({
           {preview.rows.length === 0 && <p>Schema valido, nessuna riga.</p>}
         </div>
       )}
-      <details>
-        <summary>Cronologia esecuzioni ({runs.length})</summary>
-        <ul>
-          {runs
-            .slice()
-            .reverse()
-            .map((run) => (
-              <li key={run.id}>
-                {formatTimestamp(run.createdAt)} · {run.status}
-                {run.status === 'completed' && outputName && (
-                  <span> · {outputName}</span>
-                )}
-                {run.error && (
-                  <p role="alert">{formatEtlError(run.error, nodes)}</p>
-                )}
-              </li>
-            ))}
-        </ul>
-      </details>
     </section>
   );
 }

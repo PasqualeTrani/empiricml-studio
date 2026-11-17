@@ -1,10 +1,9 @@
-import { Download, Lock, Pencil, Undo2 } from 'lucide-react';
+import { Download, Lock, Pencil } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { api, post } from '../api';
 import { formatTimestamp } from '../components/formatTimestamp';
 import './knowledge.css';
 import { exportMarkdown } from './markdownFiles';
-import { navigateStudio } from './navigation';
 import {
   collectionOf,
   payload,
@@ -63,7 +62,6 @@ function LegacyKnowledgePage({
 }
 function ResourcePage({
   initial,
-  onClose,
   onReplace,
 }: {
   initial: Resource;
@@ -93,14 +91,6 @@ function ResourcePage({
       aria-label={'markdown' in value ? 'Editor documento' : 'Editor Schema'}
     >
       <header className="knowledge-page-header">
-        <button
-          className="btn-secondary editor-back"
-          aria-label="Torna alla raccolta"
-          title="Torna alla raccolta"
-          onClick={() => void navigateStudio(onClose)}
-        >
-          <Undo2 size={22} aria-hidden="true" />
-        </button>
         <span role="status" aria-live="polite">
           {save.status === 'saved' ? '' : labels[save.status]}
         </span>
@@ -239,7 +229,7 @@ function DocumentActions({
         title={label}
         onClick={() => setReadOnly(!readOnly)}
       >
-        {readOnly ? <Lock size={18} /> : <Pencil size={18} />}
+        {readOnly ? <Pencil size={18} /> : <Lock size={18} />}
       </button>
       <button
         className="btn-secondary"

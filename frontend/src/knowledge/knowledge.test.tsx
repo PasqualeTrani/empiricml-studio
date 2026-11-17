@@ -1,3 +1,4 @@
+import { ResourceWindow } from '../components/ResourceWindow';
 import {
   act,
   fireEvent,
@@ -508,7 +509,7 @@ it('exposes navigation only in hand/select modes and selection only in select mo
   });
 });
 
-it('uses an icon-only return control, hides saved status and waits for autosave before leaving', async () => {
+it('closes through the window X after autosave and uses action icons', async () => {
   const { KnowledgePage } = await import('./KnowledgePage');
   const pending = deferred<Response>();
   vi.stubGlobal(
@@ -517,11 +518,29 @@ it('uses an icon-only return control, hides saved status and waits for autosave 
   );
   const close = vi.fn();
   try {
-    render(<KnowledgePage initial={initial} onClose={close} />);
-    const back = screen.getByRole('button', { name: 'Torna alla raccolta' });
-    expect(back.textContent).toBe('');
-    expect(back.getAttribute('title')).toBe('Torna alla raccolta');
-    expect(back.querySelector('svg')?.getAttribute('width')).toBe('22');
+    render(
+      <ResourceWindow title="Document" onClose={close}>
+        <KnowledgePage initial={initial} onClose={close} />
+      </ResourceWindow>,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Torna alla raccolta' }),
+    ).toBeNull();
+    const back = screen.getByRole('button', { name: 'Chiudi finestra' });
+    expect(
+      screen
+        .getByRole('button', { name: 'Passa alla lettura' })
+        .querySelector('.lucide-lock'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Passa alla lettura' }));
+    expect(
+      screen
+        .getByRole('button', { name: 'Passa alla modifica' })
+        .querySelector('.lucide-pencil'),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Passa alla modifica' }),
+    );
     expect(screen.queryByText('Salvato')).toBeNull();
     fireEvent.change(await screen.findByLabelText('Titolo documento'), {
       target: { value: 'Updated' },

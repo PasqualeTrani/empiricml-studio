@@ -88,11 +88,6 @@ export function ProjectData(props: ProjectDataProps) {
             setSubTab('datasets');
             state.datasetRefreshed();
           }}
-          onOpen={(item, error) => {
-            state.setDatascriptError(error);
-            state.setCreatingDatascript(false);
-            state.setEditingDatascript(item);
-          }}
         />
       )}
       {state.editingDatascript && (

@@ -1,3 +1,5 @@
+@import './form.css';
+
 .etl-editor {
   width: min(1600px, 100%);
   margin: auto;
@@ -22,8 +24,7 @@
 .etl-identity > label {
   flex: 1;
 }
-.etl-editor label,
-.etl-form label {
+.etl-editor label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -31,9 +32,7 @@
 }
 .etl-editor input,
 .etl-editor select,
-.etl-editor textarea,
-.etl-form input,
-.etl-form select {
+.etl-editor textarea {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
@@ -338,7 +337,6 @@
   flex: 1;
   width: 100px;
 }
-.etl-form,
 .etl-record-field,
 .etl-field,
 .etl-expression,
@@ -351,11 +349,7 @@
   border-left: 2px solid var(--border-strong);
   padding-left: 8px;
 }
-.etl-form fieldset {
-  border: 1px solid var(--border-subtle);
-  padding: 8px;
-  margin-top: 10px;
-}
+
 .etl-footer {
   position: fixed;
   bottom: 0;
@@ -522,6 +516,7 @@
   margin-bottom: 16px;
 }
 .etl-catalog-slot {
+  border: 0;
   display: grid;
   min-width: 0;
   padding: 8px;
@@ -593,30 +588,4 @@
   .etl-annotation-toggle svg {
     transition: none;
   }
-}
-
-.etl-python-editor {
-  min-width: 0;
-  overflow: auto;
-  border: 1px solid var(--border-color);
-}
-
-.etl-python-editor .cm-editor {
-  min-height: 240px;
-  max-height: 45vh;
-}
-
-.etl-python-editor .cm-scroller {
-  overflow: auto;
-}
-
-.etl-python-editor .cm-editor,
-.etl-python-editor .cm-gutters {
-  background: #001238;
-  color: #e2e8f0;
-}
-
-.etl-python-editor .cm-gutters {
-  color: #94a3b8;
-  border-color: #29415d;
 }

@@ -1,3 +1,4 @@
+import { resourceOperations } from '../hooks/resourceOperations';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { Create } from './Create';
@@ -6,6 +7,7 @@ import { navigateStudio } from '../knowledge/navigation';
 
 vi.mock('./AuthoringFields', () => ({ AuthoringFields: () => null }));
 afterEach(() => {
+  resourceOperations.generations.clear();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -23,11 +25,18 @@ function setup(failure = '', environmentReady = true) {
     async (url: string) => {
       if (
         (failure === 'save' && url.endsWith('/datasets')) ||
-        (failure === 'connection' && url.includes('/datascript-runs/')) ||
         (failure === 'submission' && url.endsWith('/runs'))
       )
         throw new TypeError('Connection lost');
-      let data: unknown = { producer: script, dataset: { id: 'dataset' } };
+      let data: unknown = {
+        producer: script,
+        dataset: {
+          id: 'dataset',
+          projectId: 'project',
+          name: 'My source',
+          source: { datascriptId: 'script' },
+        },
+      };
       if (url.endsWith('/python-environment')) {
         data = {
           activeVersion: ready ? 'environment' : null,
@@ -46,29 +55,21 @@ function setup(failure = '', environmentReady = true) {
           (data as { activeVersion: null }).activeVersion = null;
       }
       if (url.endsWith('/runs')) data = { id: 'accepted', status: 'queued' };
-      if (url.endsWith('/datascript-runs/accepted'))
-        data = {
-          id: 'accepted',
-          status: failure === 'run' ? 'failed' : 'completed',
-          error: 'Execution failed',
-        };
       return { ok: true, status: 200, json: async () => data };
     },
   );
   vi.stubGlobal('fetch', fetch);
-  const open = vi.fn(),
-    close = vi.fn(),
+  const close = vi.fn(),
     complete = vi.fn();
   render(
     <Create
       projectId="project"
       connectors={[]}
-      onOpen={open}
       onClose={close}
       onComplete={complete}
     />,
   );
-  return { fetch, open, close, complete, script };
+  return { fetch, close, complete, script };
 }
 
 it.each([true, false])(
@@ -85,26 +86,17 @@ it.each([true, false])(
       fireEvent.submit(form);
       fireEvent.submit(form);
     });
-    expect(screen.getByRole('status').textContent).toContain(
-      'Generazione dataset in corso…',
-    );
-    expect(form.getAttribute('aria-busy')).toBe('true');
-    expect((screen.getByLabelText('Nome') as HTMLInputElement).disabled).toBe(
-      false,
-    );
-    expect(screen.getByLabelText('Nome').closest('fieldset')?.disabled).toBe(
-      true,
-    );
-    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByText('Generazione dataset in corso…')).toBeNull();
+    expect(state.complete).toHaveBeenCalledOnce();
+    const [dataset] = resourceOperations.datasets('project', []);
+    expect(resourceOperations.presentation(dataset).status).toBe('loading');
     const navigate = vi.fn();
     await navigateStudio(navigate);
-    expect(navigate).not.toHaveBeenCalled();
-    expect(state.close).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledOnce();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(4500);
     });
     expect(state.complete).toHaveBeenCalledOnce();
-    expect(state.open).not.toHaveBeenCalled();
     const writes = state.fetch.mock.calls.filter(
       ([, options]) => options?.method === 'POST',
     );
@@ -131,22 +123,23 @@ it('keeps the completed form after a failed save', async () => {
     'My source',
   );
   expect(screen.getByRole('alert').textContent).toContain('Connection lost');
-  expect(state.open).not.toHaveBeenCalled();
   expect(state.complete).not.toHaveBeenCalled();
 });
 
-it.each(['environment', 'submission', 'connection', 'run'])(
-  'opens the saved editor after %s failure without resubmitting',
+it.each(['environment', 'submission'])(
+  'keeps a saved dataset error in its row after %s failure',
   async (failure) => {
     const state = setup(failure);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Crea Dataset' }));
-    });
-    await act(async () => {
       await vi.advanceTimersByTimeAsync(6000);
     });
-    expect(state.open).toHaveBeenCalledWith(state.script, expect.any(String));
-    expect(state.complete).not.toHaveBeenCalled();
+    expect(state.complete).toHaveBeenCalledOnce();
+    const [dataset] = resourceOperations.datasets('project', []);
+    expect(resourceOperations.presentation(dataset)).toMatchObject({
+      status: 'error',
+      error: expect.any(String),
+    });
     expect(
       state.fetch.mock.calls.filter(
         ([url, options]) => url.endsWith('/runs') && options?.method === 'POST',

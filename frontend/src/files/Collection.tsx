@@ -1,3 +1,8 @@
+import {
+  resourceOperations,
+  useResourceOperations,
+  type Upload as UploadRow,
+} from '../hooks/resourceOperations';
 import { fileColumns } from '../components/resourceColumns';
 import { ResourceTable } from '../components/ResourceTable';
 import { createPortal } from 'react-dom';
@@ -14,9 +19,17 @@ export function FileCollection({
   projectId: string;
   actions?: HTMLElement | null;
 }) {
-  const { items, setItems, errors, setErrors, loading, busy, upload } =
-    useFileCollection(projectId);
-  const [deleting, setDeleting] = useState<ProjectFile | null>(null);
+  const {
+    items: serverItems,
+    setItems,
+    errors,
+    setErrors,
+    loading,
+  } = useFileCollection(projectId);
+  const operations = useResourceOperations();
+  const items = operations.files(projectId, serverItems);
+  const busy = items.some((item) => item.status === 'loading');
+  const [deleting, setDeleting] = useState<UploadRow | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const uploadButton = (
     <button
@@ -40,7 +53,7 @@ export function FileCollection({
         onChange={(event) => {
           const selected = Array.from(event.target.files || []);
           event.target.value = '';
-          void upload(selected);
+          operations.upload(projectId, selected);
         }}
       />
       {actions ? createPortal(uploadButton, actions) : uploadButton}
@@ -58,34 +71,40 @@ export function FileCollection({
         loading={loading}
         label="Files"
         items={items}
-        columns={fileColumns<ProjectFile>(
+        columns={fileColumns<UploadRow>(
           (item) => item.name,
           (item) => item.size,
         )}
-        trailing={(item) => (
-          <a
-            className="btn-secondary"
-            href={`/api/v1/files/${item.id}/download`}
-            download
-          >
-            Download
-          </a>
-        )}
-        actions={(item) => [
-          {
-            label: 'Duplica',
-            run: () => {
-              void post<ProjectFile>(
-                `/files/${item.id}/copies`,
-                undefined,
-              ).then(
-                (copied) => setItems((previous) => [...previous, copied]),
-                (error) => setErrors([String(error)]),
-              );
-            },
-          },
-          { label: 'Elimina', run: () => setDeleting(item) },
-        ]}
+        presentation={(item) => item}
+        actions={(item) =>
+          item.status === 'error'
+            ? [
+                { label: 'Riprova', run: () => operations.retryUpload(item) },
+                { label: 'Rimuovi', run: () => operations.removeUpload(item) },
+              ]
+            : item.status === 'loading'
+              ? []
+              : [
+                  {
+                    label: 'Download',
+                    href: `/api/v1/files/${item.id}/download`,
+                  },
+                  {
+                    label: 'Duplica',
+                    run: () => {
+                      void post<ProjectFile>(
+                        `/files/${item.id}/copies`,
+                        undefined,
+                      ).then(
+                        (copied) =>
+                          setItems((previous) => [...previous, copied]),
+                        (error) => setErrors([String(error)]),
+                      );
+                    },
+                  },
+                  { label: 'Elimina', run: () => setDeleting(item) },
+                ]
+        }
       />
       <ConfirmDeleteModal
         isOpen={!!deleting}
@@ -99,6 +118,7 @@ export function FileCollection({
           setItems((previous) =>
             previous.filter((item) => item.id !== deleting.id),
           );
+          operations.removeUpload(deleting);
           setDeleting(null);
         }}
       />
@@ -110,7 +130,6 @@ function useFileCollection(projectId: string) {
   const [items, setItems] = useState<ProjectFile[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     void api<ProjectFile[]>(`/projects/${projectId}/files`, {
@@ -118,6 +137,7 @@ function useFileCollection(projectId: string) {
     })
       .then((items) => {
         if (!controller.signal.aborted) {
+          resourceOperations.reconcileFiles(items);
           setItems(items);
           setLoading(false);
         }
@@ -130,28 +150,5 @@ function useFileCollection(projectId: string) {
       });
     return () => controller.abort();
   }, [projectId]);
-  async function upload(files: File[]) {
-    setBusy(true);
-    setErrors([]);
-    for (const file of files) {
-      try {
-        if (file.size > 256 * 1024 * 1024)
-          throw new Error('Il file supera 256 MiB.');
-        const body = new FormData();
-        body.set('file', file);
-        const item = await api<ProjectFile>(
-          `/projects/${projectId}/files/upload`,
-          { method: 'POST', body },
-        );
-        setItems((previous) => [...previous, item]);
-      } catch (error) {
-        setErrors((previous) => [
-          ...previous,
-          `${file.name}: ${String(error)}`,
-        ]);
-      }
-    }
-    setBusy(false);
-  }
-  return { items, setItems, errors, setErrors, loading, busy, upload };
+  return { items, setItems, errors, setErrors, loading };
 }

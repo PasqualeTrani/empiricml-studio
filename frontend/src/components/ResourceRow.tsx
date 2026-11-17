@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import type { Presentation } from '../hooks/resourceOperations';
+import { LoaderCircle, AlertCircle } from 'lucide-react';
 import type { ResourceColumn } from './ResourceTable';
 
 export interface RowMenu<T> {
@@ -13,20 +13,20 @@ export function ResourceRow<T>({
   columns,
   onOpen,
   onMenu,
-  trailing,
+  presentation = { status: 'ready' },
 }: {
   item: T;
   columns: ResourceColumn<T>[];
   onOpen?: (item: T) => void;
   onMenu: (menu: RowMenu<T>) => void;
-  trailing?: (item: T) => ReactNode;
+  presentation?: Presentation;
 }) {
   return (
     <tr
       tabIndex={0}
       aria-label={String(columns[0].value(item) ?? '')}
       onClick={
-        onOpen
+        onOpen && presentation.status !== 'loading'
           ? (event) => {
               event.currentTarget.focus({ preventScroll: true });
               onOpen(item);
@@ -35,7 +35,7 @@ export function ResourceRow<T>({
       }
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
-        if (event.key === 'Enter') {
+        if (event.key === 'Enter' && presentation.status !== 'loading') {
           event.preventDefault();
           onOpen?.(item);
         }
@@ -64,32 +64,56 @@ export function ResourceRow<T>({
         });
       }}
     >
-      {columns.map((column) => (
+      <ResourceCells
+        item={item}
+        columns={columns}
+        presentation={presentation}
+      />
+    </tr>
+  );
+}
+
+function ResourceCells<T>({
+  item,
+  columns,
+  presentation,
+}: {
+  item: T;
+  columns: ResourceColumn<T>[];
+  presentation: Presentation;
+}) {
+  return (
+    <>
+      {columns.map((column, index) => (
         <td key={column.label}>
-          {column.render ? column.render(item) : (column.value(item) ?? '—')}
+          {index === 0 ? (
+            <>
+              <span className="resource-row-name">
+                {presentation.status === 'loading' && (
+                  <span role="status" aria-label="Caricamento">
+                    <LoaderCircle
+                      className="status-spinner"
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  </span>
+                )}
+                {presentation.status === 'error' && (
+                  <AlertCircle size={16} aria-label="Errore" />
+                )}
+                {column.render ? column.render(item) : column.value(item)}
+              </span>
+              {presentation.error && <p role="alert">{presentation.error}</p>}
+            </>
+          ) : presentation.status === 'ready' ? (
+            column.render ? (
+              column.render(item)
+            ) : (
+              (column.value(item) ?? '—')
+            )
+          ) : null}
         </td>
       ))}
-      <td
-        className="resource-row-actions"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {trailing?.(item)}
-        <button
-          aria-label={`Azioni ${columns[0].value(item)}`}
-          aria-haspopup="menu"
-          onClick={(event) => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            onMenu({
-              item,
-              x: rect.right,
-              y: rect.bottom,
-              trigger: event.currentTarget,
-            });
-          }}
-        >
-          <MoreHorizontal size={18} />
-        </button>
-      </td>
-    </tr>
+    </>
   );
 }

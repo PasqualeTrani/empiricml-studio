@@ -1,3 +1,4 @@
+import './form.css';
 import { useEffect, useState } from 'react';
 import { post } from '../api';
 
@@ -87,15 +88,15 @@ export function DatasetSettingsFields({
       {locked && (
         <p>Partizionamento bloccato dopo la prima generazione riuscita.</p>
       )}
-      <label>
+      <label className="dataset-schedule-toggle">
+        Schedulazione UTC
         <input
           type="checkbox"
           checked={value.cron !== null}
           onChange={(e) =>
             onChange({ ...value, cron: e.target.checked ? '0 0 * * *' : null })
           }
-        />{' '}
-        Schedulazione UTC
+        />
       </label>
       {value.cron !== null && (
         <label>

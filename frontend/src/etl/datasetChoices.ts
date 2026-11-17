@@ -9,5 +9,5 @@ export function datasetChoices(datasets: Dataset[], projectId?: string) {
   );
 }
 export function datasetLabel(dataset: Dataset) {
-  return `${dataset.name} · versione ${dataset.id.slice(0, 8)}`;
+  return dataset.name;
 }

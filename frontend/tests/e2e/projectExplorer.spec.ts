@@ -78,9 +78,9 @@ test('nine sidebar collections show exact sortable columns and modal return pres
     const table = page.getByRole('table', { name, exact: true });
     await expect(table).toBeVisible();
     const headers = await table.getByRole('columnheader').allTextContents();
-    expect(
-      headers.slice(0, -1).map((text) => text.replace('↑', '').trim()),
-    ).toEqual(expected);
+    expect(headers.map((text) => text.replace('↑', '').trim())).toEqual(
+      expected,
+    );
   }
   const table = page.getByRole('table', { name: 'Laboratori', exact: true });
   await table.getByRole('button', { name: /^Nome/ }).click();
@@ -149,4 +149,50 @@ test('dashboard scheduling is unavailable and right click never opens its editor
   await schedule.click({ force: true });
   expect(calls.some((path) => /dashboards\/dashboard/.test(path))).toBe(false);
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('dataset creation loads its form and Python styles before visiting ETL', async ({
+  page,
+}) => {
+  await referenceFixture(page);
+  await page.goto('/');
+  await page.locator('.project-card').click();
+  await page.getByRole('button', { name: 'Dataset', exact: true }).click();
+  await page.getByRole('button', { name: 'Nuovo Dataset' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nuovo Dataset' });
+  for (const height of [800, 360]) {
+    await page.setViewportSize({ width: 1000, height });
+    const form = dialog.locator('form');
+    await expect(form).toBeVisible();
+    expect(
+      await form.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth,
+      ),
+    ).toBe(true);
+    expect(
+      await dialog
+        .getByLabel('Nome', { exact: true })
+        .evaluate(
+          (element) => getComputedStyle(element.parentElement!).flexDirection,
+        ),
+    ).toBe('column');
+    expect(
+      await dialog
+        .locator('.cm-editor')
+        .evaluate((element) => getComputedStyle(element).minHeight),
+    ).toBe('240px');
+    expect(
+      await dialog
+        .getByLabel('Schedulazione UTC', { exact: true })
+        .evaluate(
+          (element) => getComputedStyle(element.parentElement!).flexDirection,
+        ),
+    ).toBe('row');
+    await dialog
+      .getByRole('button', { name: 'Crea Dataset' })
+      .scrollIntoViewIfNeeded();
+    await expect(
+      dialog.getByRole('button', { name: 'Crea Dataset' }),
+    ).toBeInViewport();
+  }
 });

@@ -40,3 +40,35 @@ describe('server workspace', () => {
     );
   });
 });
+
+it('protects browser closure during application-owned uploads and releases it after success', async () => {
+  const { resourceOperations } = await import('./hooks/resourceOperations');
+  let finish!: (response: unknown) => void;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((_url: string, options?: RequestInit) =>
+      options?.method === 'POST'
+        ? new Promise((resolve) => {
+            finish = resolve;
+          })
+        : Promise.resolve({ ok: true, status: 200, json: async () => [] }),
+    ),
+  );
+  render(<App />);
+  await waitFor(() =>
+    expect(screen.queryByText('Caricamento del workspace…')).toBeNull(),
+  );
+  resourceOperations.upload('guard-test', [new File(['data'], 'file.csv')]);
+  expect(
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
+  ).toBe(false);
+  finish({
+    ok: true,
+    status: 201,
+    json: async () => ({ id: 'uploaded', name: 'file.csv' }),
+  });
+  await waitFor(() => expect(resourceOperations.browserBusy).toBe(false));
+  expect(
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
+  ).toBe(true);
+});

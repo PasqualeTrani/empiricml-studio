@@ -1,3 +1,4 @@
+import { ResourceWindow } from '../components/ResourceWindow';
 import { ReactFlowProvider } from '@xyflow/react';
 import {
   act,
@@ -314,15 +315,6 @@ it('renders human-readable node names instead of UUIDs in preview results and fo
         disconnected: ['raw-uuid-def456'],
       }}
       stale={false}
-      runs={[
-        {
-          id: 'job-1',
-          status: 'failed',
-          error: 'Node raw-uuid-abc123: connector missing',
-          createdAt: '2026-10-24T10:00:00Z',
-          result: null,
-        },
-      ]}
       nodes={nodes}
       previewNodeId="raw-uuid-abc123"
     />,
@@ -333,9 +325,8 @@ it('renders human-readable node names instead of UUIDs in preview results and fo
     'Nodi esclusi dall’anteprima: Active Orders',
   );
   expect(container.textContent).toContain('(Sales Feed)');
-  expect(container.textContent).toContain(
-    'Nodo "Sales Feed": connector missing',
-  );
+  expect(container.textContent).not.toContain('connector missing');
+  expect(screen.queryByText(/Cronologia esecuzioni/)).toBeNull();
 });
 
 it('shows every operation in the toolbar and supports drag-and-drop and click addition', () => {
@@ -700,7 +691,7 @@ it('shows only the custom function name and kind on hover and keyboard focus', (
   );
 });
 
-it('returns through the ETL icon only after the unsaved changes guard permits it', async () => {
+it('closes through the window X only after the unsaved changes guard permits it', async () => {
   const { EtlEditor } = await import('./EtlEditor');
   vi.stubGlobal(
     'fetch',
@@ -708,10 +699,14 @@ it('returns through the ETL icon only after the unsaved changes guard permits it
   );
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   const close = vi.fn();
-  render(<EtlEditor initial={initial} projectName="Project" onClose={close} />);
-  const back = screen.getByRole('button', { name: 'Torna a Project' });
-  expect(back.textContent).toBe('');
-  expect(back.querySelector('svg')?.getAttribute('width')).toBe('22');
+  render(
+    <ResourceWindow title="ETL" onClose={close}>
+      <EtlEditor initial={initial} />
+    </ResourceWindow>,
+  );
+  expect(screen.queryByRole('button', { name: 'Torna a Project' })).toBeNull();
+  expect(screen.queryByText(/Cronologia esecuzioni/)).toBeNull();
+  const back = screen.getByRole('button', { name: 'Chiudi finestra' });
   expect(screen.queryByText('Crea il tuo ETL')).toBeNull();
   expect(screen.queryByLabelText('Percorso ETL')).toBeNull();
   fireEvent.change(screen.getByLabelText('Nome ETL'), {
@@ -722,5 +717,43 @@ it('returns through the ETL icon only after the unsaved changes guard permits it
   expect(close).not.toHaveBeenCalled();
   confirm.mockReturnValue(true);
   fireEvent.click(back);
-  expect(close).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
 });
+
+it.each([true, false])(
+  'notifies the collection only when ETL submission is accepted (%s)',
+  async (accepted) => {
+    const onAccepted = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, options?: RequestInit) => {
+        if (options?.method === 'POST') {
+          if (!accepted) throw new Error('Rejected');
+          return response({ id: 'accepted', status: 'queued' });
+        }
+        return response([]);
+      }),
+    );
+    const { result } = renderHook(() => useEtlEditor(initial, '', onAccepted));
+    await act(async () => {
+      await Promise.all([
+        result.current.submit('run', ''),
+        result.current.submit('run', ''),
+      ]);
+    });
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.filter(([, options]) => options?.method === 'POST'),
+    ).toHaveLength(1);
+    if (accepted)
+      expect(onAccepted).toHaveBeenCalledWith(
+        initial,
+        expect.objectContaining({ id: 'accepted' }),
+      );
+    else {
+      expect(onAccepted).not.toHaveBeenCalled();
+      expect(result.current.error).toContain('Rejected');
+    }
+  },
+);

@@ -85,10 +85,8 @@ it('traps focus, handles Escape and refreshes immutable test set association in 
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(document.activeElement).toBe(opener);
   fireEvent.click(opener);
-  await screen.findByRole('option', { name: 'External · versione test' });
-  expect(
-    screen.queryByRole('option', { name: 'Training · versione train' }),
-  ).toBeNull();
+  await screen.findByRole('option', { name: 'External' });
+  expect(screen.queryByRole('option', { name: 'Training' })).toBeNull();
   const submit = screen.getByRole('button', { name: 'Associa test set' });
   expect(submit.hasAttribute('disabled')).toBe(true);
   fireEvent.change(screen.getByLabelText('Dataset di test'), {
@@ -143,7 +141,7 @@ it('keeps errors actionable and blocks dismissal while association is pending', 
   );
   renderDetail();
   fireEvent.click(screen.getByRole('button', { name: 'Aggiungi test set' }));
-  await screen.findByRole('option', { name: 'External · versione test' });
+  await screen.findByRole('option', { name: 'External' });
   fireEvent.change(screen.getByLabelText('Dataset di test'), {
     target: { value: 'test' },
   });

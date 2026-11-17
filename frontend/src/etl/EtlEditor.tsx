@@ -1,5 +1,5 @@
 import { DatasetSettingsFields, defaultSettings } from './DatasetSettings';
-import { Undo2 } from 'lucide-react';
+import { resourceOperations } from '../hooks/resourceOperations';
 import { useRef, useState } from 'react';
 import { EtlResults } from './EtlResults';
 import { EtlWorkspace } from './EtlWorkspace';
@@ -12,18 +12,22 @@ import { useEtlSchemas } from './useEtlSchemas';
 
 export function EtlEditor({
   initial,
-  projectName,
-  onClose,
+  onAccepted,
 }: {
   initial: Etl;
-  projectName: string;
-  onClose: () => void;
+  onAccepted?: () => void;
 }) {
   const [datasets, setDatasets] = useState<ProjectDataset[]>([]);
   const versions = JSON.stringify(
     datasets.map((d) => [d.id, d.currentVersionId]),
   );
-  const editor = useEtlEditor(initial, versions);
+  const editor = useEtlEditor(initial, versions, (etl, job) => {
+    const dataset = datasets.find(
+      (item) => item.id === etl.outputDatasetId || item.source.etlId === etl.id,
+    );
+    if (dataset) resourceOperations.acceptEtl(etl, dataset, job);
+    onAccepted?.();
+  });
   const { etl, setEtl, setError } = editor;
   const schemas = useEtlSchemas(etl.id, etl.definition, versions);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -41,24 +45,6 @@ export function EtlEditor({
 
   return (
     <div className="etl-editor">
-      <div>
-        <button
-          className="editor-back"
-          aria-label={`Torna a ${projectName}`}
-          title={`Torna a ${projectName}`}
-          disabled={editor.busy}
-          onClick={() => {
-            if (
-              window.dispatchEvent(
-                new Event('studio-before-navigate', { cancelable: true }),
-              )
-            )
-              onClose();
-          }}
-        >
-          <Undo2 size={22} aria-hidden="true" />
-        </button>
-      </div>
       <div className="etl-identity" inert={editor.busy}>
         <label>
           Nome ETL
@@ -78,7 +64,7 @@ export function EtlEditor({
           />
         </label>
       </div>
-      <details className="etl-form">
+      <details className="etl-form" inert={editor.busy}>
         <summary>Dataset prodotto: partizioni e schedulazione</summary>
         <DatasetSettingsFields
           value={
@@ -116,16 +102,12 @@ export function EtlEditor({
         <EtlResults
           loading={editor.previewLoading}
           error={editor.previewError}
-          outputName={
-            datasets.find((dataset) => dataset.source.etlId === etl.id)?.name
-          }
           preview={editor.preview?.data}
           stale={
             !!editor.preview &&
             (editor.preview.signature !== editor.signature ||
               (!!selected && editor.preview.nodeId !== selected))
           }
-          runs={editor.runs}
           nodes={etl.definition.nodes}
           previewNodeId={editor.preview?.nodeId || selected}
         />

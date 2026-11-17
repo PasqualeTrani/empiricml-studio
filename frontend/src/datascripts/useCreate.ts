@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { defaultSettings } from '../etl/DatasetSettings';
 import type { ProjectDataset } from '../etl/types';
 import { post } from '../api';
-import { createRun } from './createRun';
+import { resourceOperations } from '../hooks/resourceOperations';
 import { defaults, type Datascript } from './types';
 
 export function useCreate(
   projectId: string,
-  onOpen: (script: Datascript, error: string) => void,
   onComplete: () => void,
   onClose: () => void,
 ) {
@@ -33,7 +32,6 @@ export function useCreate(
     submitting.current = true;
     setBusy(true);
     setError('');
-    let script: Datascript | null = null;
     try {
       const data = new FormData(form);
       const created = await post<{
@@ -45,12 +43,10 @@ export function useCreate(
         ...value,
         datasetSettings,
       });
-      script = created.producer;
-      await createRun(script);
+      void resourceOperations.generate(created.dataset, created.producer);
       onComplete();
     } catch (failure) {
-      if (script) onOpen(script, String(failure));
-      else setError(String(failure));
+      setError(String(failure));
     } finally {
       submitting.current = false;
       setBusy(false);

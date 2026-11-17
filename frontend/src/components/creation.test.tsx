@@ -63,7 +63,7 @@ it('selects only ready nonempty versions from this project and has no upload inp
       onCreateLab={vi.fn()}
     />,
   );
-  await screen.findAllByRole('option', { name: /source · versione ready/ });
+  await screen.findAllByRole('option', { name: /source/ });
   const select = screen.getByLabelText('Dataset', {
     exact: true,
   }) as HTMLSelectElement;

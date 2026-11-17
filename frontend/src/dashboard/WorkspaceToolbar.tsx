@@ -65,6 +65,21 @@ export function WorkspaceToolbar({
         >
           <Copy size={20} />
         </button>
+        <label>
+          Descrizione (opzionale)
+          <input
+            aria-label="Descrizione dashboard"
+            value={state.value.description || ''}
+            disabled={!state.editing || state.locked}
+            maxLength={2000}
+            onChange={(event) =>
+              state.store.edit({
+                ...state.value,
+                description: event.target.value,
+              })
+            }
+          />
+        </label>
         <span role="status">{statuses[state.status]}</span>
       </div>
     </header>

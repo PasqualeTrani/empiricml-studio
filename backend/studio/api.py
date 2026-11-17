@@ -42,6 +42,7 @@ from studio.project_environments import environment as project_environment
 from studio.project_files import router as files_router
 from studio.python_notebook_api import router as python_notebook_router
 from studio.records import records, require
+from studio.resource_copies import router as copies_router
 from studio.schemas import (
     BaseExperimentsInput,
     BestExperimentInput,
@@ -71,6 +72,7 @@ app = FastAPI(
 app.middleware('http')(separate_notebook_origin)
 PREFIX = '/api/v1'
 
+app.include_router(copies_router)
 app.include_router(dataset_router)
 app.include_router(dashboard_router)
 app.include_router(knowledge_router)

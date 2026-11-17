@@ -2,13 +2,13 @@
 
 A private workspace for tabular regression and binary classification experiments
 on CPU, using EmpiricML, scikit-learn, XGBoost, LightGBM and CatBoost.
-The interface is in Italian and uses a single dark theme.
+The Italian interface uses a dark theme.
 
-Each project has three sections:
+Each project has nine collections in its icon sidebar:
 
-- **Data:** connections, partitioned Datasets, ETL pipelines and dashboards.
-- **Machine Learning:** laboratories, experiments, comparisons and results.
-- **Knowledge:** Files, Docs, Schema and Python Notebook collections.
+- **Connections, Dataset, ETL and Dashboard:** data sources, processing and analysis.
+- **Laboratories:** experiments, comparisons and results.
+- **Files, Docs, Schema and Notebook:** project resources in sortable tables.
 
 Studio runs a React frontend, FastAPI backend, background workers and Jupyter
 services through Docker Compose. SQLite and named volumes preserve your work.
@@ -49,15 +49,13 @@ make down
 
 ## Main workflow
 
-1. Create a project. Open **Data** → **Dataset** → **Nuovo Dataset**. Choose **Codice Libero**,
-   **Connessione** or **File Locale**. **Crea Dataset** saves, waits for Python and runs once to publish a Dataset, then returns to the collection. Later runs use **Esegui** in the editor.
-2. Build an ETL from the node catalog when data needs preparation. Configure
-   transformations, inspect previews and publish a Dataset version.
-3. Open **Machine Learning** and create a laboratory. Select the Dataset,
+1. Create a project. Open **Dataset** → **Nuovo Dataset**. Choose **Codice Libero**,
+   **Connessione** or **File Locale**. **Crea Dataset** saves and generates data; **Esegui** refreshes it later.
+2. Build ETL transformations from the catalog, inspect previews and publish output.
+3. Open **Laboratori** and create a laboratory. Select the Dataset,
    prediction target, validation protocol and metrics; optionally attach an
    external test Dataset. Training data and protocol are fixed.
-4. Create an experiment. Add preprocessing, features, algorithms and target
-   transformations from the catalog. Launch individual configurations, baseline
+4. Create experiments with preprocessing, features, algorithms and target transformations. Launch individual configurations, baseline
    models or hyperparameter searches and follow their queued/running status.
 5. Inspect completed results, compare experiments and select a laboratory Best.
    Follow-up actions reuse configurations, calculate importance or select features.
@@ -75,17 +73,19 @@ def main():
 **Esegui** saves the draft and snapshots code, connection settings and the project's Python environment. **Librerie** manages packages shared with notebooks. Runs create
 partitions of the same Dataset; failures preserve published data. Deleting an unused
 Dataset also deletes its internal Datascript. References from consumers block deletion.
-Python stays editable. Source changes regenerate untouched templates; customized code requires confirmation. File mode selects CSV, Parquet or Excel from Knowledge → Files. Use `studio_datascript.read_sql(alias, query)`, `read_file(alias, path, **options)` for S3,
+Python stays editable. Source changes regenerate untouched templates; customized code requires confirmation. File mode selects CSV, Parquet or Excel from Files. Use `studio_datascript.read_sql(alias, query)`, `read_file(alias, path, **options)` for S3,
 or `read_project_file(alias, **options)` with explicitly associated resources. Files persist across runs; SQLite retains read-only `sources/`. Optional five-field cron schedules run in UTC; missed or busy starts are logged and skipped.
 Runs use private containers and a public HTTP/HTTPS filtering proxy. Defaults: 300 seconds, one CPU, 1 GiB; see [Compose](compose.yaml).
 Results include cross-validation and external test scores; undefined scores stay empty.
 Restarting services interrupts active jobs without retrying; queued jobs remain queued.
-Dataset pages contain **Alberatura** and **Anteprima**: an expandable file tree and the first five rows of one uniformly selected file. Refresh selects again. Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
+Dataset pages contain **Alberatura** and **Anteprima**: a folder table with breadcrumbs and the first five rows of the selected file. The default preview uses the latest partition. Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
 autosave; **Aggiorna dati** refreshes snapshots. Jobs and dependencies block deletion.
 Datasets overwrite `data.parquet`, append `v1/data.parquet`, `v2/data.parquet`, etc., or overwrite a UTC time partition (`YYYY/MM/DD/HH/mm/data.parquet`, with selectable depth). Partitions use actual start time; mode and granularity lock after first success. ETL outputs share these settings.
-Consumers default to **Ultima partizione**. **Tutte le partizioni** concatenates in ascending order without deduplication or schema conversion. Immutable snapshots preserve consumer data but add storage beyond the tree's decimal MB total; reading all partitions adds I/O. No retry, catch-up, retention or downstream launch.
+Consumers default to **Ultima partizione**. **Tutte le partizioni** concatenates ordered partitions without deduplication or conversion. Immutable snapshots consume storage beyond the tree's decimal MB total. No retry, catch-up, retention or downstream launch.
 
-### Knowledge
+Tables retain their state beneath detail windows. Row menus offer copying, scheduling and deletion. Dataset copies include producers and partitions; ETL copies have empty outputs. Copies exclude jobs and schedules. Dashboard schedules and laboratory duplication are unavailable.
+
+### Project resources
 
 - **Files:** upload any format (256 MiB per file), download or delete attachments.
   Duplicate names never replace files; Datascript references block deletion.

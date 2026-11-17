@@ -1,5 +1,5 @@
 import { projectDataset } from './datasetFixture';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { addFeature, addModel, launch } from './canvasActions';
 import { removeLaboratory } from './canvasLaboratory';
 
@@ -65,11 +65,9 @@ for (const viewport of [{ width: 1440, height: 1000 }]) {
       .locator('.project-card')
       .filter({ hasText: `${project.name}` })
       .click();
+    await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
     await page
-      .getByRole('tab', { name: 'Machine Learning', exact: true })
-      .click();
-    await page
-      .locator('.laboratory-card')
+      .locator('table[aria-label=Laboratori] tbody tr')
       .filter({ hasText: 'External validation' })
       .click();
 
@@ -149,7 +147,7 @@ for (const viewport of [{ width: 1440, height: 1000 }]) {
     await expect(compact).toHaveAttribute('aria-checked', 'true');
     await page.getByRole('button', { name: project.name, exact: true }).click();
     await page
-      .locator('.laboratory-card')
+      .locator('table[aria-label=Laboratori] tbody tr')
       .filter({ hasText: 'External validation' })
       .click();
     await expect(compact).toHaveAttribute('aria-checked', 'false');

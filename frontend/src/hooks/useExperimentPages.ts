@@ -18,27 +18,34 @@ export function useExperimentPages() {
     updateBusy(value);
   };
   const origin = useRef<
-    { element: HTMLElement | null; scroll: number } | undefined
+    | {
+        element: HTMLElement | null;
+        scroll: number;
+        container: HTMLElement | null;
+      }
+    | undefined
   >(undefined);
   const open = (next: ExperimentPage) => {
     if (sending.current) return;
     if (!page)
       origin.current = {
         element: document.activeElement as HTMLElement | null,
-        scroll: window.scrollY,
+        scroll:
+          document.querySelector('.resource-window-content')?.scrollTop ??
+          window.scrollY,
+        container: document.querySelector<HTMLElement>(
+          '.resource-window-content',
+        ),
       };
     setPage(next);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    scrollToPosition(origin.current, 0);
   };
   const close = () => {
     if (sending.current) return;
     setPage(undefined);
     requestAnimationFrame(() => {
       origin.current?.element?.focus({ preventScroll: true });
-      window.scrollTo({
-        top: origin.current?.scroll || 0,
-        behavior: 'instant',
-      });
+      scrollToPosition(origin.current);
     });
   };
   return {
@@ -56,4 +63,13 @@ export function useExperimentPages() {
       navigate();
     },
   };
+}
+
+function scrollToPosition(
+  origin?: { container: HTMLElement | null; scroll: number },
+  offset?: number,
+) {
+  const top = offset ?? origin?.scroll ?? 0;
+  if (origin?.container) origin.container.scrollTop = top;
+  else window.scrollTo({ top, behavior: 'instant' });
 }

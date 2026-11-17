@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('Knowledge Files uploads arbitrary duplicates, downloads bytes and deletes independently', async ({
   page,
@@ -15,8 +15,8 @@ test('Knowledge Files uploads arbitrary duplicates, downloads bytes and deletes 
       .locator('.project-card')
       .filter({ hasText: project.name })
       .click();
-    await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-    await page.getByRole('tab', { name: 'Files', exact: true }).click();
+    await page.getByRole('button', { name: 'Docs', exact: true }).click();
+    await page.getByRole('button', { name: 'Files', exact: true }).click();
     await page.getByLabel('Carica file').setInputFiles([
       {
         name: 'attachment',
@@ -45,15 +45,16 @@ test('Knowledge Files uploads arbitrary duplicates, downloads bytes and deletes 
       .locator('.project-card')
       .filter({ hasText: project.name })
       .click();
-    await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-    await page.getByRole('tab', { name: 'Files', exact: true }).click();
+    await page.getByRole('button', { name: 'Docs', exact: true }).click();
+    await page.getByRole('button', { name: 'Files', exact: true }).click();
     await expect(
       page.getByRole('link', { name: 'Download', exact: true }),
     ).toHaveCount(2);
     await page
-      .getByRole('button', { name: 'Elimina file attachment' })
+      .getByRole('button', { name: 'Azioni attachment' })
       .first()
       .click();
+    await page.getByRole('menuitem', { name: 'Elimina', exact: true }).click();
     await page.getByRole('button', { name: 'Elimina definitivamente' }).click();
     await expect(
       page.getByRole('link', { name: 'Download', exact: true }),

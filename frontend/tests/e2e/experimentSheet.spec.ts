@@ -1,4 +1,4 @@
-import { expect, test, Page, Locator } from '@playwright/test';
+import { expect, test, Page, Locator } from './test';
 import { referenceFixture } from './referenceFixture';
 import {
   addCanvasItem,
@@ -51,10 +51,8 @@ async function sheet(
   );
   await page.goto('/');
   await page.locator('.project-card').click();
-  await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
-  await page.locator('.laboratory-card').click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
+  await page.locator('table[aria-label=Laboratori] tbody tr').click();
   await page
     .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
     .click();
@@ -258,7 +256,9 @@ test('commits algorithm order but only displays feature order, cancels invalid d
     features.first(),
     true,
   );
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('[role=dialog]:not(.resource-window)')).toHaveCount(
+    0,
+  );
   await drag(
     page,
     page

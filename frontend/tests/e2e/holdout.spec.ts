@@ -6,7 +6,7 @@ import {
   closeCatalog,
   confirmCanvas,
 } from './canvasActions';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 for (const width of [1280]) {
   test(`saved-model selection and external test at ${width}px`, async ({
@@ -52,10 +52,10 @@ for (const width of [1280]) {
         .filter({ hasText: `Holdout ${width}` })
         .click();
       await page
-        .getByRole('tab', { name: 'Machine Learning', exact: true })
+        .getByRole('button', { name: 'Laboratori', exact: true })
         .click();
       await page
-        .locator('.laboratory-card')
+        .locator('table[aria-label=Laboratori] tbody tr')
         .filter({ hasText: 'Holdout flow' })
         .click();
       await page.getByRole('button', { name: 'Aggiungi test set' }).click();
@@ -128,10 +128,10 @@ for (const width of [1280]) {
         .filter({ hasText: `Holdout ${width}` })
         .click();
       await page
-        .getByRole('tab', { name: 'Machine Learning', exact: true })
+        .getByRole('button', { name: 'Laboratori', exact: true })
         .click();
       await page
-        .locator('.laboratory-card')
+        .locator('table[aria-label=Laboratori] tbody tr')
         .filter({ hasText: 'Holdout flow' })
         .click();
       await page

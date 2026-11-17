@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
 
 test('Best persists, copies reset execution options, and confirmed deletion clears the medal', async ({
@@ -31,11 +31,9 @@ test('Best persists, copies reset execution options, and confirmed deletion clea
       .locator('.project-card')
       .filter({ hasText: project.name })
       .click();
+    await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
     await page
-      .getByRole('tab', { name: 'Machine Learning', exact: true })
-      .click();
-    await page
-      .locator('.laboratory-card')
+      .locator('table[aria-label=Laboratori] tbody tr')
       .filter({ hasText: lab.name })
       .click();
     await page

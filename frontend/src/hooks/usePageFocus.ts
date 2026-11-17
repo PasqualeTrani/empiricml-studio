@@ -1,5 +1,5 @@
 import { RefObject, useEffect, useRef } from 'react';
-import { hasOpenModal } from './modalStack';
+import { hasOperationalModal } from './modalStack';
 
 // Pages allow normal tab navigation. Nested dialogs and dragging own Escape first.
 export function usePageFocus(
@@ -15,10 +15,14 @@ export function usePageFocus(
     if (!active) return;
     const previous = document.activeElement as HTMLElement | null;
     const timer = setTimeout(() => {
-      if (!hasOpenModal()) focus.current?.focus();
+      if (!hasOperationalModal()) focus.current?.focus();
     }, 50);
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || hasOpenModal())
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        hasOperationalModal()
+      )
         return;
       event.preventDefault();
       back.current();

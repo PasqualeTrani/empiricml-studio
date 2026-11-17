@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 async function openFlow(page: Page, count = 3) {
   await page.goto('/');
@@ -6,9 +6,9 @@ async function openFlow(page: Page, count = 3) {
     .locator('.project-card')
     .filter({ hasText: 'Canvas annotations verification' })
     .click();
-  await page.getByRole('tab', { name: /^ETL/ }).click();
+  await page.getByRole('button', { name: /^ETL/ }).click();
   await page
-    .locator('.etl-resource-grid article')
+    .locator('.resource-table:visible tbody tr')
     .filter({ hasText: 'Annotated draft' })
     .click();
   await expect(page.locator('.etl-diagram-node')).toHaveCount(count);
@@ -65,7 +65,9 @@ test('annotations persist, follow live reorder and group translation, and keep s
     const viewport = canvas.locator('.react-flow__viewport');
     const transform = await viewport.getAttribute('style');
     await first.dblclick();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(
+      page.locator('[role=dialog]:not(.resource-window)'),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Annulla', exact: true }).click();
     await expect(viewport).toHaveAttribute('style', transform!);
     await first.click();

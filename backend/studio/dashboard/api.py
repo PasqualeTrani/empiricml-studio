@@ -55,7 +55,11 @@ def save(identifier: str, body: Save):
                 db,
                 record,
                 body,
-                {'title': body.title, 'draft': body.draft.model_dump()},
+                {
+                    'title': body.title,
+                    'description': body.description,
+                    'draft': body.draft.model_dump(),
+                },
             )
         )
 
@@ -114,9 +118,18 @@ async def publish(identifier: str, body: Publish, request: Request):
 
 
 @router.post('/dashboards/{identifier}/copies', status_code=201)
-def duplicate(identifier: str, body: Copy):
+def duplicate(identifier: str, body: Copy | None = None):
     with session() as db:
         db.execute(text('BEGIN IMMEDIATE'))
+        if body is None:
+            from studio.resource_copies import copy_name
+
+            original = require(db, identifier, 'dashboard')
+            body = Copy(
+                title=copy_name(db, original, 'title'),
+                definition=original.data['draft'],
+                description=original.data.get('description', ''),
+            )
         return storage.duplicate(db, identifier, body)
 
 

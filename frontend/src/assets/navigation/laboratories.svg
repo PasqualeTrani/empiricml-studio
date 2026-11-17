@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+<defs>
+
+<linearGradient id="gWarm" x1="140" y1="120" x2="870" y2="910" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="35%" stop-color="#da9f93"/>
+  <stop offset="70%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBorder" x1="180" y1="140" x2="860" y2="920" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#da9f93"/>
+  <stop offset="78%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBody" x1="220" y1="180" x2="820" y2="880" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="28%" stop-color="#da9f93"/>
+  <stop offset="65%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gDark" x1="220" y1="200" x2="820" y2="850" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gLightVert" x1="512" y1="120" x2="512" y2="930" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</linearGradient>
+<radialGradient id="gNodeLight" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</radialGradient>
+<radialGradient id="gNodeDark" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</radialGradient>
+
+</defs>
+
+<path d="M370 176 H654 Q688 176 688 210 V364 Q688 388 698 408 L838 684 Q868 744 829 800 Q801 840 739 840 H285 Q223 840 195 800 Q156 744 186 684 L326 408 Q336 388 336 364 V210 Q336 176 370 176 Z" fill="url(#gBody)"/>
+<path d="M404 220 H620 Q644 220 644 244 V352 Q644 387 658 412 L780 656 Q800 696 773 730 Q754 754 710 754 H314 Q270 754 251 730 Q224 696 244 656 L366 412 Q380 387 380 352 V244 Q380 220 404 220 Z" fill="#000b29"/>
+<path d="M266 650 C370 700 490 610 602 620 C672 627 725 658 779 708 L779 708 C761 740 744 754 710 754 H314 C270 754 251 730 244 716 C250 697 257 674 266 650 Z" fill="url(#gDark)"/>
+<path d="M258 658 C370 710 487 612 598 622 C668 629 723 659 781 708" stroke="#ebd4cb" stroke-width="26" fill="none" stroke-linecap="round"/>
+<circle cx="488" cy="532" r="52" fill="url(#gNodeLight)"/>
+<circle cx="576" cy="438" r="32" fill="url(#gNodeLight)"/>
+<rect x="318" y="148" width="388" height="72" rx="36" fill="#ebd4cb"/>
+
+</svg>

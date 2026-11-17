@@ -1,7 +1,6 @@
 """Project datasets own immutable versions produced by Datascripts and ETLs."""
 
 import os
-import random
 from copy import deepcopy
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -301,13 +300,21 @@ def snapshot(db, project_id, selection):
     )
 
 
-def preview(db, record):
+def preview(db, record, version_id=None):
     import polars as pl
 
     partitions = record.data.get('partitions', [])
     if not partitions:
+        if version_id:
+            raise HTTPException(404, 'Current dataset partition not found')
         return None
-    partition = random.choice(partitions)
+    partition = (
+        next((p for p in partitions if p['versionId'] == version_id), None)
+        if version_id
+        else ordered(partitions)[-1]
+    )
+    if partition is None:
+        raise HTTPException(404, 'Current dataset partition not found')
     version = require(db, partition['versionId'], 'dataset').data
     from studio.serialization import json_safe
 

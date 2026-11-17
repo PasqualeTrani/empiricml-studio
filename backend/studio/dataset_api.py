@@ -72,9 +72,9 @@ def tree(identifier: str):
 
 
 @router.get('/project-datasets/{identifier}/preview')
-def random_preview(identifier: str):
+def dataset_preview(identifier: str, versionId: str | None = None):
     with session() as db:
-        return preview(db, require(db, identifier, 'project-dataset'))
+        return preview(db, require(db, identifier, 'project-dataset'), versionId)
 
 
 @router.post('/projects/{identifier}/dataset-snapshots')

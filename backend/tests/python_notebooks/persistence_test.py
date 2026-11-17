@@ -41,9 +41,20 @@ def test_standard_document_roundtrip_and_summary_only(project):
         assert notebooks.content_path(record).suffix == '.ipynb'
         assert 'contentPath' not in notebooks.collection(db, project)[0]
         assert 'cells' not in notebooks.collection(db, project)[0]
+        original_path = notebooks.content_path(record)
+        assert (
+            notebooks.collection(db, project)[0]['sizeBytes']
+            == original_path.stat().st_size
+        )
         result = notebooks.save(db, record.id, 1, {'document': document('value = 43')})
         assert result['revision'] == 2
     with session() as db:
+        current = require(db, created['id'])
+        assert original_path.exists()
+        assert (
+            notebooks.collection(db, project)[0]['sizeBytes']
+            == notebooks.content_path(current).stat().st_size
+        )
         with pytest.raises(HTTPException) as conflict:
             notebooks.save(db, created['id'], 1, {'document': document('stale')})
         assert conflict.value.status_code == 409

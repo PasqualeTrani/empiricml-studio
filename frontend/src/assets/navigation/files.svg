@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+<defs>
+
+<linearGradient id="gWarm" x1="140" y1="120" x2="870" y2="910" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="35%" stop-color="#da9f93"/>
+  <stop offset="70%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBorder" x1="180" y1="140" x2="860" y2="920" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#da9f93"/>
+  <stop offset="78%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBody" x1="220" y1="180" x2="820" y2="880" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="28%" stop-color="#da9f93"/>
+  <stop offset="65%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gDark" x1="220" y1="200" x2="820" y2="850" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gLightVert" x1="512" y1="120" x2="512" y2="930" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</linearGradient>
+<radialGradient id="gNodeLight" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</radialGradient>
+<radialGradient id="gNodeDark" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</radialGradient>
+
+</defs>
+
+<path d="M390 238 Q420 238 450 238 H512 Q546 238 570 262 L598 290 Q616 306 644 306 H776 Q820 306 820 350 V540 Q820 584 776 584 H404 Q360 584 360 540 V310 Q360 238 390 238 Z" fill="#890620"/>
+<path d="M304 308 Q334 308 364 308 H436 Q470 308 494 332 L522 360 Q540 376 568 376 H724 Q768 376 768 420 V626 Q768 670 724 670 H318 Q274 670 274 626 V380 Q274 308 304 308 Z" fill="url(#gBody)"/>
+<path d="M214 384 Q244 384 274 384 H364 Q398 384 422 408 L450 436 Q468 452 496 452 H678 Q722 452 722 496 V732 Q722 776 678 776 H228 Q184 776 184 732 V456 Q184 384 214 384 Z" fill="url(#gLightVert)"/>
+
+</svg>

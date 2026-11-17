@@ -257,6 +257,13 @@ describe('diagram geometry', () => {
     editor.setAttribute('contenteditable', 'true');
     expect(textTarget(editor)).toBe(true);
     expect(textTarget(document.createElement('button'))).toBe(false);
+    const window = document.createElement('section');
+    window.setAttribute('role', 'dialog');
+    window.className = 'resource-window';
+    const canvas = window.appendChild(document.createElement('button'));
+    expect(textTarget(canvas)).toBe(false);
+    window.className = 'editor-overlay';
+    expect(textTarget(canvas)).toBe(true);
   });
   it('renders symbol toolbar modes and contextual element character style menu', () => {
     const diagram = addElement(

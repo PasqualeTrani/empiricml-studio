@@ -1,4 +1,4 @@
-import { expect, test, Page, TestInfo } from '@playwright/test';
+import { expect, test, Page, TestInfo } from './test';
 import { waitForPreview } from './canvasActions';
 import { referenceFixture, referenceProject } from './referenceFixture';
 
@@ -33,15 +33,13 @@ for (const viewport of [
     await capture(page, info, 'projects');
     await page.locator('.project-card').click();
     await capture(page, info, 'project-data');
-    await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
+    await page.getByRole('button', { name: 'Docs', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Docs' })).toBeVisible();
     await capture(page, info, 'project-knowledge');
-    await page
-      .getByRole('tab', { name: 'Machine Learning', exact: true })
-      .click();
+    await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
     await capture(page, info, 'project-ml');
     await page
-      .locator('.laboratory-card')
+      .locator('table[aria-label=Laboratori] tbody tr')
       .filter({ hasText: 'Fotball' })
       .click();
     await capture(page, info, 'laboratory');
@@ -99,8 +97,6 @@ test('long names and many cards remain contained', async ({ page }, info) => {
   await referenceFixture(page, project);
   await page.goto('/');
   await page.locator('.project-card').click();
-  await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await capture(page, info, 'long-names');
 });

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+<defs>
+
+<linearGradient id="gWarm" x1="140" y1="120" x2="870" y2="910" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="35%" stop-color="#da9f93"/>
+  <stop offset="70%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBorder" x1="180" y1="140" x2="860" y2="920" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#da9f93"/>
+  <stop offset="78%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBody" x1="220" y1="180" x2="820" y2="880" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="28%" stop-color="#da9f93"/>
+  <stop offset="65%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gDark" x1="220" y1="200" x2="820" y2="850" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gLightVert" x1="512" y1="120" x2="512" y2="930" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</linearGradient>
+<radialGradient id="gNodeLight" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</radialGradient>
+<radialGradient id="gNodeDark" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</radialGradient>
+
+</defs>
+
+<path d="M286 186 H626 Q657 186 678 207 L786 315 Q808 337 808 368 V796 Q808 838 766 838 H286 Q244 838 244 796 V228 Q244 186 286 186 Z" fill="url(#gBody)"/>
+<path d="M626 186 V314 Q626 358 670 358 H808" fill="url(#gLightVert)"/>
+<rect x="340" y="430" width="356" height="38" rx="19" fill="#ebd4cb"/>
+<rect x="340" y="540" width="294" height="38" rx="19" fill="#ebd4cb"/>
+<rect x="340" y="650" width="220" height="38" rx="19" fill="#ebd4cb"/>
+
+</svg>

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { referenceFixture, referenceProject } from './referenceFixture';
 import { addFeature, addModel, waitForPreview } from './canvasActions';
 
@@ -6,10 +6,11 @@ async function enter(page: import('@playwright/test').Page) {
   await referenceFixture(page);
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: 'Fotball' }).click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
+    .locator('table[aria-label=Laboratori] tbody tr')
+    .filter({ hasText: 'Fotball' })
     .click();
-  await page.locator('.laboratory-card').filter({ hasText: 'Fotball' }).click();
 }
 
 test('returns from both pages with laboratory search, sort, selection, compact mode and focus intact', async ({
@@ -92,7 +93,7 @@ test('blocks navbar and page dismissal during a submission and restores navigati
   });
   await page.getByRole('button', { name: 'Lancia Esperimento' }).click();
   const home = page.getByRole('button', {
-    name: 'EmpiricML Studio - Torna ai Progetti',
+    name: 'Chiudi finestra',
   });
   await expect(home).toBeDisabled();
   await expect(
@@ -106,7 +107,5 @@ test('blocks navbar and page dismissal during a submission and restores navigati
   await expect(page.getByRole('alert')).toContainText('Launch rejected');
   await expect(home).toBeEnabled();
   await home.click();
-  await expect(
-    page.getByRole('heading', { name: 'I tuoi progetti' }),
-  ).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Laboratori' })).toBeVisible();
 });

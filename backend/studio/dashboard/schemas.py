@@ -154,11 +154,13 @@ class Definition(Contract):
 
 
 class Create(Contract):
+    description: str = Field(default='', max_length=2000)
     title: str = Field(min_length=1, max_length=200)
     datasetIds: list[str] = Field(min_length=1, max_length=30)
 
 
 class Save(Contract):
+    description: str = Field(default='', max_length=2000)
     title: str = Field(min_length=1, max_length=200)
     draft: Definition
     revision: int = Field(ge=1)
@@ -171,6 +173,7 @@ class Publish(Contract):
 
 
 class Copy(Contract):
+    description: str = Field(default='', max_length=2000)
     title: str = Field(min_length=1, max_length=200)
     definition: Definition
 

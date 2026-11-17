@@ -144,7 +144,7 @@ export function handleWorkspaceKey(
     !state.editing ||
     state.locked ||
     target.closest(
-      'input, textarea, select, [contenteditable="true"], [role="dialog"]',
+      'input, textarea, select, [contenteditable="true"], [role="dialog"]:not(.resource-window)',
     )
   )
     return;
@@ -171,6 +171,7 @@ export async function duplicateDashboard(
       body: JSON.stringify({
         title: `${state.value.title} — copia`,
         definition: state.definition,
+        description: state.value.description || '',
       }),
     });
     onOpen(openForEditing(copy));

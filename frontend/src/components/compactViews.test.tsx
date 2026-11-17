@@ -61,7 +61,7 @@ it.each(['', '   ', 'Saved project description'])(
   },
 );
 
-it('opens laboratories by clicking the card in Machine Learning section and isolates delete', () => {
+it('opens laboratory rows and isolates context actions', () => {
   const open = vi.fn(),
     remove = vi.fn();
   render(
@@ -73,30 +73,34 @@ it('opens laboratories by clicking the card in Machine Learning section and isol
             id: 'lab',
             name: 'Lab',
             description: '',
-            metrics: ['RMSE'],
+            metrics: ['RMSE', 'MAE'],
+            comparisonMode: 'statistical',
+            comparisonDetail: 'Test di permutazione',
+            alpha: 0.05,
+            permutations: 200,
+            allowedWorseFolds: 0,
             experiments: [{ status: 'completed' }, { status: 'running' }],
           } as Laboratory,
         ],
       }}
-      initialSection="ml"
+      initialSection="labs"
       onBack={vi.fn()}
       onSelectLab={open}
       onOpenNewLab={vi.fn()}
       onDeleteLab={remove}
     />,
   );
-  const card = screen
-    .getByRole('heading', { name: 'Lab' })
-    .closest('.laboratory-card')!;
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Elimina laboratorio Lab' }),
+  const row = screen.getByRole('row', { name: 'Lab' });
+  expect(row.textContent).toContain('RMSE, MAE');
+  expect(row.textContent).toContain(
+    'Test di permutazione; Alpha: 5%; Permutazioni: 200; Fold peggiori consentiti: 0',
   );
+  fireEvent.contextMenu(row);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Elimina' }));
   expect(remove).toHaveBeenCalledWith('lab');
   expect(open).not.toHaveBeenCalled();
-  fireEvent.click(card);
+  fireEvent.click(row);
   expect(open).toHaveBeenCalledWith('lab');
-  expect(screen.getByText('1 completati')).toBeTruthy();
-  expect(screen.getByText('1 in corso')).toBeTruthy();
 });
 
 it('labels result timestamps once and keeps missing values empty', () => {

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+<defs>
+
+<linearGradient id="gWarm" x1="140" y1="120" x2="870" y2="910" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="35%" stop-color="#da9f93"/>
+  <stop offset="70%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBorder" x1="180" y1="140" x2="860" y2="920" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#da9f93"/>
+  <stop offset="78%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBody" x1="220" y1="180" x2="820" y2="880" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="28%" stop-color="#da9f93"/>
+  <stop offset="65%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gDark" x1="220" y1="200" x2="820" y2="850" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gLightVert" x1="512" y1="120" x2="512" y2="930" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</linearGradient>
+<radialGradient id="gNodeLight" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</radialGradient>
+<radialGradient id="gNodeDark" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</radialGradient>
+
+</defs>
+
+<rect x="112" y="172" width="800" height="680" rx="92" fill="url(#gBorder)"/>
+<rect x="158" y="218" width="708" height="588" rx="72" fill="#000b29"/>
+<path d="M260 442 A164 164 0 0 1 530 442" stroke="url(#gBody)" stroke-width="42" fill="none" stroke-linecap="round"/>
+<line x1="395" y1="442" x2="492" y2="345" stroke="#ebd4cb" stroke-width="28" stroke-linecap="round"/>
+<circle cx="395" cy="442" r="40" fill="url(#gNodeLight)"/>
+<polyline points="258,624 410,520 516,576 648,474 790,366" fill="none" stroke="#ebd4cb" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="258" cy="624" r="34" fill="url(#gNodeLight)"/>
+<circle cx="410" cy="520" r="34" fill="url(#gNodeLight)"/>
+<circle cx="516" cy="576" r="34" fill="url(#gNodeLight)"/>
+<circle cx="648" cy="474" r="34" fill="url(#gNodeLight)"/>
+<circle cx="790" cy="366" r="34" fill="url(#gNodeLight)"/>
+<line x1="426" y1="730" x2="832" y2="730" stroke="#ebd4cb" stroke-width="24" stroke-linecap="round"/>
+<rect x="436" y="622" width="86" height="108" rx="18" fill="url(#gBody)"/>
+<rect x="554" y="576" width="86" height="154" rx="18" fill="url(#gBody)"/>
+<rect x="672" y="514" width="86" height="216" rx="18" fill="url(#gBody)"/>
+<rect x="790" y="432" width="86" height="298" rx="18" fill="url(#gDark)"/>
+
+</svg>

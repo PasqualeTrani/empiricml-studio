@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+<defs>
+
+<linearGradient id="gWarm" x1="140" y1="120" x2="870" y2="910" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="35%" stop-color="#da9f93"/>
+  <stop offset="70%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBorder" x1="180" y1="140" x2="860" y2="920" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#da9f93"/>
+  <stop offset="78%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gBody" x1="220" y1="180" x2="820" y2="880" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="28%" stop-color="#da9f93"/>
+  <stop offset="65%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gDark" x1="220" y1="200" x2="820" y2="850" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</linearGradient>
+<linearGradient id="gLightVert" x1="512" y1="120" x2="512" y2="930" gradientUnits="userSpaceOnUse">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</linearGradient>
+<radialGradient id="gNodeLight" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="55%" stop-color="#da9f93"/>
+  <stop offset="100%" stop-color="#b6465f"/>
+</radialGradient>
+<radialGradient id="gNodeDark" cx="35%" cy="25%" r="75%">
+  <stop offset="0%" stop-color="#ebd4cb"/>
+  <stop offset="45%" stop-color="#b6465f"/>
+  <stop offset="100%" stop-color="#890620"/>
+</radialGradient>
+
+</defs>
+
+<rect x="64" y="340" width="260" height="260" rx="64" fill="#ebd4cb"/>
+<rect x="382" y="332" width="260" height="276" rx="64" fill="url(#gLightVert)"/>
+<rect x="700" y="340" width="260" height="260" rx="64" fill="#ebd4cb"/>
+<path d="M346 470 H418" stroke="#ebd4cb" stroke-width="34" stroke-linecap="round"/>
+<path d="M401 435 L443 470 L401 505" stroke="#ebd4cb" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M664 470 H736" stroke="#ebd4cb" stroke-width="34" stroke-linecap="round"/>
+<path d="M719 435 L761 470 L719 505" stroke="#ebd4cb" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+<ellipse cx="194" cy="420" rx="74" ry="30" fill="url(#gDark)"/>
+<path d="M120 420 V530 C120 560 153 584 194 584 C235 584 268 560 268 530 V420" fill="url(#gDark)"/>
+<path d="M120 470 C120 502 153 526 194 526 C235 526 268 502 268 470" stroke="#ebd4cb" stroke-width="18" fill="none"/>
+<path d="M120 526 C120 558 153 582 194 582 C235 582 268 558 268 526" stroke="#ebd4cb" stroke-width="18" fill="none"/>
+
+<g transform="translate(512 470)">
+  <circle r="40" fill="url(#gDark)"/>
+  <g fill="#ebd4cb">
+    <circle r="110" opacity="0"/>
+    <path d="M0-94 a18 18 0 0 1 18 18 v12 a18 18 0 0 0 9 16 l10 6 a18 18 0 0 0 18 1 l10-6 a18 18 0 0 1 25 7 l18 31 a18 18 0 0 1-7 25 l-10 6 a18 18 0 0 0-9 15v12a18 18 0 0 0 9 16l10 6a18 18 0 0 1 7 25l-18 31a18 18 0 0 1-25 7l-10-6a18 18 0 0 0-18 1l-10 6a18 18 0 0 0-9 16v12a18 18 0 0 1-18 18h-36a18 18 0 0 1-18-18v-12a18 18 0 0 0-9-16l-10-6a18 18 0 0 0-18-1l-10 6a18 18 0 0 1-25-7l-18-31a18 18 0 0 1 7-25l10-6a18 18 0 0 0 9-16v-12a18 18 0 0 0-9-15l-10-6a18 18 0 0 1-7-25l18-31a18 18 0 0 1 25-7l10 6a18 18 0 0 0 18-1l10-6a18 18 0 0 0 9-16v-12a18 18 0 0 1 18-18z"/>
+  </g>
+  <circle r="40" fill="url(#gDark)"/>
+</g>
+
+<path d="M792 460 l88-44 l88 44 l-88 44 z" fill="url(#gDark)"/>
+<path d="M804 508 l76 38 l76-38" stroke="url(#gDark)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M804 560 l76 38 l76-38" stroke="url(#gDark)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+</svg>

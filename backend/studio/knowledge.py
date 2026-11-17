@@ -1,5 +1,7 @@
 """Project-owned Knowledge persistence with atomic optimistic concurrency."""
 
+import json
+
 from fastapi import HTTPException
 from sqlalchemy import update
 from studio.db import Record, insert, now
@@ -11,7 +13,10 @@ SUMMARY_FIELDS = ('id', 'projectId', 'title', 'createdAt', 'updatedAt', 'revisio
 def collection(db, project_id, kind):
     require(db, project_id, 'project')
     return [
-        {key: record.data[key] for key in SUMMARY_FIELDS}
+        {
+            **{key: record.data[key] for key in SUMMARY_FIELDS},
+            'sizeBytes': resource_size(db, record),
+        }
         for record in records(db, kind, project_id)
     ]
 
@@ -55,3 +60,17 @@ def save(db, identifier, kind, body):
     if result.rowcount != 1:
         raise HTTPException(409, 'Knowledge revision conflict')
     return payload
+
+
+def resource_size(db, record):
+    if record.kind == 'document':
+        return len(record.data.get('markdown', '').encode('utf-8'))
+    from studio.diagram_images import asset_path
+
+    definition = json.dumps(record.data['definition'], ensure_ascii=False).encode(
+        'utf-8'
+    )
+    return len(definition) + sum(
+        asset_path(record.id, image.id).stat().st_size
+        for image in records(db, 'diagram-image', record.id)
+    )

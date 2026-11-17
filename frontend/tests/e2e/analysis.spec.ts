@@ -7,7 +7,7 @@ import {
   openCatalog,
   waitForPreview,
 } from './canvasActions';
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page, test } from './test';
 
 async function createAnalysisLab(page: Page, problem: 'regression' | 'binary') {
   const project = await page.request
@@ -47,11 +47,9 @@ async function openLab(page: Page, problem: string) {
     .locator('.project-card')
     .filter({ hasText: `HPO ${problem}` })
     .click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
-  await page
-    .locator('.laboratory-card')
+    .locator('table[aria-label=Laboratori] tbody tr')
     .filter({ hasText: `Analysis ${problem}` })
     .click();
 }

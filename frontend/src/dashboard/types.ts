@@ -76,6 +76,7 @@ export interface Definition {
   filters: Filter[];
 }
 interface DashboardMetadata {
+  description?: string;
   id: string;
   title: string;
   projectId: string;

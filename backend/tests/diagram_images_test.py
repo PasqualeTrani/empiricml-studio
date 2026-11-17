@@ -1,6 +1,7 @@
 """Images retain immutable assets through undo, copy and Schema deletion."""
 
 import io
+import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -63,6 +64,11 @@ def test_images_persist_copy_and_enforce_ownership():
         path, json={'title': 'Schema', 'revision': 1, 'definition': definition}
     )
     assert saved.status_code == 200, saved.text
+    summary = client.get(f'/api/v1/projects/{owner["projectId"]}/diagrams').json()[0]
+    definition_bytes = json.dumps(
+        saved.json()['definition'], ensure_ascii=False
+    ).encode('utf-8')
+    assert summary['sizeBytes'] == len(definition_bytes) + resource_path.stat().st_size
     image = client.get(path + '/images/' + asset['id'])
     assert Image.open(io.BytesIO(image.content)).getpixel((0, 0)) == (20, 40, 60, 100)
     assert 'immutable' in image.headers['cache-control']

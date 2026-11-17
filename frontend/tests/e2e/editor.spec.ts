@@ -1,5 +1,5 @@
 import { openCatalog } from './canvasActions';
-import { expect, test, Page } from '@playwright/test';
+import { expect, test, Page } from './test';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
 import { addCanvasItem, addStep, closeCatalog } from './canvasActions';
 
@@ -9,11 +9,9 @@ async function enterLaboratory(page: Page) {
     .locator('.project-card')
     .filter({ hasText: 'Launch browser verification' })
     .click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
-  await page
-    .locator('.laboratory-card')
+    .locator('table[aria-label=Laboratori] tbody tr')
     .filter({ hasText: 'Launch laboratory' })
     .click();
 }

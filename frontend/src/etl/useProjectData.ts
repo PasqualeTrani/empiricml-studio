@@ -21,6 +21,9 @@ export function useProjectData({
   onRefresh,
 }: ProjectDataProps) {
   const [subTab, setSubTab] = useState<DataSubTab>(initialSubTab);
+  useEffect(() => setSubTab(initialSubTab), [initialSubTab]);
+  const [datasetView, setDatasetView] = useState<'tree' | 'preview'>('tree');
+  const [scheduling, setScheduling] = useState<ProjectDataset | null>(null);
   const [datascriptError, setDatascriptError] = useState('');
   const [editingDatascript, setEditingDatascript] = useState<Datascript | null>(
     null,
@@ -47,6 +50,7 @@ export function useProjectData({
     {},
   );
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
 
@@ -61,6 +65,7 @@ export function useProjectData({
   }, [loadCatalog]);
 
   useProjectResources(projectId, revision, {
+    setLoading,
     setConnectors,
     setDatasets,
     setEtls,
@@ -151,6 +156,11 @@ export function useProjectData({
   }
 
   return {
+    datasetView,
+    setDatasetView,
+    scheduling,
+    setScheduling,
+    setError,
     datascriptError,
     setDatascriptError,
     editingDatascript,
@@ -176,6 +186,7 @@ export function useProjectData({
     deleting,
     setDeleting,
     statuses,
+    loading,
     error,
     busy,
     createEtl,
@@ -197,12 +208,14 @@ function useProjectResources(
   projectId: string,
   revision: number,
   {
+    setLoading,
     setConnectors,
     setDatasets,
     setEtls,
     setDashboards,
     setError,
   }: {
+    setLoading: (loading: boolean) => void;
     setConnectors: (items: Connector[]) => void;
     setDatasets: (items: ProjectDataset[]) => void;
     setEtls: (items: Etl[]) => void;
@@ -225,13 +238,18 @@ function useProjectResources(
           api<Summary[]>(`/projects/${projectId}/dashboards`, opts),
         ]);
         if (!controller.signal.aborted) {
+          setError('');
+          setLoading(false);
           setConnectors(c);
           setDatasets(d);
           setEtls(e);
           setDashboards(dashboards);
         }
       } catch (failure) {
-        if (!controller.signal.aborted) setError(String(failure));
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setError(String(failure));
+        }
       } finally {
         loading = false;
       }
@@ -245,6 +263,7 @@ function useProjectResources(
   }, [
     projectId,
     revision,
+    setLoading,
     setConnectors,
     setDatasets,
     setEtls,

@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import update
+from sqlalchemy import event, update
 from studio.db import DATA_DIR, Record, insert_record, now
 from studio.records import records, require
 
@@ -73,7 +73,10 @@ def empty_document():
 
 
 def summary(record):
-    return {key: value for key, value in record.data.items() if key != 'contentPath'}
+    return {
+        **{key: value for key, value in record.data.items() if key != 'contentPath'},
+        'sizeBytes': content_path(record).stat().st_size,
+    }
 
 
 def collection(db, project_id):
@@ -121,6 +124,12 @@ def create(db, project_id, title, document=None):
     validate_dataset_references(db, project_id, document)
     identifier = uuid4().hex
     path = write(project_id, identifier, document)
+    event.listen(
+        db,
+        'after_rollback',
+        lambda _: (DATA_DIR / path).unlink(missing_ok=True),
+        once=True,
+    )
     data = insert_record(
         db,
         Record(

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthoringFields } from './AuthoringFields';
 import type { Connector } from '../etl/types';
 import { ProjectEnvironment } from '../knowledge/ProjectEnvironment';
@@ -39,6 +39,13 @@ export function Editor({
     execute,
     validate,
   } = useEditor(initial, initialError);
+  useEffect(() => {
+    const guard = (event: Event) => {
+      if (busy || pending) event.preventDefault();
+    };
+    window.addEventListener('studio-before-navigate', guard);
+    return () => window.removeEventListener('studio-before-navigate', guard);
+  }, [busy, pending]);
   const statuses: Record<string, string> = {
     saved: 'Salvato',
     dirty: 'Modifiche in attesa',
@@ -48,7 +55,7 @@ export function Editor({
   };
   return (
     <section
-      className="fixed inset-0 top-16 z-40 bg-ink-950 overflow-auto p-6"
+      className="datascript-editor bg-ink-950 overflow-auto p-6"
       aria-label="Editor Datascript"
     >
       <header className="flex flex-wrap items-center justify-between gap-3 mb-4">

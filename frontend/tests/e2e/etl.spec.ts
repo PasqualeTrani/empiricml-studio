@@ -1,6 +1,6 @@
 import { environmentReady } from './datascriptFixture';
 import { verifyEtlToolbar } from './etlToolbar';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addFeature, addModel, launch } from './canvasActions';
 
 async function addExtract(page: Page, label: string, datasetId: string) {
@@ -202,7 +202,7 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     );
     expect(upload.status()).toBe(201);
     const file = await upload.json();
-    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await page.getByRole('button', { name: /^Dataset/ }).click();
     await page.getByRole('button', { name: 'Nuovo Dataset' }).click();
     const datasetDialog = page.getByRole('dialog', {
       name: 'Nuovo Dataset',
@@ -231,7 +231,7 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     const { producer: script } = await savedResponse.json();
     await expect(datasetDialog).toHaveCount(0, { timeout: 180000 });
     await page
-      .getByRole('button', { name: 'Orders dataset', exact: true })
+      .getByRole('row', { name: 'Orders dataset', exact: true })
       .click();
     await page.getByRole('button', { name: 'Apri Datascript' }).click();
     await page
@@ -258,15 +258,15 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .getByLabel('Editor Datascript')
       .getByRole('button', { name: 'Chiudi', exact: true })
       .click();
-    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await page.getByRole('button', { name: /^Dataset/ }).click();
     await expect(
       page.getByRole('button', { name: 'Nuovo Dataset' }),
     ).toHaveCount(1);
-    await expect(page.getByText('40 righe · 3 colonne')).toBeVisible({
-      timeout: 40000,
-    });
+    await expect(
+      page.getByRole('row', { name: 'Orders dataset', exact: true }),
+    ).toContainText('Datascript');
     await page
-      .locator('.etl-resource-grid article')
+      .locator('.resource-table:visible tbody tr')
       .filter({ hasText: 'Orders dataset' })
       .click();
     const previewDialog = page.getByRole('dialog', {
@@ -286,15 +286,15 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
 
     await page.setViewportSize({ width: 1000, height: 844 });
     await expect(previewDialog).toHaveCount(0);
-    await expect(page.locator('.etl-resource-grid .status-badge')).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole('table', { name: 'Dataset', exact: true }),
+    ).toBeVisible();
     await page.screenshot({
       path: info.outputPath('datasets-dark-1000.png'),
       fullPage: true,
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.getByRole('tab', { name: /^ETL/ }).click();
+    await page.getByRole('button', { name: /^ETL/ }).click();
     await page.getByRole('button', { name: 'Nuovo ETL' }).click();
     await page.getByLabel('Nome ETL').fill('Joined sales');
     await page
@@ -467,25 +467,25 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
         exact: true,
       })
       .click();
-    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await page.getByRole('button', { name: /^Dataset/ }).click();
     await expect(
-      page.getByRole('button', { name: 'Joined sales', exact: true }),
+      page.getByRole('row', { name: 'Joined sales', exact: true }),
     ).toBeVisible();
     await expect(
-      page.locator(
-        '.etl-resource-grid .dataset-origin, .etl-resource-grid .status-badge',
-      ),
-    ).toHaveCount(0);
-    await expect(page.locator('.etl-resource-grid article')).toHaveCount(2);
+      page.getByRole('row', { name: 'Joined sales', exact: true }),
+    ).toContainText('ETL');
+    await expect(page.locator('.resource-table:visible tbody tr')).toHaveCount(
+      2,
+    );
 
-    await page
-      .getByRole('tab', { name: 'Machine Learning', exact: true })
-      .click();
+    await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
     await page
       .getByRole('button', { name: 'Nuovo laboratorio', exact: true })
       .click();
     await page.getByLabel('Nome laboratorio').fill('Pinned ETL laboratory');
-    await page.getByLabel('Dataset', { exact: true }).selectOption(first.id);
+    await page
+      .getByRole('combobox', { name: 'Dataset', exact: true })
+      .selectOption(first.id);
     await page.getByLabel('Target', { exact: true }).selectOption('y');
     await page
       .getByLabel('Problema', { exact: true })
@@ -521,10 +521,12 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page
       .getByRole('button', { name: 'Visual ETL verification', exact: true })
       .click();
-    await page.getByRole('tab', { name: 'Data', exact: true }).click();
-    await page.getByRole('tab', { name: /^ETL/ }).click();
     await page
-      .locator('.etl-resource-grid article')
+      .getByRole('button', { name: 'Connessioni', exact: true })
+      .click();
+    await page.getByRole('button', { name: /^ETL/ }).click();
+    await page
+      .locator('.resource-table:visible tbody tr')
       .filter({ hasText: 'Joined sales' })
       .click();
     const second = await run(page);

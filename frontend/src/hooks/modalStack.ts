@@ -35,6 +35,8 @@ export function isTopModal(dialog: HTMLElement) {
   return dialogs.at(-1) === dialog;
 }
 
-export function hasOpenModal() {
-  return dialogs.length > 0;
+export function hasOperationalModal() {
+  return dialogs.some(
+    (dialog) => !dialog.classList.contains('resource-window'),
+  );
 }

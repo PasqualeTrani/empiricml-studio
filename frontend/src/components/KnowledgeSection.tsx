@@ -1,5 +1,7 @@
+import { fileColumns } from './resourceColumns';
+import { ResourceTable } from './ResourceTable';
 import { FileCollection } from '../files/Collection';
-import { Trash2, Upload, Plus } from 'lucide-react';
+import { Upload, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
 import '../knowledge/knowledge.css';
@@ -10,9 +12,14 @@ import type {
   Summary,
 } from '../knowledge/types';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
-import { formatTimestamp } from './formatTimestamp';
 
+export type KnowledgeTab =
+  | 'documents'
+  | 'diagrams'
+  | 'python-notebooks'
+  | 'files';
 interface KnowledgeSectionProps {
+  tab?: KnowledgeTab;
   projectId: string;
   onOpen: (resource: Resource, trigger: HTMLElement | null) => void;
   refreshKey?: number;
@@ -22,10 +29,12 @@ function useKnowledgeSection({
   projectId,
   onOpen,
   refreshKey = 0,
+  tab: selectedTab = 'documents',
 }: KnowledgeSectionProps) {
   const [tab, setTab] = useState<
     'documents' | 'diagrams' | 'python-notebooks' | 'files'
-  >('documents');
+  >(selectedTab);
+  useEffect(() => setTab(selectedTab), [selectedTab]);
   const [items, setItems] = useState<Summary[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -92,47 +101,19 @@ function useKnowledgeSection({
 export function KnowledgeSection(props: KnowledgeSectionProps) {
   const state = useKnowledgeSection(props);
   const [fileActions, setFileActions] = useState<HTMLDivElement | null>(null);
-  const { tab, setTab, setItems, error, deleting, setDeleting } = state;
+  const { tab, setItems, error, deleting, setDeleting } = state;
   return (
-    <section
-      className="px-5 lg:px-8 py-6 max-w-7xl mx-auto"
-      aria-label="Knowledge"
-    >
+    <section className="resource-collection" aria-label="Knowledge">
       <div className="knowledge-collection-toolbar">
-        <div
-          role="tablist"
-          aria-label="Risorse Knowledge"
-          className="knowledge-tabs"
-        >
-          {(
-            [
-              ['files', 'Files'],
-              ['documents', 'Docs'],
-              ['diagrams', 'Schema'],
-              ['python-notebooks', 'Notebook'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <h2 className="text-xl font-semibold">
+          {COLLECTION_LABELS[tab].label}
+        </h2>
         {tab === 'files' ? (
           <div ref={setFileActions} />
         ) : (
           <KnowledgeActions state={state} />
         )}
       </div>
-      {
-        <h2 className="text-xl font-semibold mb-5">
-          {COLLECTION_LABELS[tab].label}
-        </h2>
-      }
       {error && <p role="alert">{error}</p>}
       {tab === 'files' ? (
         <FileCollection
@@ -237,49 +218,45 @@ function KnowledgeCollection({
 }: {
   state: Pick<
     ReturnType<typeof useKnowledgeSection>,
-    'tab' | 'loading' | 'items' | 'busy' | 'perform' | 'setDeleting'
+    | 'tab'
+    | 'loading'
+    | 'items'
+    | 'perform'
+    | 'setDeleting'
+    | 'setItems'
+    | 'projectId'
   >;
 }) {
-  const { tab, loading, items, busy, perform, setDeleting } = state;
+  const { tab, loading, items, perform, setDeleting, setItems } = state;
+  const [error, setError] = useState('');
+  async function duplicate(item: Summary) {
+    try {
+      await post(`/${tab}/${item.id}/copies`, undefined);
+      setItems(await api<Summary[]>(`/projects/${state.projectId}/${tab}`));
+    } catch (failure) {
+      setError(String(failure));
+    }
+  }
   return (
     <>
-      {loading ? (
-        <p role="status">Caricamento…</p>
-      ) : (
-        <div className="collection-grid knowledge-grid">
-          {items.length === 0 && (
-            <p>
-              Nessun {COLLECTION_LABELS[tab].singular}. Crea il primo per
-              iniziare.
-            </p>
-          )}
-          {items.map((item) => (
-            <div key={item.id} className="card card-hover knowledge-card group">
-              <button
-                className="knowledge-card-open"
-                disabled={busy}
-                onClick={(event) =>
-                  void perform(
-                    () => api<Resource>(`/${tab}/${item.id}`),
-                    event.currentTarget,
-                  )
-                }
-              >
-                <h2>{item.title}</h2>
-                <p>Modificato {formatTimestamp(item.updatedAt)}</p>
-                <p>Creato {formatTimestamp(item.createdAt)}</p>
-              </button>
-              <button
-                className="card-delete"
-                aria-label={`Elimina ${COLLECTION_LABELS[tab].singular} ${item.title}`}
-                onClick={() => setDeleting(item)}
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      {error && <p role="alert">{error}</p>}
+      <ResourceTable
+        key={tab}
+        label={COLLECTION_LABELS[tab].label}
+        items={items}
+        loading={loading}
+        onOpen={(item) =>
+          void perform(() => api<Resource>(`/${tab}/${item.id}`))
+        }
+        columns={fileColumns<Summary>(
+          (item) => item.title,
+          (item) => item.sizeBytes,
+        )}
+        actions={(item) => [
+          { label: 'Duplica', run: () => void duplicate(item) },
+          { label: 'Elimina', run: () => setDeleting(item) },
+        ]}
+      />
     </>
   );
 }

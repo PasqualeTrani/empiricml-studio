@@ -7,7 +7,7 @@ import {
   waitForPreview,
 } from './canvasActions';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
-import { expect, test, Page } from '@playwright/test';
+import { expect, test, Page } from './test';
 
 async function openEditor(page: Page) {
   await page
@@ -48,10 +48,10 @@ for (const width of [1280]) {
         .filter({ hasText: 'Launch browser verification' })
         .click();
       await page
-        .getByRole('tab', { name: 'Machine Learning', exact: true })
+        .getByRole('button', { name: 'Laboratori', exact: true })
         .click();
       await page
-        .locator('.laboratory-card')
+        .locator('table[aria-label=Laboratori] tbody tr')
         .filter({ hasText: 'Launch laboratory' })
         .click();
       await openEditor(page);
@@ -74,10 +74,10 @@ for (const width of [1280]) {
         .filter({ hasText: 'Launch browser verification' })
         .click();
       await page
-        .getByRole('tab', { name: 'Machine Learning', exact: true })
+        .getByRole('button', { name: 'Laboratori', exact: true })
         .click();
       await page
-        .locator('.laboratory-card')
+        .locator('table[aria-label=Laboratori] tbody tr')
         .filter({ hasText: 'Launch laboratory' })
         .click();
       await page
@@ -173,10 +173,10 @@ for (const width of [1000, 1920]) {
         .filter({ hasText: 'Launch browser verification' })
         .click();
       await page
-        .getByRole('tab', { name: 'Machine Learning', exact: true })
+        .getByRole('button', { name: 'Laboratori', exact: true })
         .click();
       await page
-        .locator('.laboratory-card')
+        .locator('table[aria-label=Laboratori] tbody tr')
         .filter({ hasText: 'Launch laboratory' })
         .click();
       await page

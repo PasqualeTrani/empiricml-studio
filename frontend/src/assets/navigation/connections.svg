@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Connections — EmpiricML Studio</title>
+  <desc id="desc">Connections navigation icon.</desc>
+  <defs>
+    <linearGradient id="cord" x1="370" y1="780" x2="570" y2="915" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#da9f93"/>
+      <stop offset=".52" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="prongs" x1="380" y1="160" x2="665" y2="375" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset=".55" stop-color="#da9f93"/>
+      <stop offset="1" stop-color="#b6465f"/>
+    </linearGradient>
+    <linearGradient id="shell" x1="336" y1="328" x2="722" y2="754" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset=".3" stop-color="#da9f93"/>
+      <stop offset=".68" stop-color="#b6465f"/>
+      <stop offset="1" stop-color="#890620"/>
+    </linearGradient>
+    <linearGradient id="front" x1="390" y1="346" x2="676" y2="704" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset=".42" stop-color="#da9f93"/>
+      <stop offset="1" stop-color="#b6465f"/>
+    </linearGradient>
+    <linearGradient id="grip" x1="404" y1="560" x2="620" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ebd4cb"/>
+      <stop offset="1" stop-color="#da9f93"/>
+    </linearGradient>
+  </defs>
+
+
+  <path d="M512 708 C515 775 543 821 520 860 C498 902 421 909 370 871"
+        stroke="url(#cord)" stroke-width="65" stroke-linecap="round" fill="none"/>
+
+
+  <rect x="390" y="154" width="76" height="240" rx="28" fill="url(#prongs)"/>
+  <rect x="558" y="154" width="76" height="240" rx="28" fill="url(#prongs)"/>
+  <rect x="405" y="177" width="12" height="156" rx="6" fill="#ebd4cb" opacity=".53"/>
+  <rect x="573" y="177" width="12" height="156" rx="6" fill="#ebd4cb" opacity=".53"/>
+
+
+  <path d="M392 316 H632 C669 316 697 344 697 381 V560
+           C697 635 643 685 562 716
+           C539 725 532 740 532 759 V779
+           H492 V759 C492 740 485 725 462 716
+           C381 685 327 635 327 560 V381
+           C327 344 355 316 392 316 Z"
+        fill="url(#shell)"/>
+
+
+  <path d="M408 350 H616 C645 350 663 371 663 399 V548
+           C663 617 611 663 552 683
+           C527 692 497 692 472 683
+           C413 663 361 617 361 548 V399
+           C361 371 379 350 408 350 Z"
+        fill="url(#front)"/>
+
+
+  <g stroke="url(#grip)" stroke-width="17" stroke-linecap="round" opacity=".65">
+    <path d="M426 556 H598"/>
+    <path d="M446 600 H578"/>
+  </g>
+</svg>

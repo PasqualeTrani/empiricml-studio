@@ -140,7 +140,7 @@ export function CreateLaboratoryModal({
                 <option value="">Scegli un dataset</option>
                 {datasets.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {datasetLabel(d)} ({d.rows} righe)
+                    {datasetLabel(d)}
                   </option>
                 ))}
               </select>

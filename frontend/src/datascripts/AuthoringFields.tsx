@@ -71,7 +71,7 @@ export function AuthoringFields({
               <option value="">Scegli file</option>
               {compatible.map((file) => (
                 <option key={file.id} value={file.id}>
-                  {file.name} · {file.id.slice(0, 8)}
+                  {file.name}
                 </option>
               ))}
             </select>

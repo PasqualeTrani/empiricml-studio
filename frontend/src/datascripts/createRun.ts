@@ -1,7 +1,7 @@
 import { api } from '../api';
 import type { Environment } from '../knowledge/ProjectEnvironment';
 import { submit } from './requests';
-import type { Datascript, Run } from './types';
+import type { Datascript } from './types';
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, 1500));
 
@@ -28,12 +28,5 @@ export async function createRun(script: Datascript) {
       );
     await pause();
   }
-  let run = await submit(script);
-  while (['queued', 'running'].includes(run.status)) {
-    await pause();
-    run = await api<Run>(`/datascript-runs/${run.id}`);
-  }
-  if (run.status !== 'completed')
-    throw new Error(run.error || 'Esecuzione Datascript interrotta.');
-  // Completion is published atomically with the Dataset version by the worker.
+  return submit(script);
 }

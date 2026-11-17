@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 
 export interface ResourceAction {
   label: string;
+  href?: string;
   run?: () => void;
   disabled?: boolean;
   explanation?: string;
@@ -42,23 +43,35 @@ export function ResourceMenu({
       className="resource-menu"
       onKeyDown={(event) => handleMenuKey(event, ref.current!, onClose)}
     >
-      {actions.map((action) => (
-        <button
-          key={action.label}
-          role="menuitem"
-          aria-disabled={action.disabled || undefined}
-          title={action.explanation}
-          onClick={() => {
-            if (!action.disabled) {
-              onClose();
-              action.run?.();
-            }
-          }}
-        >
-          {action.label}
-          {action.explanation && <small>{action.explanation}</small>}
-        </button>
-      ))}
+      {actions.map((action) =>
+        action.href && !action.disabled ? (
+          <a
+            key={action.label}
+            role="menuitem"
+            href={action.href}
+            download
+            onClick={onClose}
+          >
+            {action.label}
+          </a>
+        ) : (
+          <button
+            key={action.label}
+            role="menuitem"
+            aria-disabled={action.disabled || undefined}
+            title={action.explanation}
+            onClick={() => {
+              if (!action.disabled) {
+                onClose();
+                action.run?.();
+              }
+            }}
+          >
+            {action.label}
+            {action.explanation && <small>{action.explanation}</small>}
+          </button>
+        ),
+      )}
     </div>,
     document.body,
   );
@@ -70,9 +83,9 @@ function handleMenuKey(
   onClose: () => void,
 ) {
   const buttons = Array.from(
-    menu.querySelectorAll<HTMLButtonElement>('[role=menuitem]'),
+    menu.querySelectorAll<HTMLElement>('[role=menuitem]'),
   );
-  const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  const index = buttons.indexOf(document.activeElement as HTMLElement);
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault();
     buttons[

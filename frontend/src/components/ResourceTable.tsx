@@ -14,7 +14,7 @@ export function ResourceTable<T extends { id: string }>({
   label,
   onOpen,
   actions,
-  trailing,
+  presentation,
   loading = false,
 }: {
   items: T[];
@@ -22,7 +22,9 @@ export function ResourceTable<T extends { id: string }>({
   label: string;
   onOpen?: (item: T) => void;
   actions: (item: T) => ResourceAction[];
-  trailing?: (item: T) => ReactNode;
+  presentation?: (
+    item: T,
+  ) => import('../hooks/resourceOperations').Presentation;
   loading?: boolean;
 }) {
   const [sort, setSort] = useState({ index: 0, descending: false });
@@ -37,6 +39,14 @@ export function ResourceTable<T extends { id: string }>({
       }),
     [items, columns, sort],
   );
+  const menuItem = menu && items.find((item) => item.id === menu.item.id);
+  const menuActions = menuItem
+    ? actions(menuItem).map((action) => ({
+        ...action,
+        disabled:
+          action.disabled || presentation?.(menuItem).status === 'loading',
+      }))
+    : [];
   return (
     <div className="resource-table-scroll">
       <table className="resource-table" aria-label={label}>
@@ -49,7 +59,7 @@ export function ResourceTable<T extends { id: string }>({
               columns={columns}
               onOpen={onOpen}
               onMenu={setMenu}
-              trailing={trailing}
+              presentation={presentation?.(item)}
             />
           ))}
         </tbody>
@@ -63,9 +73,9 @@ export function ResourceTable<T extends { id: string }>({
           <p className="p-6">Nessuna risorsa in questa raccolta.</p>
         )
       )}
-      {menu && (
+      {menu && menuItem && menuActions.length > 0 && (
         <ResourceMenu
-          actions={actions(menu.item)}
+          actions={menuActions}
           x={menu.x}
           y={menu.y}
           onClose={() => {
@@ -135,9 +145,6 @@ function ResourceHeader<T>({
             </button>
           </th>
         ))}
-        <th>
-          <span className="sr-only">Azioni</span>
-        </th>
       </tr>
     </thead>
   );

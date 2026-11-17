@@ -147,9 +147,10 @@ export function ProjectDetailView({
             <EtlEditor
               key={etl.id}
               initial={etl}
-              projectName={project.name}
-              onClose={() => {
+              onAccepted={() => {
                 setEtl(null);
+                setSection('etl');
+                onSectionChange?.('etl');
                 void onRefresh?.();
               }}
             />

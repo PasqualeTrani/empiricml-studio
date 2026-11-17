@@ -82,7 +82,19 @@ export function DataCollections({
           items={state.datasets}
           onOpen={(item) => openDataset(item)}
           columns={datasetColumns}
+          presentation={(item) => state.operations.presentation(item)}
           actions={(item) => [
+            ...(state.operations.presentation(item).status === 'error' &&
+            item.source.datascriptId
+              ? [
+                  {
+                    label: 'Riprova',
+                    run: () => {
+                      void state.operations.generate(item);
+                    },
+                  },
+                ]
+              : []),
             {
               label: 'Anteprima dati',
               run: () => openDataset(item, 'preview'),
@@ -121,6 +133,13 @@ export function DataCollections({
           loading={state.loading}
           label="ETL"
           items={state.etls}
+          presentation={(item) =>
+            state.operations.presentation(
+              state.datasets.find(
+                (dataset) => dataset.id === item.outputDatasetId,
+              ),
+            )
+          }
           onOpen={(item) => openEtl(item.id)}
           columns={[
             { label: 'Nome', value: (item) => item.name },
@@ -143,6 +162,7 @@ export function DataCollections({
             },
           ]}
           actions={(item) => [
+            { label: 'Modifica', run: () => openEtl(item.id) },
             { label: 'Duplica', run: () => duplicate(`/etls/${item.id}`) },
             {
               label: 'Schedula',
@@ -188,12 +208,6 @@ const datasetColumns: ResourceColumn<ProjectDataset>[] = [
   {
     label: 'Descrizione',
     value: (item) => item.description,
-    render: (item) => (
-      <>
-        {item.description}
-        {item.operation?.error && <p role="alert">{item.operation.error}</p>}
-      </>
-    ),
   },
   {
     label: 'Sorgente',

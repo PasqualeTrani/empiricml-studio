@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CreateLaboratoryModal } from './CreateLaboratoryModal';
 
@@ -48,9 +48,12 @@ async function setup() {
   );
   vi.stubGlobal('fetch', fetch);
   const view = render(<CreateLaboratoryModal {...props} />);
-  await screen.findByRole('option', {
-    name: 'train · versione train (10 righe)',
-  });
+  await within(screen.getByLabelText('Dataset', { exact: true })).findByRole(
+    'option',
+    {
+      name: 'train',
+    },
+  );
   fireEvent.change(screen.getByLabelText('Nome laboratorio'), {
     target: { value: 'Temporal lab' },
   });

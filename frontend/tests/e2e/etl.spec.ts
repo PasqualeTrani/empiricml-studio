@@ -229,7 +229,15 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     const savedResponse = await savedScript;
     expect(savedResponse.status()).toBe(201);
     const { producer: script } = await savedResponse.json();
-    await expect(datasetDialog).toHaveCount(0, { timeout: 180000 });
+    await expect(datasetDialog).toHaveCount(0);
+    const sourceRow = page.getByRole('row', {
+      name: 'Orders dataset',
+      exact: true,
+    });
+    await expect(sourceRow.getByRole('status')).toHaveCount(0, {
+      timeout: 180000,
+    });
+    await expect(sourceRow.getByRole('alert')).toHaveCount(0);
     await page
       .getByRole('row', { name: 'Orders dataset', exact: true })
       .click();
@@ -461,12 +469,12 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await page.setViewportSize({ width: 1440, height: 1000 });
     await verifyReorder(page);
     const first = await run(page);
-    await page
-      .getByRole('button', {
-        name: 'Torna a Visual ETL verification',
-        exact: true,
-      })
-      .click();
+    await expect(page.getByRole('dialog', { name: 'Editor ETL' })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByRole('button', { name: 'ETL', exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
     await page.getByRole('button', { name: /^Dataset/ }).click();
     await expect(
       page.getByRole('row', { name: 'Joined sales', exact: true }),

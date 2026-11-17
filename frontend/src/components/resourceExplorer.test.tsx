@@ -127,6 +127,8 @@ it('sorts raw numbers, distinguishes zero from missing values and isolates keybo
       .slice(1)
       .map((row) => row.getAttribute('aria-label')),
   ).toEqual(['Alpha', 'Beta', 'Gamma']);
+  expect(screen.queryByRole('columnheader', { name: 'Azioni' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Azioni Alpha' })).toBeNull();
   expect(screen.getByRole('row', { name: 'Alpha' }).textContent).toContain('0');
   expect(screen.getByRole('row', { name: 'Gamma' }).textContent).toContain('—');
   fireEvent.click(screen.getByRole('button', { name: 'Size' }));
@@ -225,4 +227,36 @@ it('navigates nested folders and previews the exact selected partition', () => {
   expect(preview).toHaveBeenCalledWith('v10');
   fireEvent.click(screen.getByRole('button', { name: 'Livello superiore' }));
   expect(screen.getByRole('row', { name: 'v2' })).toBeTruthy();
+});
+
+it('shows only name and spinner while loading and disables opening and actions', () => {
+  const open = vi.fn(),
+    remove = vi.fn();
+  render(
+    <ResourceTable
+      label="Pending"
+      items={[{ id: 'p', name: 'Pending file', size: 100 }]}
+      columns={[
+        { label: 'Name', value: (item) => item.name },
+        { label: 'Size', value: (item) => item.size },
+      ]}
+      presentation={() => ({ status: 'loading' })}
+      onOpen={open}
+      actions={() => [{ label: 'Delete', run: remove }]}
+    />,
+  );
+  const row = screen.getByRole('row', { name: 'Pending file' });
+  expect(row.querySelectorAll('td')).toHaveLength(2);
+  expect(row.querySelectorAll('td')[1].textContent).toBe('');
+  expect(screen.getByRole('status')).toBeTruthy();
+  fireEvent.click(row);
+  fireEvent.keyDown(row, { key: 'Enter' });
+  expect(open).not.toHaveBeenCalled();
+  fireEvent.keyDown(row, { key: 'ContextMenu' });
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+  expect(remove).not.toHaveBeenCalled();
+  fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Delete' }), {
+    key: 'Escape',
+  });
+  expect(document.activeElement).toBe(row);
 });

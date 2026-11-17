@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
 import { formatEtlError } from './etlGraphHelpers';
 import type { Etl, EtlJob } from './types';
@@ -12,19 +12,25 @@ export function etlPayload(etl: Etl) {
     ...(etl.datasetSettings ? { datasetSettings: etl.datasetSettings } : {}),
   };
 }
-export function useEtlEditor(initial: Etl, versions = '') {
+export function useEtlEditor(
+  initial: Etl,
+  versions = '',
+  onAccepted?: (etl: Etl, job: EtlJob) => void,
+) {
   const [etl, setEtl] = useState<Etl>(initial);
   const signature = JSON.stringify(etlPayload(etl));
   const preview = useEtlPreview(etl.id, etl.definition, versions);
   const [saved, setSaved] = useState(signature);
   const [rawError, setError] = useState('');
   const error = formatEtlError(rawError, etl.definition.nodes);
+  const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const dirty = signature !== saved;
   useEtlNavigationGuard(dirty, busy);
   const runs = useEtlRuns(initial.id, setError);
   async function submit(action: 'save' | 'preview' | 'run', nodeId: string) {
-    if (busy) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError('');
     const submitted = signature;
@@ -39,11 +45,13 @@ export function useEtlEditor(initial: Etl, versions = '') {
           nodeId: null,
         });
         runs.append(job);
+        onAccepted?.(etl, job);
       }
       setSaved(submitted);
     } catch (failure) {
       setError(String(failure));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }

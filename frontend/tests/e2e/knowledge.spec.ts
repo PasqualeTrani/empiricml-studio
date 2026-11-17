@@ -53,7 +53,7 @@ test('documents import, edit, export and persist without rewriting on opening', 
     .getByRole('button', { name: /Titolo 2/ })
     .click();
   await page.keyboard.type('New conclusion');
-  await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
+  await page.getByRole('button', { name: 'Chiudi finestra' }).click();
   await page.getByRole('row', { name: /Revised research/ }).click();
   await expect(editor).toContainText('New conclusion');
   const download = page.waitForEvent('download');
@@ -135,7 +135,7 @@ test('notebook supports catalog, inline text, deletion, history, attachments and
   await expect(page.locator('.react-flow__edge')).toHaveCount(0);
   await page.getByRole('button', { name: 'Annulla', exact: true }).click();
   await expect(page.locator('.react-flow__edge')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
+  await page.getByRole('button', { name: 'Chiudi finestra' }).click();
   const resources = await (
     await page.request.get(`/api/v1/projects/${project.id}/diagrams`)
   ).json();
@@ -155,7 +155,7 @@ test('notebook supports catalog, inline text, deletion, history, attachments and
   });
   await page.getByRole('button', { name: 'Nuovo schema', exact: true }).click();
   await expect(page.locator('.react-flow__node-shape')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
+  await page.getByRole('button', { name: 'Chiudi finestra' }).click();
   await page.getByRole('row', { name: /Architecture/ }).click();
   await expect(page.locator('.react-flow__node-shape')).toHaveCount(1);
   await node.click();
@@ -245,7 +245,7 @@ test('concurrent tabs preserve local edits and resolve by saving a copy', async 
   await expect(
     page.getByText('Conflitto: modificato in un’altra scheda'),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
+  await page.getByRole('button', { name: 'Chiudi finestra' }).click();
   await expect(title).toHaveValue('Local version');
   await page.getByRole('button', { name: 'Salva una copia' }).click();
   await expect(title).toHaveValue('Local version · Copia');
@@ -346,7 +346,7 @@ test('canvas gestures preserve zoom coordinates, circle proportions and one-step
     await catalog.getByRole('button', { name: label, exact: true }).click();
   await expect(page.locator('.react-flow__node-shape')).toHaveCount(6);
   await expect(page.locator('.react-flow__edge')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
+  await page.getByRole('button', { name: 'Chiudi finestra' }).click();
   await expect(
     page.getByRole('button', { name: 'Nuovo schema', exact: true }),
   ).toBeFocused();
@@ -659,7 +659,7 @@ test('marquee selects visible curves and text and moves mixed groups with attach
     .toBeCloseTo(280, 0);
   moved = await read();
   expect(moved.shapes).toEqual(initial.definition.shapes);
-  await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
+  await page.getByRole('button', { name: 'Chiudi finestra' }).click();
   await page.getByRole('row', { name: /Mixed geometry/ }).click();
   expect(await read()).toEqual(moved);
   for (const mode of ['Seleziona', 'Mano']) {

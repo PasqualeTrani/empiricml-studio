@@ -1,3 +1,7 @@
+import {
+  useResourceOperations,
+  resourceOperations,
+} from '../hooks/resourceOperations';
 import type { Datascript } from '../datascripts/types';
 import { useCallback, useEffect, useState } from 'react';
 import { api, post } from '../api';
@@ -20,6 +24,7 @@ export function useProjectData({
   onOpen,
   onRefresh,
 }: ProjectDataProps) {
+  const operations = useResourceOperations();
   const [subTab, setSubTab] = useState<DataSubTab>(initialSubTab);
   useEffect(() => setSubTab(initialSubTab), [initialSubTab]);
   const [datasetView, setDatasetView] = useState<'tree' | 'preview'>('tree');
@@ -130,6 +135,7 @@ export function useProjectData({
   async function confirmDeletion() {
     if (!deleting) return;
     await api(`/records/${deleting.id}`, { method: 'DELETE' });
+    operations.removeResource(deleting.id);
     setDeleting(null);
     setRevision((r) => r + 1);
     await onRefresh?.();
@@ -176,8 +182,9 @@ export function useProjectData({
     subTab,
     setSubTab,
     connectors,
-    datasets,
-    etls,
+    datasets: operations.datasets(projectId, datasets),
+    etls: operations.etlRows(projectId, etls),
+    operations,
     catalog,
     editingConnector,
     setEditingConnector,
@@ -238,6 +245,7 @@ function useProjectResources(
           api<Summary[]>(`/projects/${projectId}/dashboards`, opts),
         ]);
         if (!controller.signal.aborted) {
+          resourceOperations.reconcile(d, e);
           setError('');
           setLoading(false);
           setConnectors(c);

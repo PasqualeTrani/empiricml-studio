@@ -30,10 +30,18 @@ test('Dataset integrates Python, partitions and producer deletion', async ({
       .getByRole('combobox', { name: 'Partizionamento', exact: true })
       .selectOption('version');
     await create.getByRole('button', { name: 'Crea Dataset' }).click();
-    await expect(create.getByRole('status')).toHaveText(
-      'Generazione dataset in corso…',
-    );
-    await expect(create).toHaveCount(0, { timeout: 180000 });
+    await expect(create).toHaveCount(0);
+    const pendingRow = page.getByRole('row', {
+      name: 'Daily numbers',
+      exact: true,
+    });
+    await expect(pendingRow.getByRole('status')).toBeVisible();
+    await page.getByRole('button', { name: 'Files', exact: true }).click();
+    await page.getByRole('button', { name: 'Dataset', exact: true }).click();
+    await expect(pendingRow.getByRole('status')).toHaveCount(0, {
+      timeout: 180000,
+    });
+    await expect(pendingRow.getByRole('alert')).toHaveCount(0);
     await expect(
       page.getByRole('button', { name: /^Dataset/ }),
     ).toHaveAttribute('aria-current', 'page');
@@ -109,7 +117,9 @@ test('Dataset integrates Python, partitions and producer deletion', async ({
       ).length,
     ).toBe(2);
     await editor.getByRole('button', { name: 'Chiudi', exact: true }).click();
-    await page.getByRole('button', { name: 'Azioni Daily numbers' }).click();
+    await page
+      .getByRole('row', { name: 'Daily numbers', exact: true })
+      .click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Elimina', exact: true }).click();
     await page
       .getByRole('dialog')

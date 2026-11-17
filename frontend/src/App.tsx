@@ -1,5 +1,6 @@
+import { resourceOperations } from './hooks/resourceOperations';
 import { navigateStudio } from './knowledge/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useExperimentPages } from './hooks/useExperimentPages';
 import { useTheme } from './hooks/useTheme';
 import { useWorkspaceState } from './hooks/useWorkspaceState';
@@ -18,6 +19,16 @@ import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { ToastContainer } from './components/Toast';
 
 export default function App() {
+  useEffect(() => {
+    const protect = (event: BeforeUnloadEvent) => {
+      if (resourceOperations.browserBusy) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', protect);
+    return () => window.removeEventListener('beforeunload', protect);
+  }, []);
   const navigation = useExperimentPages();
   const { theme, toggleTheme } = useTheme();
   const workspace = useWorkspaceState();

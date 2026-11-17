@@ -1,3 +1,4 @@
+import './pythonEditor.css';
 import { useEffect, useRef } from 'react';
 import { EditorState } from '@codemirror/state';
 import {

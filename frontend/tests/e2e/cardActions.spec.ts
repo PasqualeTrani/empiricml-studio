@@ -39,10 +39,7 @@ for (const width of [1280]) {
     await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
     const laboratory = page.locator('table[aria-label=Laboratori] tbody tr');
     await expect(laboratory).toBeVisible();
-    const removeLab = laboratory.getByRole('button', {
-      name: 'Azioni Fotball',
-    });
-    await removeLab.click();
+    await laboratory.click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Elimina', exact: true }).click();
     await expect(page.getByLabel('Digita delete per confermare')).toHaveCount(
       0,
@@ -75,7 +72,7 @@ for (const width of [1280]) {
     );
     expect(requests).toBe(1);
     await page.getByRole('button', { name: 'Annulla' }).click();
-    await expect(removeLab).toBeFocused();
+    await expect(laboratory).toBeFocused();
     await page.screenshot({
       path: info.outputPath('laboratory-card.png'),
       fullPage: true,

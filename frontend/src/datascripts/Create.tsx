@@ -1,22 +1,19 @@
 import { DatasetSettingsFields } from '../etl/DatasetSettings';
-import { LoaderCircle } from 'lucide-react';
+import '../etl/form.css';
 import { useCreate } from './useCreate';
 import { useRef } from 'react';
 import type { Connector } from '../etl/types';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { AuthoringFields } from './AuthoringFields';
-import { type Datascript } from './types';
 
 export function Create({
   projectId,
   connectors,
-  onOpen,
   onClose,
   onComplete,
 }: {
   projectId: string;
   connectors: Connector[];
-  onOpen: (script: Datascript, error: string) => void;
   onComplete: () => void;
   onClose: () => void;
 }) {
@@ -32,7 +29,7 @@ export function Create({
     setError,
     create,
     close,
-  } = useCreate(projectId, onOpen, onComplete, onClose);
+  } = useCreate(projectId, onComplete, onClose);
   const focus = useRef<HTMLInputElement>(null);
   useModalFocus(true, close, focus);
   return (
@@ -94,18 +91,6 @@ export function Create({
           </button>
         </footer>
       </form>
-      {busy && (
-        <div
-          className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-ink-950"
-          role="status"
-          aria-live="polite"
-          tabIndex={0}
-          ref={(element) => element?.focus()}
-        >
-          <LoaderCircle className="animate-spin" size={32} aria-hidden="true" />
-          Generazione dataset in corso…
-        </div>
-      )}
     </div>
   );
 }

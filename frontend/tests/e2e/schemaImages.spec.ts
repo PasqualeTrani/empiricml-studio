@@ -57,7 +57,7 @@ test('Schema images support lock, proportional sizing, history and persistence',
   await expect(page.locator('.knowledge-page-header [role=status]')).toHaveText(
     '',
   );
-  await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
+  await page.getByRole('button', { name: 'Chiudi finestra' }).click();
   await page.reload();
   await page.locator('.project-card').filter({ hasText: project.name }).click();
   await page.getByRole('button', { name: 'Docs', exact: true }).click();

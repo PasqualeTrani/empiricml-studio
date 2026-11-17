@@ -108,11 +108,8 @@
   color: var(--color-slate-300);
   white-space: nowrap;
 }
-.resource-row-actions button {
-  padding: 6px;
-  border-radius: 6px;
-}
-.resource-menu button {
+.resource-menu button,
+.resource-menu a {
   display: block;
   width: 100%;
   padding: 10px 14px;
@@ -144,10 +141,6 @@
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
 }
-.resource-table .resource-row-actions {
-  white-space: nowrap;
-  min-width: 48px;
-}
 
 .resource-menu {
   position: fixed;
@@ -161,7 +154,9 @@
 }
 
 .resource-menu button:focus,
-.resource-menu button:hover {
+.resource-menu button:hover,
+.resource-menu a:focus,
+.resource-menu a:hover {
   background: var(--color-ink-700);
 }
 .resource-menu button[aria-disabled] {
@@ -278,4 +273,13 @@
   position: sticky;
   bottom: -16px;
   margin-top: 20px;
+}
+
+.resource-row-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.resource-row-name svg {
+  flex-shrink: 0;
 }

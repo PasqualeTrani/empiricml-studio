@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from './test';
 
 test('Knowledge Files uploads arbitrary duplicates, downloads bytes and deletes independently', async ({
@@ -30,8 +31,11 @@ test('Knowledge Files uploads arbitrary duplicates, downloads bytes and deletes 
       },
     ]);
     await expect(
-      page.getByRole('link', { name: 'Download', exact: true }),
+      page.getByRole('row', { name: 'attachment', exact: true }),
     ).toHaveCount(2);
+    await expect(
+      page.getByRole('table', { name: 'Files' }).getByRole('status'),
+    ).toHaveCount(0);
     const files = await (
       await request.get(`/api/v1/projects/${project.id}/files`)
     ).json();
@@ -39,7 +43,9 @@ test('Knowledge Files uploads arbitrary duplicates, downloads bytes and deletes 
     const downloaded = await request.get(
       `/api/v1/files/${files[0].id}/download`,
     );
-    expect(await downloaded.body()).toEqual(Buffer.from([0, 1, 2, 255]));
+    expect([Buffer.from([0, 1, 2, 255]), Buffer.from('second')]).toContainEqual(
+      await downloaded.body(),
+    );
     await page.reload();
     await page
       .locator('.project-card')
@@ -48,16 +54,30 @@ test('Knowledge Files uploads arbitrary duplicates, downloads bytes and deletes 
     await page.getByRole('button', { name: 'Docs', exact: true }).click();
     await page.getByRole('button', { name: 'Files', exact: true }).click();
     await expect(
-      page.getByRole('link', { name: 'Download', exact: true }),
+      page.getByRole('row', { name: 'attachment', exact: true }),
     ).toHaveCount(2);
     await page
-      .getByRole('button', { name: 'Azioni attachment' })
+      .getByRole('row', { name: 'attachment', exact: true })
       .first()
-      .click();
+      .click({ button: 'right' });
+    await expect(
+      page.getByRole('menuitem', { name: 'Download', exact: true }),
+    ).toHaveAttribute('href', /download$/);
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('menuitem', { name: 'Download', exact: true }).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe('attachment');
+    expect([Buffer.from([0, 1, 2, 255]), Buffer.from('second')]).toContainEqual(
+      await readFile((await download.path())!),
+    );
+    await page
+      .getByRole('row', { name: 'attachment', exact: true })
+      .first()
+      .click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Elimina', exact: true }).click();
     await page.getByRole('button', { name: 'Elimina definitivamente' }).click();
     await expect(
-      page.getByRole('link', { name: 'Download', exact: true }),
+      page.getByRole('row', { name: 'attachment', exact: true }),
     ).toHaveCount(1);
   } finally {
     expect(

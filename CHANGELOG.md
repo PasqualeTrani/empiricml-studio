@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.3.1 (2026-11-17)
+
+### Fix
+
+- preserve resource operations and improve editor interactions
+
 ## v4.3.0 (2026-11-17)
 
 ### Feat

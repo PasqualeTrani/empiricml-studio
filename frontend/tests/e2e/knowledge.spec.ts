@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 const createdProjects: string[] = [];
 test.afterEach(async ({ request }) => {
@@ -15,7 +15,7 @@ async function enter(page: Page) {
   createdProjects.push(project.id);
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
+  await page.getByRole('button', { name: 'Docs', exact: true }).click();
   return project;
 }
 
@@ -54,9 +54,7 @@ test('documents import, edit, export and persist without rewriting on opening', 
     .click();
   await page.keyboard.type('New conclusion');
   await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
-  await page
-    .getByRole('button', { name: /Revised research Modificato/ })
-    .click();
+  await page.getByRole('row', { name: /Revised research/ }).click();
   await expect(editor).toContainText('New conclusion');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download' }).click();
@@ -78,10 +76,8 @@ test('documents import, edit, export and persist without rewriting on opening', 
     expect(body).toContain(fragment);
   await page.reload();
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-  await page
-    .getByRole('button', { name: /Revised research Modificato/ })
-    .click();
+  await page.getByRole('button', { name: 'Docs', exact: true }).click();
+  await page.getByRole('row', { name: /Revised research/ }).click();
   await expect(editor).toContainText('New conclusion');
   await page
     .getByRole('button', { name: 'Passa alla lettura', exact: true })
@@ -95,7 +91,7 @@ test('notebook supports catalog, inline text, deletion, history, attachments and
   const project = await enter(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
+  await page.getByRole('button', { name: 'Schema', exact: true }).click();
   await page.getByRole('button', { name: 'Nuovo schema', exact: true }).click();
   await expect(
     page.getByRole('region', { name: 'Canvas Schema' }),
@@ -160,7 +156,7 @@ test('notebook supports catalog, inline text, deletion, history, attachments and
   await page.getByRole('button', { name: 'Nuovo schema', exact: true }).click();
   await expect(page.locator('.react-flow__node-shape')).toHaveCount(0);
   await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
-  await page.getByRole('button', { name: /Architecture Modificato/ }).click();
+  await page.getByRole('row', { name: /Architecture/ }).click();
   await expect(page.locator('.react-flow__node-shape')).toHaveCount(1);
   await node.click();
   await page.keyboard.press('Delete');
@@ -258,12 +254,8 @@ test('concurrent tabs preserve local edits and resolve by saving a copy', async 
       .title,
   ).toBe('Remote version');
   await title.fill('Immediate navigation');
-  await page
-    .getByRole('button', { name: 'EmpiricML Studio - Torna ai Progetti' })
-    .click();
-  await expect(
-    page.getByRole('heading', { name: 'I tuoi progetti' }),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Chiudi finestra' }).click();
+  await expect(page.getByRole('table', { name: 'Docs' })).toBeVisible();
   const resources = await (
     await page.request.get(`/api/v1/projects/${project.id}/documents`)
   ).json();
@@ -278,7 +270,7 @@ test('canvas gestures preserve zoom coordinates, circle proportions and one-step
   await enter(page);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
+  await page.getByRole('button', { name: 'Schema', exact: true }).click();
   await page.getByRole('button', { name: 'Nuovo schema', exact: true }).click();
   const canvas = page.getByRole('region', { name: 'Canvas Schema' });
   await page.locator('.react-flow__controls-zoomin').click();
@@ -402,8 +394,8 @@ test('notebook modes guard edits and navigation, with mixed and box selection un
       },
     },
   });
-  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
-  await page.getByRole('button', { name: /Modes Modificato/ }).click();
+  await page.getByRole('button', { name: 'Schema', exact: true }).click();
+  await page.getByRole('row', { name: /Modes/ }).click();
   const canvas = page.getByRole('region', { name: 'Canvas Schema' });
   const nodes = page.locator('.react-flow__node-shape');
   const viewport = page.locator('.react-flow__viewport');
@@ -602,8 +594,8 @@ test('marquee selects visible curves and text and moves mixed groups with attach
   const read = async () =>
     (await (await page.request.get(`/api/v1/diagrams/${initial.id}`)).json())
       .definition;
-  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
-  await page.getByRole('button', { name: /Mixed geometry Modificato/ }).click();
+  await page.getByRole('button', { name: 'Schema', exact: true }).click();
+  await page.getByRole('row', { name: /Mixed geometry/ }).click();
   await page
     .getByRole('button', { name: 'Adatta alla vista', exact: true })
     .click();
@@ -668,7 +660,7 @@ test('marquee selects visible curves and text and moves mixed groups with attach
   moved = await read();
   expect(moved.shapes).toEqual(initial.definition.shapes);
   await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
-  await page.getByRole('button', { name: /Mixed geometry Modificato/ }).click();
+  await page.getByRole('row', { name: /Mixed geometry/ }).click();
   expect(await read()).toEqual(moved);
   for (const mode of ['Seleziona', 'Mano']) {
     await page.getByRole('button', { name: mode, exact: true }).click();

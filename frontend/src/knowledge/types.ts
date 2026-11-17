@@ -56,6 +56,7 @@ export type Definition = {
   connections: Connection[];
 };
 export type Summary = {
+  sizeBytes?: number;
   id: string;
   projectId: string;
   title: string;

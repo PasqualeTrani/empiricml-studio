@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import text
 from studio import project_environments as environments
 from studio import python_notebooks as notebooks
 from studio.db import session
@@ -80,9 +81,14 @@ def export(identifier: str):
 
 
 @router.post('/python-notebooks/{identifier}/copies', status_code=201)
-def copy(identifier: str, body: NotebookInput):
+def copy(identifier: str, body: NotebookInput | None = None):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         record = require(db, identifier, notebooks.KIND)
+        if body is None:
+            from studio.resource_copies import copy_name
+
+            body = NotebookInput(title=copy_name(db, record, 'title', 240))
         return notebooks.create(
             db,
             record.parent_id,

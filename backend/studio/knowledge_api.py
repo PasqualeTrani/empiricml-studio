@@ -98,7 +98,33 @@ def image(identifier: str, asset_id: str):
 
 
 @router.post('/diagrams/{identifier}/copies', status_code=201)
-def copy_diagram(identifier: str, body: DiagramInput):
+def copy_diagram(identifier: str, body: DiagramInput | None = None):
     with session() as db:
         db.execute(text('BEGIN IMMEDIATE'))
+        if body is None:
+            from studio.resource_copies import copy_name
+
+            original = require(db, identifier, 'diagram')
+            body = DiagramInput(
+                title=copy_name(db, original, 'title'),
+                definition=original.data['definition'],
+            )
         return diagram_images.copy_diagram(db, identifier, body)
+
+
+@router.post('/documents/{identifier}/copies', status_code=201)
+def copy_document(identifier: str):
+    from studio.resource_copies import copy_name
+
+    with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
+        original = require(db, identifier, 'document')
+        return knowledge.create(
+            db,
+            original.parent_id,
+            'document',
+            DocumentInput(
+                title=copy_name(db, original, 'title'),
+                markdown=original.data['markdown'],
+            ),
+        )

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { laboratory, removeLaboratory } from './canvasLaboratory';
 import { closeCatalog, confirmCanvas, waitForPreview } from './canvasActions';
 import { Experiment } from '../../src/types/empiric';
@@ -35,10 +35,10 @@ for (const width of [1440]) {
         .filter({ hasText: `${project.name}` })
         .click();
       await page
-        .getByRole('tab', { name: 'Machine Learning', exact: true })
+        .getByRole('button', { name: 'Laboratori', exact: true })
         .click();
       await page
-        .locator('.laboratory-card')
+        .locator('table[aria-label=Laboratori] tbody tr')
         .filter({ hasText: `${lab.name}` })
         .click();
       const checkbox = page.getByRole('checkbox', {
@@ -48,7 +48,9 @@ for (const width of [1440]) {
       await checkbox.focus();
       await checkbox.press('Space');
       await expect(checkbox).toBeChecked();
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(
+        page.locator('[role=dialog]:not(.resource-window)'),
+      ).toHaveCount(0);
       await page.getByRole('switch', { name: 'Vista Compatta' }).click();
       await expect(checkbox).toBeChecked();
       await checkbox.uncheck();

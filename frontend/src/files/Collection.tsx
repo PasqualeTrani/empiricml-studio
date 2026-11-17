@@ -1,9 +1,10 @@
+import { fileColumns } from '../components/resourceColumns';
+import { ResourceTable } from '../components/ResourceTable';
 import { createPortal } from 'react-dom';
 import { Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../api';
+import { api, post } from '../api';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
-import { formatTimestamp } from '../components/formatTimestamp';
 import type { ProjectFile } from './types';
 
 export function FileCollection({
@@ -13,7 +14,7 @@ export function FileCollection({
   projectId: string;
   actions?: HTMLElement | null;
 }) {
-  const { items, setItems, errors, busy, upload } =
+  const { items, setItems, errors, setErrors, loading, busy, upload } =
     useFileCollection(projectId);
   const [deleting, setDeleting] = useState<ProjectFile | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -53,31 +54,39 @@ export function FileCollection({
           Nessun file. Carica i file del progetto (massimo 256 MiB per file).
         </p>
       )}
-      <div className="collection-grid knowledge-grid">
-        {items.map((item) => (
-          <article key={item.id} className="card p-4 space-y-3">
-            <h3 className="break-all">{item.name}</h3>
-            <p>
-              {item.size.toLocaleString('it-IT')} byte ·{' '}
-              {formatTimestamp(item.createdAt)}
-            </p>
-            <a
-              className="btn-secondary"
-              href={`/api/v1/files/${item.id}/download`}
-              download
-            >
-              Download
-            </a>
-            <button
-              className="btn-secondary"
-              aria-label={`Elimina file ${item.name}`}
-              onClick={() => setDeleting(item)}
-            >
-              Elimina
-            </button>
-          </article>
-        ))}
-      </div>
+      <ResourceTable
+        loading={loading}
+        label="Files"
+        items={items}
+        columns={fileColumns<ProjectFile>(
+          (item) => item.name,
+          (item) => item.size,
+        )}
+        trailing={(item) => (
+          <a
+            className="btn-secondary"
+            href={`/api/v1/files/${item.id}/download`}
+            download
+          >
+            Download
+          </a>
+        )}
+        actions={(item) => [
+          {
+            label: 'Duplica',
+            run: () => {
+              void post<ProjectFile>(
+                `/files/${item.id}/copies`,
+                undefined,
+              ).then(
+                (copied) => setItems((previous) => [...previous, copied]),
+                (error) => setErrors([String(error)]),
+              );
+            },
+          },
+          { label: 'Elimina', run: () => setDeleting(item) },
+        ]}
+      />
       <ConfirmDeleteModal
         isOpen={!!deleting}
         title="Elimina file"
@@ -100,15 +109,24 @@ export function FileCollection({
 function useFileCollection(projectId: string) {
   const [items, setItems] = useState<ProjectFile[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     void api<ProjectFile[]>(`/projects/${projectId}/files`, {
       signal: controller.signal,
     })
-      .then(setItems)
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setItems(items);
+          setLoading(false);
+        }
+      })
       .catch((error) => {
-        if (!controller.signal.aborted) setErrors([String(error)]);
+        if (!controller.signal.aborted) {
+          setErrors([String(error)]);
+          setLoading(false);
+        }
       });
     return () => controller.abort();
   }, [projectId]);
@@ -135,5 +153,5 @@ function useFileCollection(projectId: string) {
     }
     setBusy(false);
   }
-  return { items, setItems, errors, busy, upload };
+  return { items, setItems, errors, setErrors, loading, busy, upload };
 }

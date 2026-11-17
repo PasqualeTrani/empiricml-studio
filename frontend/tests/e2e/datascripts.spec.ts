@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('Dataset integrates Python, partitions and producer deletion', async ({
   page,
@@ -16,7 +16,7 @@ test('Dataset integrates Python, partitions and producer deletion', async ({
       .locator('.project-card')
       .filter({ hasText: project.name })
       .click();
-    await page.getByRole('tab', { name: /^Dataset/ }).click();
+    await page.getByRole('button', { name: /^Dataset/ }).click();
     await page.getByRole('button', { name: 'Nuovo Dataset' }).click();
     const create = page.getByRole('dialog', { name: 'Nuovo Dataset' });
     await create.getByLabel('Nome', { exact: true }).fill('Daily numbers');
@@ -34,13 +34,10 @@ test('Dataset integrates Python, partitions and producer deletion', async ({
       'Generazione dataset in corso…',
     );
     await expect(create).toHaveCount(0, { timeout: 180000 });
-    await expect(page.getByRole('tab', { name: /^Dataset/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await page
-      .getByRole('button', { name: 'Daily numbers', exact: true })
-      .click();
+    await expect(
+      page.getByRole('button', { name: /^Dataset/ }),
+    ).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('row', { name: 'Daily numbers', exact: true }).click();
     const firstPage = page.getByRole('dialog', {
       name: 'Dataset',
       exact: true,
@@ -112,15 +109,14 @@ test('Dataset integrates Python, partitions and producer deletion', async ({
       ).length,
     ).toBe(2);
     await editor.getByRole('button', { name: 'Chiudi', exact: true }).click();
-    await page
-      .getByRole('button', { name: 'Elimina dataset Daily numbers' })
-      .click();
+    await page.getByRole('button', { name: 'Azioni Daily numbers' }).click();
+    await page.getByRole('menuitem', { name: 'Elimina', exact: true }).click();
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Elimina definitivamente', exact: true })
       .click();
     await expect(
-      page.getByRole('button', { name: 'Daily numbers', exact: true }),
+      page.getByRole('row', { name: 'Daily numbers', exact: true }),
     ).toHaveCount(0);
     expect(
       (await request.get(`/api/v1/datascripts/${script.id}`)).status(),

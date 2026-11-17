@@ -3,6 +3,7 @@ import type { Dashboard } from './types';
 
 const payload = (value: Dashboard) => ({
   title: value.title,
+  description: value.description || '',
   draft: value.draft,
 });
 type State = {

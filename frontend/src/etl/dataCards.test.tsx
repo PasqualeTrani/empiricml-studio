@@ -1,11 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { DatasetCard } from './DataCards';
+import { ProjectData } from './ProjectData';
+import { api } from '../api';
+
+vi.mock('../api', () => ({ api: vi.fn(), post: vi.fn() }));
 import type { ProjectDataset } from './types';
 
 it.each(['running', 'failed'])(
   'keeps Dataset errors and deletion guards without badges (%s)',
-  (status) => {
+  async (status) => {
     const dataset: ProjectDataset = {
       id: 'data',
       projectId: 'project',
@@ -22,28 +25,26 @@ it.each(['running', 'failed'])(
         error: status === 'failed' ? 'Execution failed' : null,
       },
     };
-    const open = vi.fn(),
-      remove = vi.fn();
-    const { container } = render(
-      <DatasetCard
-        dataset={dataset}
-        sourceName="Source"
-        onSelect={open}
-        onDelete={remove}
+    vi.mocked(api).mockImplementation(async (path) =>
+      String(path).endsWith('/datasets') ? [dataset] : ([] as never),
+    );
+    render(
+      <ProjectData
+        projectId="project"
+        initialSubTab="datasets"
+        onOpen={vi.fn()}
       />,
     );
+    const row = await screen.findByRole('row', { name: 'Numbers' });
+    fireEvent.contextMenu(row);
+    const remove = screen.getByRole('menuitem', { name: 'Elimina' });
+    expect(remove.getAttribute('aria-disabled')).toBe(
+      status === 'running' ? 'true' : null,
+    );
+    fireEvent.click(remove);
     expect(
-      container.querySelector('.status-badge, .dataset-origin'),
-    ).toBeNull();
-    const button = screen.getByRole('button', {
-      name: 'Elimina dataset Numbers',
-    }) as HTMLButtonElement;
-    expect(button.disabled).toBe(status === 'running');
-    button.click();
-    expect(open).not.toHaveBeenCalled();
-    expect(remove).toHaveBeenCalledTimes(status === 'running' ? 0 : 1);
-    fireEvent.click(screen.getByRole('button', { name: 'Numbers' }));
-    expect(open).toHaveBeenCalledOnce();
+      screen.queryByRole('dialog', { name: 'Elimina Dataset' }) !== null,
+    ).toBe(status !== 'running');
     if (status === 'failed')
       expect(screen.getByRole('alert').textContent).toBe('Execution failed');
   },

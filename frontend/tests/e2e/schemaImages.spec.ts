@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 test('Schema images support lock, proportional sizing, history and persistence', async ({
   page,
@@ -10,8 +10,8 @@ test('Schema images support lock, proportional sizing, history and persistence',
   ).json();
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
+  await page.getByRole('button', { name: 'Docs', exact: true }).click();
+  await page.getByRole('button', { name: 'Schema', exact: true }).click();
   await page.getByRole('button', { name: 'Nuovo schema', exact: true }).click();
   await page.getByRole('textbox', { name: 'Titolo Schema' }).fill('Images');
   const png = await page.evaluate(() => {
@@ -60,9 +60,9 @@ test('Schema images support lock, proportional sizing, history and persistence',
   await page.getByRole('button', { name: 'Torna alla raccolta' }).click();
   await page.reload();
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-  await page.getByRole('tab', { name: 'Schema', exact: true }).click();
-  await page.getByRole('button', { name: /Images Modificato/ }).click();
+  await page.getByRole('button', { name: 'Docs', exact: true }).click();
+  await page.getByRole('button', { name: 'Schema', exact: true }).click();
+  await page.getByRole('row', { name: /Images/ }).click();
   await expect(node.locator('img')).toHaveJSProperty('naturalWidth', 800);
   expect(
     (await page.request.delete(`/api/v1/records/${project.id}`)).status(),

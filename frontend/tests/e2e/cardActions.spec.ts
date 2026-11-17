@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { referenceFixture } from './referenceFixture';
 
 for (const width of [1280]) {
@@ -36,15 +36,14 @@ for (const width of [1280]) {
     await page.keyboard.press('Escape');
 
     await card.click();
-    await page
-      .getByRole('tab', { name: 'Machine Learning', exact: true })
-      .click();
-    const laboratory = page.locator('.laboratory-card');
+    await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
+    const laboratory = page.locator('table[aria-label=Laboratori] tbody tr');
     await expect(laboratory).toBeVisible();
     const removeLab = laboratory.getByRole('button', {
-      name: 'Elimina laboratorio Fotball',
+      name: 'Azioni Fotball',
     });
     await removeLab.click();
+    await page.getByRole('menuitem', { name: 'Elimina', exact: true }).click();
     await expect(page.getByLabel('Digita delete per confermare')).toHaveCount(
       0,
     );

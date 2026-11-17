@@ -4,10 +4,11 @@ import { useExperimentPages } from './hooks/useExperimentPages';
 import { useTheme } from './hooks/useTheme';
 import { useWorkspaceState } from './hooks/useWorkspaceState';
 import { workspaceActions } from './hooks/workspaceActions';
+import { ResourceWindow } from './components/ResourceWindow';
 import { Navbar } from './components/Navbar';
 import { ProjectsView } from './components/ProjectsView';
 import { ProjectDetailView } from './components/ProjectDetailView';
-import type { ProjectSection } from './components/ProjectHeader';
+import type { ProjectSection } from './components/ProjectSidebar';
 import { LaboratoryDetailView } from './components/LaboratoryDetailView';
 import { CreateProjectModal } from './components/CreateProjectModal';
 import { CreateLaboratoryModal } from './components/CreateLaboratoryModal';
@@ -20,7 +21,8 @@ export default function App() {
   const navigation = useExperimentPages();
   const { theme, toggleTheme } = useTheme();
   const workspace = useWorkspaceState();
-  const [projectSection, setProjectSection] = useState<ProjectSection>('data');
+  const [projectSection, setProjectSection] =
+    useState<ProjectSection>('connections');
   const {
     projects,
     currentView,
@@ -51,17 +53,19 @@ export default function App() {
     <div
       className={`studio-shell view-${navigation.page?.kind || currentView}`}
     >
-      <Navbar
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onNavigateHome={() => {
-          void navigateStudio(() => {
-            setProjectSection('data');
-            navigation.home(handleBackToProjects);
-          });
-        }}
-        navigationDisabled={navigation.busy}
-      />
+      {currentView === 'projects' && (
+        <Navbar
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onNavigateHome={() => {
+            void navigateStudio(() => {
+              setProjectSection('connections');
+              navigation.home(handleBackToProjects);
+            });
+          }}
+          navigationDisabled={navigation.busy}
+        />
+      )}
 
       <main className="studio-main">
         {workspace.loading && (
@@ -83,7 +87,7 @@ export default function App() {
           <ProjectsView
             projects={projects}
             onSelectProject={(id) => {
-              setProjectSection('data');
+              setProjectSection('connections');
               handleSelectProject(id);
             }}
             onOpenNewProject={() => setIsCreateProjectOpen(true)}
@@ -91,18 +95,18 @@ export default function App() {
           />
         )}
 
-        {currentView === 'project-detail' && selectedProject && (
+        {currentView !== 'projects' && selectedProject && (
           <ProjectDetailView
-            key={`${selectedProject.id}-${projectSection}`}
+            key={selectedProject.id}
             project={selectedProject}
             initialSection={projectSection}
             onSectionChange={setProjectSection}
             onBack={() => {
-              setProjectSection('data');
+              setProjectSection('connections');
               handleBackToProjects();
             }}
             onSelectLab={(labId) => {
-              setProjectSection('ml');
+              setProjectSection('labs');
               handleSelectLab(labId);
             }}
             onOpenNewLab={() => setIsCreateLabOpen(true)}
@@ -112,45 +116,54 @@ export default function App() {
         )}
 
         {currentView === 'lab-detail' && selectedProject && selectedLab && (
-          <div hidden={!!navigation.page} inert={!!navigation.page}>
-            <LaboratoryDetailView
-              onBestChanged={workspace.acceptBest}
-              key={selectedLab.id}
-              project={selectedProject}
-              laboratory={selectedLab}
-              onBack={() => {
-                setProjectSection('ml');
-                handleBackToProjectDetail();
-              }}
-              onRefresh={workspace.refresh}
-              onOpenNewExperiment={navigation.openEditor}
-              onInspectExperiment={navigation.inspect}
-            />
-          </div>
-        )}
-        {selectedLab && navigation.page?.kind === 'editor' && (
-          <ExperimentEditorPage
-            laboratory={selectedLab}
-            initialConfiguration={navigation.page.configuration}
-            onBusyChange={navigation.setBusy}
-            onClose={navigation.close}
-            onAddExperiment={handleAddExperiment}
-          />
-        )}
-        {navigation.page?.kind === 'detail' && (
-          <ExperimentDetailPage
-            key={navigation.page.experiment.id}
-            experiment={
-              selectedLab?.experiments.find(
-                (e) =>
-                  navigation.page?.kind === 'detail' &&
-                  e.id === navigation.page.experiment.id,
-              ) || navigation.page.experiment
-            }
-            laboratory={selectedLab}
-            initialAnalysis={navigation.page.focus}
-            onClose={navigation.close}
-          />
+          <ResourceWindow
+            title={selectedLab.name}
+            busy={navigation.busy}
+            onEscape={navigation.page ? navigation.close : undefined}
+            onClose={() => {
+              navigation.home(handleBackToProjectDetail);
+            }}
+          >
+            <div hidden={!!navigation.page} inert={!!navigation.page}>
+              <LaboratoryDetailView
+                onBestChanged={workspace.acceptBest}
+                key={selectedLab.id}
+                project={selectedProject}
+                laboratory={selectedLab}
+                onBack={() => {
+                  setProjectSection('labs');
+                  handleBackToProjectDetail();
+                }}
+                onRefresh={workspace.refresh}
+                onOpenNewExperiment={navigation.openEditor}
+                onInspectExperiment={navigation.inspect}
+              />
+            </div>
+            {selectedLab && navigation.page?.kind === 'editor' && (
+              <ExperimentEditorPage
+                laboratory={selectedLab}
+                initialConfiguration={navigation.page.configuration}
+                onBusyChange={navigation.setBusy}
+                onClose={navigation.close}
+                onAddExperiment={handleAddExperiment}
+              />
+            )}
+            {navigation.page?.kind === 'detail' && (
+              <ExperimentDetailPage
+                key={navigation.page.experiment.id}
+                experiment={
+                  selectedLab?.experiments.find(
+                    (e) =>
+                      navigation.page?.kind === 'detail' &&
+                      e.id === navigation.page.experiment.id,
+                  ) || navigation.page.experiment
+                }
+                laboratory={selectedLab}
+                initialAnalysis={navigation.page.focus}
+                onClose={navigation.close}
+              />
+            )}
+          </ResourceWindow>
         )}
       </main>
 
@@ -158,7 +171,7 @@ export default function App() {
         isOpen={isCreateProjectOpen}
         onClose={() => setIsCreateProjectOpen(false)}
         onCreateProject={async (project) => {
-          setProjectSection('data');
+          setProjectSection('connections');
           await handleCreateProject(project);
         }}
       />
@@ -170,7 +183,7 @@ export default function App() {
           projectName={selectedProject.name}
           onClose={() => setIsCreateLabOpen(false)}
           onCreateLab={async (lab) => {
-            setProjectSection('ml');
+            setProjectSection('labs');
             await handleCreateLab(lab);
           }}
         />

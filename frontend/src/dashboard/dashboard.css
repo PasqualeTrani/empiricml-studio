@@ -347,7 +347,7 @@
 .dashboard-insertion-invalid {
   outline: 2px solid #fb7185;
 }
-@container (max-width: 700px) {
+@container (max-width: 600px) {
   .dashboard-body-editing {
     grid-template-columns: minmax(0, 1fr);
   }

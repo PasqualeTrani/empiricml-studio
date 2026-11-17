@@ -28,6 +28,7 @@ def duplicate(db, identifier, body):
         {
             'projectId': original.parent_id,
             'title': body.title,
+            'description': body.description,
             'revision': 1,
             'draft': definition,
             'published': None,

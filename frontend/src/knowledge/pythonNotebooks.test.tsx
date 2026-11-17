@@ -18,14 +18,22 @@ beforeEach(() => {
 });
 
 it('keeps the canvas on diagrams and adds a separate Python collection', async () => {
-  render(<KnowledgeSection projectId="project" onOpen={vi.fn()} />);
+  const view = render(
+    <KnowledgeSection projectId="project" tab="diagrams" onOpen={vi.fn()} />,
+  );
   expect(screen.queryByRole('tab', { name: 'Dashboard' })).toBeNull();
-  fireEvent.click(screen.getByRole('tab', { name: 'Schema' }));
+
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith('/projects/project/diagrams'),
   );
   expect(screen.getByRole('button', { name: 'Nuovo schema' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('tab', { name: 'Notebook' }));
+  view.rerender(
+    <KnowledgeSection
+      projectId="project"
+      tab="python-notebooks"
+      onOpen={vi.fn()}
+    />,
+  );
   await waitFor(() =>
     expect(api).toHaveBeenCalledWith('/projects/project/python-notebooks'),
   );
@@ -33,8 +41,14 @@ it('keeps the canvas on diagrams and adds a separate Python collection', async (
 });
 
 it('opens Dashboard creation under Data without accidental ETL creation', async () => {
-  render(<ProjectData projectId="project" onOpen={vi.fn()} />);
-  fireEvent.click(screen.getByRole('tab', { name: /Dashboard/ }));
+  render(
+    <ProjectData
+      projectId="project"
+      initialSubTab="dashboard"
+      onOpen={vi.fn()}
+    />,
+  );
+
   expect(
     (
       screen.getByRole('button', {
@@ -43,7 +57,7 @@ it('opens Dashboard creation under Data without accidental ETL creation', async 
     ).disabled,
   ).toBe(false);
   expect(screen.queryByRole('button', { name: 'Nuovo ETL' })).toBeNull();
-  expect(screen.getByText('Nessuna dashboard')).toBeTruthy();
+  expect(screen.getByRole('table', { name: 'Dashboard' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Nuova dashboard' }));
   expect(screen.getByRole('dialog', { name: 'Nuova dashboard' })).toBeTruthy();
   await waitFor(() => expect(api).toHaveBeenCalled());

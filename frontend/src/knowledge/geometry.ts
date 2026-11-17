@@ -133,7 +133,7 @@ export function textTarget(target: EventTarget | null) {
   return (
     target instanceof Element &&
     !!target.closest(
-      'input,textarea,select,[contenteditable="true"],[role="dialog"]',
+      'input,textarea,select,[contenteditable="true"],[role="dialog"]:not(.resource-window)',
     )
   );
 }

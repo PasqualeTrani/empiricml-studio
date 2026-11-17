@@ -107,6 +107,7 @@ def collection(db, project_id):
     return [
         {
             **{key: r.data.get(key) for key in fields},
+            'description': r.data.get('description', ''),
             'datasetIds': r.data['draft']['datasetIds'],
             'pageCount': len(r.data['draft']['pages']),
         }
@@ -125,6 +126,7 @@ def create(db, project_id, body):
         {
             'projectId': project_id,
             'title': body.title,
+            'description': body.description,
             'revision': 1,
             'draft': definition.model_dump(),
             'published': None,
@@ -162,7 +164,10 @@ def mutation(db, record, body, values):
 
 
 def public(data):
-    return {key: value for key, value in data.items() if key != 'lastMutation'}
+    return {
+        'description': '',
+        **{key: value for key, value in data.items() if key != 'lastMutation'},
+    }
 
 
 def protect(db, children):

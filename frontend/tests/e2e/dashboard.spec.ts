@@ -1,5 +1,5 @@
 import { sourceDataset } from './datascriptFixture';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext } from './test';
 import { randomUUID } from 'node:crypto';
 
 const createdProjects: string[] = [];
@@ -48,7 +48,7 @@ test('dashboard creation, layout, filters, locking, copies and desktop navigatio
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: /Dashboard/ }).click();
+  await page.getByRole('button', { name: /Dashboard/ }).click();
   await page
     .getByRole('button', { name: 'Nuova dashboard', exact: true })
     .click();
@@ -168,7 +168,7 @@ test('dashboard creation, layout, filters, locking, copies and desktop navigatio
     .getByRole('button', { name: 'Torna alle dashboard', exact: true })
     .click();
   await page
-    .getByRole('button', { name: 'Performance overview', exact: true })
+    .getByRole('row', { name: 'Performance overview', exact: true })
     .click();
   await expect(
     page.getByRole('button', { name: 'Modifica dashboard' }),
@@ -224,8 +224,8 @@ test('canvas keeps a 16px inspector gap through viewport, zoom and page format c
   ).json();
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: /Dashboard/ }).click();
-  await page.getByRole('button', { name: 'Geometry', exact: true }).click();
+  await page.getByRole('button', { name: /Dashboard/ }).click();
+  await page.getByRole('row', { name: 'Geometry', exact: true }).click();
   await page.getByRole('button', { name: 'Modifica dashboard' }).click();
   await page.getByRole('button', { name: 'Testo', exact: true }).click();
   await page
@@ -322,8 +322,8 @@ test('reorders across tiles with one undo, cancels gestures, and targets context
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: /Dashboard/ }).click();
-  await page.getByRole('button', { name: 'Gestures', exact: true }).click();
+  await page.getByRole('button', { name: /Dashboard/ }).click();
+  await page.getByRole('row', { name: 'Gestures', exact: true }).click();
   await page.getByRole('button', { name: 'Modifica dashboard' }).click();
   const alpha = page.getByLabel('Elemento Alpha', { exact: true });
   const beta = page.getByLabel('Elemento Beta', { exact: true });
@@ -402,7 +402,7 @@ test('reorders across tiles with one undo, cancels gestures, and targets context
   );
 });
 
-test('collection cards share responsive columns and deletion does not open the dashboard', async ({
+test('collection rows retain aligned columns and deletion does not open the dashboard', async ({
   page,
 }) => {
   const project = await (
@@ -435,10 +435,10 @@ test('collection cards share responsive columns and deletion does not open the d
   }
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: /Dashboard/ }).click();
+  await page.getByRole('button', { name: /Dashboard/ }).click();
   for (const width of [1000, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 });
-    const cards = page.locator('.dashboard-collection article');
+    const cards = page.locator('table[aria-label=Dashboard] tbody tr');
     await expect(cards).toHaveCount(4);
     const boxes = await cards.evaluateAll((elements) =>
       elements.map((element) => {
@@ -446,24 +446,16 @@ test('collection cards share responsive columns and deletion does not open the d
         return { x: rect.x, y: rect.y, width: rect.width };
       }),
     );
-    expect(boxes[1].y).toBeCloseTo(boxes[0].y);
-    if (width < 1024) expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
-    else expect(boxes[2].y).toBeCloseTo(boxes[0].y);
+    for (let index = 1; index < boxes.length; index++)
+      expect(boxes[index].y).toBeGreaterThan(boxes[index - 1].y);
     for (const box of boxes) expect(box.width).toBeCloseTo(boxes[0].width, 0);
-    expect(boxes[3].y).toBeGreaterThan(boxes[0].y);
-    expect(boxes[1].x - boxes[0].x - boxes[0].width).toBeCloseTo(16);
-    await expect(cards.first()).toContainText('Measurements');
-    await expect(cards.first()).toContainText('Secondary');
-    await expect(cards.first().getByText('Pagine').locator('..')).toContainText(
-      '1',
-    );
-    await expect(
-      cards.first().getByText('Aggiornato').locator('..'),
-    ).toContainText('UTC');
+    await expect(cards.first()).toContainText('UTC');
+    await expect(cards.first()).toContainText('Non disponibile');
   }
   await page
-    .getByRole('button', { name: 'Elimina dashboard Second', exact: true })
-    .click();
+    .getByRole('row', { name: 'Second', exact: true })
+    .click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Elimina', exact: true }).click();
   await expect(
     page.getByRole('textbox', { name: 'Titolo dashboard' }),
   ).toHaveCount(0);

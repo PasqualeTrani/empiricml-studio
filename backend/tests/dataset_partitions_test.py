@@ -186,23 +186,30 @@ def test_failed_publication_does_not_consume_a_version(monkeypatch):
     assert dataset_path(first).exists()
 
 
-def test_preview_is_one_uniform_file_five_rows_or_columns_only(monkeypatch):
+def test_preview_selects_latest_or_exact_current_partition():
     _, identifier = output('version')
-    generation(identifier, [])
-    generation(identifier, list(range(10)))
-    monkeypatch.setattr(
-        'studio.project_datasets.random.choice', lambda choices: choices[0]
-    )
-    empty = client.get(f'/api/v1/project-datasets/{identifier}/preview').json()
+    first = generation(identifier, [])
+    for number in range(2, 11):
+        generation(identifier, list(range(number)))
+    sample = client.get(f'/api/v1/project-datasets/{identifier}/preview').json()
+    assert sample['logicalPath'] == 'v10/data.parquet'
+    assert len(sample['rows']) == 5
+    empty = client.get(
+        f'/api/v1/project-datasets/{identifier}/preview',
+        params={'versionId': first['id']},
+    ).json()
     assert empty['logicalPath'] == 'v1/data.parquet'
     assert empty['rows'] == []
     assert empty['columns'] == [{'name': 'value', 'type': 'Int64'}]
-    monkeypatch.setattr(
-        'studio.project_datasets.random.choice', lambda choices: choices[-1]
+    _, foreign = output()
+    version = generation(foreign, [1])
+    assert (
+        client.get(
+            f'/api/v1/project-datasets/{identifier}/preview',
+            params={'versionId': version['id']},
+        ).status_code
+        == 404
     )
-    sample = client.get(f'/api/v1/project-datasets/{identifier}/preview').json()
-    assert len(sample['rows']) == 5
-    assert sample['logicalPath'] == 'v2/data.parquet'
 
 
 def test_schema_incompatibility_names_partitions_and_ownership_is_enforced():

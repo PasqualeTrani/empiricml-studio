@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { projectDataset } from './datasetFixture';
 
 test('native Jupyter executes Dataset analysis, saves timers and opens the project environment', async ({
@@ -86,8 +86,8 @@ test('native Jupyter executes Dataset analysis, saves timers and opens the proje
       .locator('.project-card')
       .filter({ hasText: project.name })
       .click();
-    await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
-    await page.getByRole('tab', { name: 'Notebook', exact: true }).click();
+    await page.getByRole('button', { name: 'Docs', exact: true }).click();
+    await page.getByRole('button', { name: 'Notebook', exact: true }).click();
     await page
       .getByRole('button', { name: 'Nuovo notebook', exact: true })
       .click();
@@ -160,7 +160,15 @@ print(load_dataset("${dataset.id}", "${original.id}")["value"].sum())`);
     await expect(editor.locator('.jp-OutputArea-output')).toContainText('6', {
       timeout: 30000,
     });
-    await editor.getByText(`Python · ${project.name}`, { exact: true }).click();
+    const environmentButton = editor.getByText(`Python · ${project.name}`, {
+      exact: true,
+    });
+    // Native Jupyter moves toolbar actions into overflow beside the Dataset panel.
+    if (!(await environmentButton.isVisible()))
+      await editor
+        .getByRole('button', { name: 'More commands', exact: true })
+        .click();
+    await environmentButton.click();
     const environment = page.getByRole('dialog', {
       name: 'Ambiente del progetto',
     });
@@ -187,8 +195,10 @@ print(load_dataset("${dataset.id}", "${original.id}")["value"].sum())`);
     expect(
       saved.cells.some((cell: { outputs?: unknown[] }) => cell.outputs?.length),
     ).toBe(true);
-    await page.getByRole('tab', { name: 'Data', exact: true }).click();
-    await page.getByRole('tab', { name: /Dashboard/ }).click();
+    await page
+      .getByRole('button', { name: 'Connessioni', exact: true })
+      .click();
+    await page.getByRole('button', { name: /Dashboard/ }).click();
     await expect(
       page.getByRole('button', { name: 'Nuova dashboard' }),
     ).toBeEnabled();

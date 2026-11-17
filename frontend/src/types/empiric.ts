@@ -264,6 +264,9 @@ export interface Laboratory {
   comparisonMode: ComparisonMode;
   comparisonDetail: string;
   thresholdPercent?: number;
+  alpha?: number;
+  permutations?: number;
+  allowedWorseFolds?: number;
   results: NativeTable;
   experiments: Experiment[];
 }

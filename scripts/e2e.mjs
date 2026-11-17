@@ -1,13 +1,24 @@
 import { testStorage } from './test-storage.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
 
 mkdirSync('.e2e-sources', { recursive: true });
 const storage = testStorage();
 const override = `${storage.root}/compose.yaml`;
+const output = resolve(
+  process.env.E2E_OUTPUT_DIR || '/tmp/empiricml-e2e-results',
+);
+mkdirSync(output, { recursive: true, mode: 0o777 });
 writeFileSync(
   override,
   JSON.stringify({
+    services: {
+      'browser-tests': {
+        environment: { E2E_OUTPUT_DIR: '/test-results' },
+        volumes: [`${output}:/test-results`],
+      },
+    },
     volumes: {
       workspace: {
         driver_opts: {

@@ -137,6 +137,17 @@ describe('page model', () => {
   });
 });
 
+it('distinguishes a loading dashboard collection from an empty one', () => {
+  const view = render(
+    <DashboardCollection items={[]} loading onDelete={vi.fn()} />,
+  );
+  expect(screen.getByRole('status').textContent).toContain('Caricamento');
+  expect(screen.queryByText('Nessuna risorsa in questa raccolta.')).toBeNull();
+  view.rerender(<DashboardCollection items={[]} onDelete={vi.fn()} />);
+  expect(screen.queryByRole('status')).toBeNull();
+  expect(screen.getByText('Nessuna risorsa in questa raccolta.')).toBeTruthy();
+});
+
 it('creates only with a title and selected versioned dataset', async () => {
   const opened = vi.fn();
   const initial = fixture();
@@ -169,6 +180,7 @@ it('creates only with a title and selected versioned dataset', async () => {
   await waitFor(() => expect(opened).toHaveBeenCalledWith(initial));
   expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({
     title: 'Overview',
+    description: '',
     datasetIds: ['dataset'],
   });
 });
@@ -184,19 +196,16 @@ it('shows collection titles and loads full detail only when opened', async () =>
   render(
     <DashboardCollection
       items={[{ ...initial, datasetIds: ['dataset'], pageCount: 1 }]}
-      datasets={[{ id: 'dataset', name: 'Data' }]}
       onOpen={opened}
       onDelete={removed}
     />,
   );
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Elimina dashboard Metrics' }),
-  );
+  fireEvent.contextMenu(screen.getByRole('row', { name: 'Metrics' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Elimina' }));
   expect(removed).toHaveBeenCalledOnce();
   expect(fetcher).not.toHaveBeenCalled();
-  expect(screen.getByText('Data')).toBeTruthy();
-  expect(screen.getByText('Pagine')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Metrics' }));
+  expect(screen.getByText('Non disponibile')).toBeTruthy();
+  fireEvent.click(screen.getByRole('row', { name: 'Metrics' }));
   await waitFor(() => expect(opened).toHaveBeenCalledWith(initial));
 });
 

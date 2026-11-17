@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { referenceFixture, referenceProject } from './referenceFixture';
 import { addFeature, addModel } from './canvasActions';
 
@@ -35,10 +35,11 @@ test('accepted rows appear before polling, preserve identity and provide accessi
   );
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
+    .locator('table[aria-label=Laboratori] tbody tr')
+    .filter({ hasText: lab.name })
     .click();
-  await page.locator('.laboratory-card').filter({ hasText: lab.name }).click();
   const actions = [
     'Usa come Bozza',
     'Importanza Features',
@@ -160,5 +161,7 @@ test('accepted rows appear before polling, preserve identity and provide accessi
   }
   await page.getByRole('switch', { name: 'Vista Compatta' }).click();
   for (const name of ['ID', 'Nome esperimento', 'Descrizione'])
-    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name, exact: true }),
+    ).toBeVisible();
 });

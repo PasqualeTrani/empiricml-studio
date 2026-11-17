@@ -1,5 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
-import { hasOpenModal } from './modalStack';
+import { hasOperationalModal } from './modalStack';
 import type {
   CanvasController,
   ExperimentFlowNode,
@@ -53,7 +53,7 @@ export function useExperimentShortcuts({
 }) {
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
-      if (blocked || hasOpenModal() || isTextField(event.target)) return;
+      if (blocked || hasOperationalModal() || isTextField(event.target)) return;
       if (event.key === 'Escape' && escapeActive) {
         event.preventDefault();
         event.stopPropagation();

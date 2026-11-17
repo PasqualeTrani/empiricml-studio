@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="170 325 390 400">
+<defs>
+ <linearGradient id="ivory" x1="0" y1="0" x2="0.2" y2="1"><stop stop-color="#fbe5d7" /><stop offset=".5" stop-color="#f7dfd3" /><stop offset="1" stop-color="#edd0c2" /></linearGradient>
+ <linearGradient id="ruby" x1="0" y1="0" x2=".3" y2="1"><stop stop-color="#e9616b" /><stop offset=".42" stop-color="#d64158" /><stop offset="1" stop-color="#850626" /></linearGradient>
+ <linearGradient id="rose" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d48c81" /><stop offset=".5" stop-color="#efb2a1" /><stop offset="1" stop-color="#ca827b" /></linearGradient>
+ <linearGradient id="vertical" gradientUnits="userSpaceOnUse" x1="340" y1="350" x2="386" y2="698"><stop stop-color="#ffbfaa" /><stop offset=".13" stop-color="#ffe4ce" /><stop offset=".36" stop-color="#a8525c" /><stop offset=".61" stop-color="#6a2945" /><stop offset=".83" stop-color="#d48780" /><stop offset="1" stop-color="#ffb49f" /></linearGradient>
+ <linearGradient id="backOrbit" gradientUnits="userSpaceOnUse" x1="224" y1="488" x2="476" y2="602"><stop stop-color="#eb6172" /><stop offset=".35" stop-color="#be294a" /><stop offset=".67" stop-color="#76072e" /><stop offset="1" stop-color="#a0193b" /></linearGradient>
+ <linearGradient id="frontOrbit" gradientUnits="userSpaceOnUse" x1="330" y1="427" x2="372" y2="646"><stop stop-color="#fff0da" /><stop offset=".32" stop-color="#f9d4be" /><stop offset=".6" stop-color="#eea28f" /><stop offset="1" stop-color="#ffd3bb" /></linearGradient>
+ <radialGradient id="nucleus" cx=".28" cy=".23" r=".83"><stop stop-color="#fff8dd" /><stop offset=".16" stop-color="#ffd9be" /><stop offset=".4" stop-color="#f77c83" /><stop offset=".72" stop-color="#d52d55" /><stop offset=".91" stop-color="#a90b37" /><stop offset="1" stop-color="#dd365c" /></radialGradient>
+ <radialGradient id="electron" cx=".29" cy=".24" r=".83"><stop stop-color="#fff8e2" /><stop offset=".27" stop-color="#ffd8bf" /><stop offset=".6" stop-color="#ef8e8a" /><stop offset=".85" stop-color="#d74261" /><stop offset="1" stop-color="#9b183e" /></radialGradient>
+ <filter id="halo" x="-.3" y="-.3" width="1.6" height="1.6" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="12" /></filter>
+</defs>
+
+<g id="atom" fill-rule="evenodd">
+ <g opacity=".26" fill="#ce2653" filter="url(#halo)"><path d="M 418,429 C 482,407 520,415 531,437 C 554,479 489,546 409,594 C 327,644 226,667 201,627 C 174,585 242,518 324,470 C 356,451 389,437 418,429 Z M 421,443 C 385,453 356,466 327,484 C 247,532 202,586 216,617 C 231,650 328,625 401,581 C 475,536 529,480 513,448 C 504,429 469,426 421,443 Z" /><path d="M 369,346 C 414,342 443,426 444,519 C 446,612 411,695 367,701 C 320,708 286,632 285,538 C 282,445 319,351 369,346 Z M 371,365 C 334,365 300,446 299,536 C 298,622 327,684 363,681 C 400,678 430,608 431,519 C 432,432 407,365 371,365 Z" /><path d="M 200,437 C 225,396 326,420 409,469 C 491,519 549,589 525,630 C 501,670 402,636 322,590 C 240,543 179,478 200,437 Z M 216,445 C 199,471 251,531 329,576 C 406,621 491,649 507,623 C 525,596 472,532 400,487 C 319,438 236,418 216,445 Z" /><circle cx="364.5" cy="534.7" r="35" /></g>
+ <path fill="url(#vertical)" d="M 369,346 C 414,342 443,426 444,519 C 446,612 411,695 367,701 C 320,708 286,632 285,538 C 282,445 319,351 369,346 Z M 371,365 C 334,365 300,446 299,536 C 298,622 327,684 363,681 C 400,678 430,608 431,519 C 432,432 407,365 371,365 Z" />
+ <path fill="url(#backOrbit)" d="M 418,429 C 482,407 520,415 531,437 C 554,479 489,546 409,594 C 327,644 226,667 201,627 C 174,585 242,518 324,470 C 356,451 389,437 418,429 Z M 421,443 C 385,453 356,466 327,484 C 247,532 202,586 216,617 C 231,650 328,625 401,581 C 475,536 529,480 513,448 C 504,429 469,426 421,443 Z" />
+ <path fill="url(#vertical)" d="M 287,571 C 293,650 325,707 367,701 C 397,697 422,658 435,608 L 421,605 C 409,650 387,679 363,681 C 334,684 310,643 302,579 Z" />
+ <path fill="url(#frontOrbit)" d="M 200,437 C 225,396 326,420 409,469 C 491,519 549,589 525,630 C 501,670 402,636 322,590 C 240,543 179,478 200,437 Z M 216,445 C 199,471 251,531 329,576 C 406,621 491,649 507,623 C 525,596 472,532 400,487 C 319,438 236,418 216,445 Z" />
+ <circle cx="364.5" cy="534.7" r="34.7" fill="url(#nucleus)" />
+ <g fill="#210f2c" stroke="#210f2c" stroke-width="1"><circle cx="430.8" cy="429.6" r="18.7" /><circle cx="246.4" cy="533.2" r="18" /><circle cx="423.4" cy="629.9" r="18" /></g>
+ <g fill="url(#electron)"><circle cx="430.8" cy="429.6" r="16.5" /><circle cx="246.4" cy="533.2" r="16.5" /><circle cx="423.4" cy="629.9" r="16.4" /></g>
+</g>
+</svg>

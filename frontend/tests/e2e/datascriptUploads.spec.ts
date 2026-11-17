@@ -1,6 +1,6 @@
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 function uploadAdmission(baseURL: string, path: string) {
   return new Promise<number>((resolve, reject) => {

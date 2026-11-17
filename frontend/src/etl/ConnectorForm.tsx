@@ -1,7 +1,6 @@
-import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, post } from '../api';
-import { useModalFocus } from '../hooks/useModalFocus';
+import { ResourceWindow } from '../components/ResourceWindow';
 import {
   ConnectionSecrets,
   ConnectionSettings,
@@ -36,7 +35,6 @@ export function ConnectorForm({
   const close = () => {
     if (!busy) onClose();
   };
-  useModalFocus(true, close, focus);
 
   useConnectionTestPolling({ test, setTest, initial, onTested, setError });
 
@@ -55,14 +53,9 @@ export function ConnectorForm({
     });
 
   return (
-    <div
-      className="editor-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/80 backdrop-blur-sm animate-fade-in"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Configura connettore"
-    >
+    <ResourceWindow title="Configura connettore" onClose={close} busy={busy}>
       <form
-        className="editor-panel canvas-dialog etl-form relative w-full max-w-xl card border-ink-600 shadow-2xl animate-slide-up max-h-[90vh] flex flex-col"
+        className="editor-panel canvas-dialog etl-form relative w-full max-w-3xl mx-auto card border-ink-600 shadow-2xl animate-slide-up max-h-[90vh] flex flex-col"
         onSubmit={(event) =>
           void submitConnector(event, {
             busy,
@@ -86,15 +79,6 @@ export function ConnectorForm({
               Connetti una fonte dati al tuo progetto
             </p>
           </div>
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            aria-label="Chiudi"
-            className="text-slate-400 hover:text-slate-200 p-1 rounded-md hover:bg-ink-700 transition"
-          >
-            <X size={18} />
-          </button>
         </header>
         <div className="canvas-dialog-body px-6 py-5 overflow-y-auto flex-1 space-y-4">
           <fieldset disabled={busy} className="space-y-4">
@@ -193,7 +177,7 @@ export function ConnectorForm({
           </button>
         </footer>
       </form>
-    </div>
+    </ResourceWindow>
   );
 }
 

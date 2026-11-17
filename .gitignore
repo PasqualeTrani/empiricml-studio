@@ -41,3 +41,5 @@ notebook/labextension/
 /frontend/dist
 /notebook/lib
 /notebook/labextension
+
+!frontend/src/assets/navigation/*.svg

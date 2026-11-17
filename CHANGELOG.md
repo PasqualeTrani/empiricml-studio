@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.3.0 (2026-11-17)
+
+### Feat
+
+- add project resource explorer and resource copying
+
 ## v4.2.0 (2026-11-15)
 
 ### Feat

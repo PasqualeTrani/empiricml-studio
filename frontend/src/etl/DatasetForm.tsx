@@ -1,3 +1,4 @@
+import { DatasetTree } from './DatasetTree';
 import { formatTimestamp as timestamp } from '../components/formatTimestamp';
 import { useEffect, useState } from 'react';
 import { api, post } from '../api';
@@ -14,18 +15,21 @@ const megabytes = (bytes: number) =>
 
 export function DatasetForm({
   initial,
+  initialTab = 'tree',
   onClose,
   onOpenEtl,
   onOpenDatascript,
 }: {
   initial: ProjectDataset;
+  initialTab?: 'tree' | 'preview';
   onClose: () => void;
   onOpenEtl?: (etl: Etl) => void;
   onOpenDatascript?: (id: string) => void;
 }) {
   const [dataset, setDataset] = useState(initial);
-  const [tab, setTab] = useState<'tree' | 'preview'>('tree');
+  const [tab, setTab] = useState<'tree' | 'preview'>(initialTab);
   const [tree, setTree] = useState<DatasetPartition[]>([]);
+  const [versionId, setVersionId] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
@@ -37,7 +41,10 @@ export function DatasetForm({
     void Promise.all([
       api<ProjectDataset>(`/project-datasets/${initial.id}`, options),
       api<DatasetPartition[]>(`/project-datasets/${initial.id}/tree`, options),
-      api<Preview | null>(`/project-datasets/${initial.id}/preview`, options),
+      api<Preview | null>(
+        `/project-datasets/${initial.id}/preview${versionId ? `?versionId=${encodeURIComponent(versionId)}` : ''}`,
+        options,
+      ),
     ]).then(
       ([current, files, sample]) => {
         if (controller.signal.aborted) return;
@@ -51,7 +58,13 @@ export function DatasetForm({
       },
     );
     return () => controller.abort();
-  }, [initial.id, revision]);
+  }, [
+    initial.id,
+    initial.currentVersionId,
+    initial.operation?.status,
+    revision,
+    versionId,
+  ]);
   async function run() {
     setBusy(true);
     try {
@@ -65,8 +78,8 @@ export function DatasetForm({
   }
   return (
     <div
-      className="editor-overlay fixed inset-0 z-50 bg-ink-950"
-      role="dialog"
+      className="dataset-detail bg-ink-950"
+      role="region"
       aria-label="Dataset"
     >
       <section className="etl-form w-full h-full overflow-auto p-6 space-y-4">
@@ -101,7 +114,14 @@ export function DatasetForm({
         </div>
         <div role="tabpanel">
           {tab === 'tree' ? (
-            <DatasetTree files={tree} />
+            <DatasetTree
+              files={tree}
+              onPreview={(version) => {
+                setPreview(null);
+                setVersionId(version);
+                setTab('preview');
+              }}
+            />
           ) : preview ? (
             <>
               <p>{preview.logicalPath} · Prime cinque righe</p>
@@ -142,53 +162,6 @@ export function DatasetForm({
         )}
       </section>
     </div>
-  );
-}
-
-function DatasetTree({
-  files,
-  prefix = '',
-}: {
-  files: DatasetPartition[];
-  prefix?: string;
-}) {
-  if (!files.length) return <p>Nessuna generazione riuscita.</p>;
-  const groups = new Map<string, DatasetPartition[]>();
-  for (const file of files) {
-    const name = file.logicalPath.slice(prefix.length).split('/')[0];
-    groups.set(name, [...(groups.get(name) || []), file]);
-  }
-  return (
-    <ul className="pl-5 space-y-2">
-      {[...groups].map(([name, children]) => (
-        <li key={name}>
-          {name === 'data.parquet' ? (
-            <div>
-              <strong>data.parquet</strong>
-              <dl className="flex flex-wrap gap-6">
-                <div>
-                  <dt>Data creazione</dt>
-                  <dd>{timestamp(children[0].createdAt)}</dd>
-                </div>
-                <div>
-                  <dt>Ultimo aggiornamento</dt>
-                  <dd>{timestamp(children[0].updatedAt)}</dd>
-                </div>
-                <div>
-                  <dt>Dimensione (MB)</dt>
-                  <dd>{megabytes(children[0].sizeBytes)}</dd>
-                </div>
-              </dl>
-            </div>
-          ) : (
-            <details>
-              <summary>{name}</summary>
-              <DatasetTree files={children} prefix={`${prefix}${name}/`} />
-            </details>
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }
 

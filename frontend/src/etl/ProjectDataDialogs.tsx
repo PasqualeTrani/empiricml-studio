@@ -1,3 +1,5 @@
+import { ResourceWindow } from '../components/ResourceWindow';
+import { DatasetConfiguration } from './DatasetConfiguration';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ConnectorForm } from './ConnectorForm';
 import { DatasetForm } from './DatasetForm';
@@ -32,13 +34,26 @@ export function DataForms({ state }: { state: DataFormsState }) {
       )}
 
       {editingDataset && activeDataset && (
-        <DatasetForm
-          initial={activeDataset}
-          onClose={closeDataset}
-          onOpenEtl={openDatasetEtl}
-          onOpenDatascript={(id) => {
-            closeDataset();
-            void state.openDatascript(id);
+        <ResourceWindow title="Dataset" onClose={closeDataset}>
+          <DatasetForm
+            initialTab={state.datasetView}
+            initial={activeDataset}
+            onClose={closeDataset}
+            onOpenEtl={openDatasetEtl}
+            onOpenDatascript={(id) => {
+              closeDataset();
+              void state.openDatascript(id);
+            }}
+          />
+        </ResourceWindow>
+      )}
+      {state.scheduling && (
+        <DatasetConfiguration
+          dataset={state.scheduling}
+          onClose={() => state.setScheduling(null)}
+          onSaved={() => {
+            state.setScheduling(null);
+            state.datasetRefreshed();
           }}
         />
       )}

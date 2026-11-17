@@ -1,9 +1,7 @@
-import { MetaRows } from '../etl/DataCards';
+import { ResourceTable } from '../components/ResourceTable';
 import { useEffect, useRef, useState } from 'react';
-import { LayoutDashboard } from 'lucide-react';
 import { formatTimestamp } from '../components/formatTimestamp';
 import { api, post } from '../api';
-import { CardDeleteButton } from '../components/CardDeleteButton';
 import { useModalFocus } from '../hooks/useModalFocus';
 import type { Dashboard, Source, Summary } from './types';
 import './dashboard.css';
@@ -11,19 +9,21 @@ import { openForEditing } from './useDashboard';
 
 export function DashboardCollection({
   items,
-  datasets,
   onOpen,
   onDelete,
+  onRefresh,
+  loading = false,
 }: {
   items: Summary[];
-  datasets: { id: string; name: string }[];
   onOpen?: (item: Dashboard) => void;
   onDelete: (item: Summary) => void;
+  onRefresh?: () => void;
+  loading?: boolean;
 }) {
   const [error, setError] = useState('');
-  async function open(id: string) {
+  async function perform(operation: () => Promise<void>) {
     try {
-      onOpen?.(await api<Dashboard>(`/dashboards/${id}`));
+      await operation();
     } catch (failure) {
       setError(String(failure));
     }
@@ -31,59 +31,47 @@ export function DashboardCollection({
   return (
     <>
       {error && <p role="alert">{error}</p>}
-      {items.length === 0 ? (
-        <div className="card p-12 text-center">
-          <h3>Nessuna dashboard</h3>
-          <p className="text-slate-400">
-            Crea una dashboard per monitorare KPI ed esplorare i dataset del
-            progetto.
-          </p>
-        </div>
-      ) : (
-        <div className="collection-grid dashboard-collection">
-          {items.map((item) => (
-            <article
-              key={item.id}
-              className="card card-hover p-4 group"
-              onClick={() => void open(item.id)}
-            >
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-teal-500/10 border border-teal-500/20 flex items-center justify-center shrink-0">
-                  <LayoutDashboard
-                    size={18}
-                    className="text-teal-400"
-                    aria-hidden="true"
-                  />
-                </div>
-                <button className="min-w-0 flex-1 truncate text-left font-semibold text-slate-100 group-hover:text-primary">
-                  {item.title}
-                </button>
-                <CardDeleteButton
-                  className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-slate-500 hover:text-error p-1 rounded-md transition"
-                  onDelete={() => onDelete(item)}
-                  aria-label={`Elimina dashboard ${item.title}`}
-                />
-              </div>
-              <MetaRows
-                rows={[
-                  [
-                    'Dataset',
-                    item.datasetIds
-                      .map(
-                        (id) =>
-                          datasets.find((dataset) => dataset.id === id)?.name ||
-                          id,
-                      )
-                      .join(', '),
-                  ],
-                  ['Pagine', String(item.pageCount)],
-                  ['Aggiornato', formatTimestamp(item.updatedAt)],
-                ]}
-              />
-            </article>
-          ))}
-        </div>
-      )}
+      <ResourceTable
+        loading={loading}
+        label="Dashboard"
+        items={items}
+        onOpen={(item) =>
+          void perform(async () => {
+            onOpen?.(await api<Dashboard>(`/dashboards/${item.id}`));
+          })
+        }
+        columns={[
+          { label: 'Nome', value: (item) => item.title },
+          { label: 'Descrizione', value: (item) => item.description || '' },
+          {
+            label: 'Creazione (UTC)',
+            value: (item) => Date.parse(item.createdAt),
+            render: (item) => formatTimestamp(item.createdAt),
+          },
+          {
+            label: 'Ultimo Aggiornamento (UTC)',
+            value: (item) => Date.parse(item.updatedAt),
+            render: (item) => formatTimestamp(item.updatedAt),
+          },
+          { label: 'Schedulazione', value: () => 'Non disponibile' },
+        ]}
+        actions={(item) => [
+          {
+            label: 'Duplica',
+            run: () =>
+              void perform(async () => {
+                await post(`/dashboards/${item.id}/copies`, undefined);
+                onRefresh?.();
+              }),
+          },
+          {
+            label: 'Schedula',
+            disabled: true,
+            explanation: 'Non ancora disponibile',
+          },
+          { label: 'Elimina', run: () => onDelete(item) },
+        ]}
+      />
     </>
   );
 }
@@ -98,6 +86,7 @@ export function CreateDashboard({
 }) {
   const [sources, setSources] = useState<Source[]>([]);
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [datasetIds, setDatasets] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -131,6 +120,7 @@ export function CreateDashboard({
               openForEditing(
                 await post<Dashboard>(`/projects/${projectId}/dashboards`, {
                   title,
+                  description,
                   datasetIds,
                 }),
               ),
@@ -152,6 +142,14 @@ export function CreateDashboard({
             maxLength={200}
             onChange={(e) => setTitle(e.target.value)}
             required
+          />
+        </label>
+        <label>
+          Descrizione (opzionale)
+          <input
+            value={description}
+            maxLength={2000}
+            onChange={(event) => setDescription(event.target.value)}
           />
         </label>
         <fieldset>

@@ -7,7 +7,7 @@ import {
   waitForPreview,
 } from './canvasActions';
 import { expectFieldFocus } from './fieldFocus';
-import { expect, test, Page, TestInfo } from '@playwright/test';
+import { expect, test, Page, TestInfo } from './test';
 import {
   Configuration,
   Dataset,
@@ -121,9 +121,7 @@ async function fixture(page: Page, count = 5) {
     .locator('.project-card')
     .filter({ hasText: 'Compact research' })
     .click();
-  await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
 }
 
 async function geometry(page: Page, desktop: boolean) {
@@ -185,7 +183,9 @@ for (const viewport of [
     await expect(
       page.getByText(/The dataset and evaluation protocol/),
     ).toHaveCount(0);
-    await page.getByLabel('Dataset', { exact: true }).selectOption(dataset.id);
+    await page
+      .getByRole('combobox', { name: 'Dataset', exact: true })
+      .selectOption(dataset.id);
     await page.getByLabel('Nome laboratorio').fill('Temporal laboratory');
     await page
       .getByLabel('Descrizione', { exact: true })
@@ -215,7 +215,7 @@ for (const viewport of [
     );
     await page.keyboard.press('Escape');
     await page
-      .locator('.laboratory-card')
+      .locator('table[aria-label=Laboratori] tbody tr')
       .filter({ hasText: 'Laboratory 1' })
       .click();
     await page
@@ -287,48 +287,23 @@ for (const viewport of [
 }
 
 for (const count of [1, 2, 3, 4]) {
-  test(`${count} laboratory cards keep equal widths in incomplete rows`, async ({
+  test(`${count} laboratory rows remain aligned across desktop widths`, async ({
     page,
   }, info) => {
     await fixture(page, count);
     for (const width of [1920, 1280, 1000]) {
       await page.setViewportSize({ width, height: 1080 });
-      const capacity = width >= 1280 ? 3 : 2;
-      await expect
-        .poll(() =>
-          page.locator('.laboratory-card').evaluateAll((cards) => {
-            const top = cards[0].getBoundingClientRect().top;
-            return cards.filter(
-              (card) => card.getBoundingClientRect().top === top,
-            ).length;
-          }),
-        )
-        .toBe(Math.min(count, capacity));
-      const layout = await page
-        .locator('.laboratory-grid')
-        .evaluate((grid) => ({
-          width: grid.clientWidth,
-          cards: [...grid.children].map((card) => {
-            const { x, y, width } = card.getBoundingClientRect();
-            return { x, y, width };
-          }),
-        }));
-      const rows = [...new Set(layout.cards.map((card) => card.y))];
-      for (const y of rows) {
-        const row = layout.cards.filter((card) => card.y === y);
-        expect(row.length).toBeLessThanOrEqual(capacity);
-        expect(
-          row.reduce((sum, card) => sum + card.width, 0) +
-            (row.length - 1) * 16,
-        ).toBeCloseTo(((layout.width + 16) * row.length) / capacity - 16, 0);
-        expect(
-          Math.max(...row.map((card) => card.width)) -
-            Math.min(...row.map((card) => card.width)),
-        ).toBeLessThan(1);
-      }
+      const rows = page.locator('table[aria-label=Laboratori] tbody tr');
+      await expect(rows).toHaveCount(count);
+      const widths = await rows.evaluateAll((elements) =>
+        elements.map((element) => element.getBoundingClientRect().width),
+      );
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(1);
       expect(
-        layout.cards.filter((card) => card.y === layout.cards[0].y),
-      ).toHaveLength(Math.min(count, capacity));
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
       await capture(page, info, `laboratories-${width}`);
     }
   });

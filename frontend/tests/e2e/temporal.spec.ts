@@ -1,5 +1,5 @@
 import { projectDataset } from './datasetFixture';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { expectFieldFocus } from './fieldFocus';
 
 const records: string[] = [];
@@ -30,9 +30,7 @@ test('creates date-only temporal windows and reloads the unchanged API configura
     .locator('.project-card')
     .filter({ hasText: 'Temporal windows' })
     .click();
-  await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await page
     .getByRole('button', { name: 'Nuovo laboratorio', exact: true })
     .click();
@@ -48,7 +46,9 @@ test('creates date-only temporal windows and reloads the unchanged API configura
     .filter({ hasText: 'Test set separato' })
     .click();
   await page.getByLabel('Nome laboratorio').fill('Temporal protocol');
-  await page.getByLabel('Dataset', { exact: true }).selectOption(dataset.id);
+  await page
+    .getByRole('combobox', { name: 'Dataset', exact: true })
+    .selectOption(dataset.id);
   await page.getByLabel('Target', { exact: true }).selectOption('y');
   await page.getByLabel('Problema', { exact: true }).selectOption('regression');
   await page
@@ -99,11 +99,9 @@ test('creates date-only temporal windows and reloads the unchanged API configura
     .locator('.project-card')
     .filter({ hasText: 'Temporal windows' })
     .click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
-  await page
-    .locator('.laboratory-card')
+    .locator('table[aria-label=Laboratori] tbody tr')
     .filter({ hasText: 'Temporal protocol' })
     .click();
   await expect(page.getByText('2 partizioni')).toBeVisible();

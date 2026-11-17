@@ -9,7 +9,7 @@ import {
   waitForPreview,
 } from './canvasActions';
 import { expectFieldFocus } from './fieldFocus';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 const createdProjects: string[] = [];
 test.afterEach(async ({ request }) => {
@@ -58,14 +58,14 @@ test('empty workspace through a project dataset, generated feature, real trainin
     'sample.csv',
     csv,
   );
-  await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await page
     .getByRole('button', { name: 'Nuovo laboratorio', exact: true })
     .click();
   await page.getByLabel('Nome laboratorio').fill('Real regression');
-  await page.getByLabel('Dataset', { exact: true }).selectOption(dataset.id);
+  await page
+    .getByRole('combobox', { name: 'Dataset', exact: true })
+    .selectOption(dataset.id);
   await page.getByLabel('Target', { exact: true }).selectOption('y');
   await page.getByLabel('Problema', { exact: true }).selectOption('regression');
   await page.getByLabel('Fold', { exact: true }).fill('2');
@@ -198,15 +198,26 @@ test('empty workspace through a project dataset, generated feature, real trainin
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    const panel = await page.locator('.experiment-modal').boundingBox();
-    const navbar = await page.getByRole('banner').boundingBox();
-    const margin = 14;
-    expect(panel).toMatchObject({
-      x: margin,
-      y: navbar!.y + navbar!.height + 12,
-      width: width - margin * 2,
-      height: 941 - navbar!.height - 24,
-    });
+    const panel = (await page.locator('.experiment-modal').boundingBox())!;
+    const windowBounds = (await page
+      .locator('.resource-window')
+      .boundingBox())!;
+    await expect(page.getByRole('banner')).toHaveCount(0);
+    expect(windowBounds.x).toBeGreaterThan(0);
+    expect(windowBounds.y).toBeGreaterThan(0);
+    expect(windowBounds.x + windowBounds.width).toBeLessThan(width);
+    expect(windowBounds.y + windowBounds.height).toBeLessThan(941);
+    expect(panel.x).toBeGreaterThan(windowBounds.x);
+    expect(panel.y).toBeGreaterThan(windowBounds.y);
+    expect(panel.x + panel.width).toBeLessThan(
+      windowBounds.x + windowBounds.width,
+    );
+    expect(panel.y + panel.height).toBeLessThan(
+      windowBounds.y + windowBounds.height,
+    );
+    await expect(
+      page.getByRole('button', { name: 'Chiudi finestra' }),
+    ).toBeInViewport();
     await expect(modal.getByRole('navigation')).toHaveCount(0);
     await expect(modal.getByText('EmpiricML')).toHaveCount(0);
     await page.screenshot({
@@ -216,7 +227,9 @@ test('empty workspace through a project dataset, generated feature, real trainin
     await closeCatalog(page);
     await expect(page.getByRole('button', { name: 'Zoom In' })).toHaveCount(1);
     const catalog = page.getByRole('complementary');
-    expect((await catalog.boundingBox())!.width).toBeGreaterThan(width - 60);
+    const catalogWidth = (await catalog.boundingBox())!.width;
+    expect(catalogWidth).toBeGreaterThan(panel.width - 60);
+    expect(catalogWidth).toBeLessThanOrEqual(panel.width);
     await expect(
       catalog.getByRole('button', { name: 'Tutte le categorie' }),
     ).toBeDisabled();
@@ -242,11 +255,9 @@ test('empty workspace through a project dataset, generated feature, real trainin
     .locator('.project-card')
     .filter({ hasText: 'End to end research' })
     .click();
+  await page.getByRole('button', { name: 'Laboratori', exact: true }).click();
   await page
-    .getByRole('tab', { name: 'Machine Learning', exact: true })
-    .click();
-  await page
-    .locator('.laboratory-card')
+    .locator('table[aria-label=Laboratori] tbody tr')
     .filter({ hasText: 'Real regression' })
     .click();
   await expect(

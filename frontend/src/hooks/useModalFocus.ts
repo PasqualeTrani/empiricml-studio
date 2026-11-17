@@ -5,6 +5,7 @@ export function useModalFocus(
   isOpen: boolean,
   onClose: () => void,
   inputRef: RefObject<HTMLElement | null>,
+  returnFocus?: HTMLElement | null,
 ) {
   const close = useRef(onClose);
   useEffect(() => {
@@ -14,10 +15,12 @@ export function useModalFocus(
     if (!isOpen) return;
     const dialog = inputRef.current?.closest<HTMLElement>('[role=dialog]');
     if (!dialog) return;
-    const previous = document.activeElement as HTMLElement | null;
+    const previous =
+      returnFocus || (document.activeElement as HTMLElement | null);
     const unregister = registerModal(dialog);
     const timer = setTimeout(() => {
-      if (isTopModal(dialog)) inputRef.current?.focus();
+      if (isTopModal(dialog) && !dialog.contains(document.activeElement))
+        inputRef.current?.focus();
     }, 50);
     const handleKeyDown = (event: KeyboardEvent) =>
       handleModalKey(event, dialog, close.current);
@@ -29,13 +32,13 @@ export function useModalFocus(
       if (wasTop) restoreFocus(previous);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, inputRef]);
+  }, [isOpen, inputRef, returnFocus]);
 }
 
 function trapFocus(event: KeyboardEvent, dialog: Element | null | undefined) {
   const items = Array.from(
     dialog?.querySelectorAll<HTMLElement>(
-      ':is(button, input, select, textarea, summary, [tabindex="0"]):not(:disabled)',
+      ':is(button, input, select, textarea, summary, a[href], iframe, [tabindex="0"]):not(:disabled)',
     ) || [],
   ).filter(isVisibleControl);
   const first = items[0],

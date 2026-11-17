@@ -39,6 +39,8 @@ export interface EtlDefinition {
   annotations?: import('./annotationGeometry').EtlAnnotations | null;
 }
 export interface Etl {
+  createdAt?: string;
+  updatedAt?: string;
   outputDatasetId?: string;
   datasetSettings?: import('./DatasetSettings').DatasetSettings;
   id: string;
@@ -87,6 +89,7 @@ export interface DatasetVersion extends Dataset {
   path: string;
 }
 export interface ProjectDataset {
+  createdAt?: string;
   datasetSettings?: import('./DatasetSettings').DatasetSettings;
   revision?: number;
   sizeBytes?: number;

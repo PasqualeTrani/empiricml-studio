@@ -1,5 +1,5 @@
 import { sourceDataset } from './datascriptFixture';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 async function seed(page: Page) {
   const project = await (
@@ -43,10 +43,10 @@ test('Python editor binds three inputs, formats with undo, previews and reopens'
   const project = await seed(page);
   await page.goto('/');
   await page.locator('.project-card').filter({ hasText: project.name }).click();
-  await page.getByRole('tab', { name: 'Data', exact: true }).click();
-  await page.getByRole('tab', { name: /^ETL/ }).click();
+  await page.getByRole('button', { name: 'Connessioni', exact: true }).click();
+  await page.getByRole('button', { name: /^ETL/ }).click();
   await page
-    .locator('.etl-resource-grid article')
+    .locator('.resource-table:visible tbody tr')
     .filter({ hasText: 'Custom graph' })
     .click();
   await page
@@ -81,7 +81,9 @@ test('Python editor binds three inputs, formats with undo, previews and reopens'
     .getByRole('dialog', { name: 'Funzione Custom', exact: true })
     .getByRole('button', { name: 'Conferma', exact: true })
     .click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('dialog', { name: 'Funzione Custom', exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Esegui ETL', exact: true }),
   ).toBeEnabled({ timeout: 40000 });

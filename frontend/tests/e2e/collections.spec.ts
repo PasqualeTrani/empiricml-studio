@@ -1,37 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
-async function checkGrid(page: Page, count: number) {
-  const grid = page.locator('.collection-grid:visible');
-  await expect(grid).toHaveCount(1);
-  await expect(grid.locator(':scope > *')).toHaveCount(count);
+async function checkTable(page: Page, count: number) {
+  const table = page.locator('.resource-table:visible');
+  await expect(table).toHaveCount(1);
+  await expect(table.locator('tbody tr')).toHaveCount(count);
   for (const width of [1000, 1280, 1920]) {
-    await page.setViewportSize({ width, height: 1080 });
-    const capacity = width < 1024 ? 2 : 3;
-    await expect
-      .poll(() =>
-        grid.evaluate(
-          (element) =>
-            getComputedStyle(element).gridTemplateColumns.split(' ').length,
-        ),
-      )
-      .toBe(capacity);
-    await expect
-      .poll(async () => {
-        const layout = await grid.evaluate((element) => ({
-          width: element.clientWidth,
-          cards: Array.from(
-            element.children,
-            (child) => child.getBoundingClientRect().width,
-          ),
-        }));
-        const expected = (layout.width - (capacity - 1) * 16) / capacity;
-        return (
-          layout.width > 0 &&
-          layout.cards.length === count &&
-          layout.cards.every((width) => Math.abs(width - expected) < 0.5)
-        );
-      })
-      .toBe(true);
+    await page.setViewportSize({ width, height: 800 });
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -41,7 +15,7 @@ async function checkGrid(page: Page, count: number) {
 }
 
 for (const count of [1, 2, 3, 4]) {
-  test(`${count} cards share fixed collection columns across Data and Knowledge`, async ({
+  test(`${count} rows retain local overflow across project collections`, async ({
     page,
   }) => {
     const timestamp = '2026-11-15T12:00:00Z';
@@ -104,16 +78,16 @@ for (const count of [1, 2, 3, 4]) {
       }),
     );
     await page.goto('/');
-    await checkGrid(page, count);
+    await expect(page.locator('.project-card')).toHaveCount(count);
     await page.locator('.project-card').first().click();
     for (const name of [/^Connessioni/, /^Dataset/, /^ETL/, /^Dashboard/]) {
-      await page.getByRole('tab', { name }).click();
-      await checkGrid(page, count);
+      await page.getByRole('button', { name }).click();
+      await checkTable(page, count);
     }
-    await page.getByRole('tab', { name: 'Knowledge', exact: true }).click();
+    await page.getByRole('button', { name: 'Docs', exact: true }).click();
     for (const name of ['Files', 'Docs', 'Schema', 'Notebook']) {
-      await page.getByRole('tab', { name, exact: true }).click();
-      await checkGrid(page, count);
+      await page.getByRole('button', { name, exact: true }).click();
+      await checkTable(page, count);
       if (name === 'Files')
         await expect(
           page

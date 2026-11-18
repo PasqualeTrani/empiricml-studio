@@ -17,10 +17,14 @@ export function DatasetSettingsFields({
   value,
   onChange,
   locked = false,
+  managedBy,
+  temporalOnly = false,
 }: {
   value: DatasetSettings;
   onChange: (value: DatasetSettings) => void;
   locked?: boolean;
+  managedBy?: string | null;
+  temporalOnly?: boolean;
 }) {
   const [next, setNext] = useState('');
   const [error, setError] = useState('');
@@ -45,12 +49,13 @@ export function DatasetSettingsFields({
     };
   }, [value]);
   return (
-    <fieldset className="space-y-3">
+    <fieldset className="space-y-3" disabled={!!managedBy}>
+      <ScheduleOwner name={managedBy} />
       <legend>Partizioni e schedulazione</legend>
       <label>
         Partizionamento
         <select
-          disabled={locked}
+          disabled={locked || temporalOnly}
           value={value.partitionMode}
           onChange={(e) =>
             onChange({
@@ -138,4 +143,8 @@ export function ReadModeSelect({
       </select>
     </label>
   );
+}
+
+function ScheduleOwner({ name }: { name?: string | null }) {
+  return name ? <p>Gestita dalla pipeline {name}</p> : null;
 }

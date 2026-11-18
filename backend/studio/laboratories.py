@@ -1,5 +1,6 @@
 """Laboratory validation and creation within the caller's transaction."""
 
+from studio.dataset_generations import logical_name
 from studio.dataset_paths import validate_dataset_project
 from studio.db import insert
 from studio.holdout import test_dataset_values
@@ -43,7 +44,7 @@ def create_laboratory(db, project_id, body):
             {
                 **lab,
                 'projectId': project_id,
-                'datasetName': dataset['name'],
+                'datasetName': logical_name(db, dataset),
                 'datasetRows': dataset['rows'],
                 'datasetFeatures': len(columns),
                 'results': empty_results(lab),
@@ -72,3 +73,16 @@ def selected_inputs(db, project_id, body):
     if body.testDatasetSelection:
         lab['testDatasetId'] = snapshot(db, project_id, body.testDatasetSelection)['id']
     return dataset, lab
+
+
+def dataset_names(db, lab):
+    values = {}
+    for identifier, label in [
+        ('datasetId', 'datasetName'),
+        ('testDatasetId', 'testDatasetName'),
+    ]:
+        if lab.get(identifier):
+            values[label] = logical_name(
+                db, require(db, lab[identifier], 'dataset').data
+            )
+    return values

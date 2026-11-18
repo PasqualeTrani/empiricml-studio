@@ -1,3 +1,4 @@
+import pipelines from '../assets/navigation/pipelines.svg';
 import atom from '../assets/navigation/atom.svg';
 import connections from '../assets/navigation/connections.svg';
 import dataset from '../assets/navigation/dataset.svg';
@@ -19,6 +20,7 @@ export const projectSections = [
   { id: 'diagrams', label: 'Schema', icon: schema },
   { id: 'python-notebooks', label: 'Notebook', icon: notebook },
   { id: 'labs', label: 'Laboratori', icon: laboratories },
+  { id: 'pipelines', label: 'Pipeline', icon: pipelines },
 ] as const;
 export type ProjectSection = (typeof projectSections)[number]['id'];
 export function ProjectSidebar({

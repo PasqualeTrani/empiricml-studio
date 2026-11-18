@@ -2,6 +2,7 @@
 
 import os
 
+from studio.dataset_generations import partitions
 from studio.dataset_paths import dataset_path
 from studio.db import DATA_DIR, Record, update
 from studio.records import records, require
@@ -24,7 +25,7 @@ def reconcile(db, record):
         return
     root = tree_root(db, record)
     expected = set()
-    for partition in record.data.get('partitions', []):
+    for partition in partitions(record.data):
         target = root / partition['logicalPath']
         expected.add(target)
         source = dataset_path(partition)

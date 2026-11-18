@@ -32,7 +32,7 @@ export function SearchControls({
   onChange,
 }: {
   settings: HpoSettings;
-  laboratory: Laboratory;
+  laboratory: Partial<Pick<Laboratory, 'cvFolds' | 'partitionCount'>>;
   onChange: (value: HpoSettings) => void;
 }) {
   const counts = hpoCounts(settings);
@@ -92,7 +92,7 @@ export function SearchControls({
       )}
       <p role="status">
         {counts.combinations} combinazioni · {counts.trials} esperimenti ·{' '}
-        {counts.trials * (laboratory.partitionCount ?? laboratory.cvFolds)}{' '}
+        {counts.trials * (laboratory.partitionCount ?? laboratory.cvFolds ?? 0)}{' '}
         valutazioni sui fold.
       </p>
       <p>

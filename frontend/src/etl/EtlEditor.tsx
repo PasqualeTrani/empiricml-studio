@@ -67,6 +67,10 @@ export function EtlEditor({
       <details className="etl-form" inert={editor.busy}>
         <summary>Dataset prodotto: partizioni e schedulazione</summary>
         <DatasetSettingsFields
+          managedBy={
+            datasets.find((d) => d.id === etl.outputDatasetId)
+              ?.scheduleOwnerName
+          }
           value={
             etl.datasetSettings ||
             datasets.find((d) => d.source.etlId === etl.id)?.datasetSettings ||

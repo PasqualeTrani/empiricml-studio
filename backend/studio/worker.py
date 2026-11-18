@@ -25,6 +25,8 @@ def worker_kinds():
     return [
         *(ETL_JOBS - {'etl-preview'}),
         'experiment',
+        'pipeline-run',
+        'pipeline-preview',
         'preview',
         'feature-importance',
         'feature-selection',
@@ -48,6 +50,9 @@ def recover():
 def process_one():
     with session() as db:
         db.execute(text('BEGIN IMMEDIATE'))
+        from studio.pipelines.scheduling import settle_dependencies
+
+        settle_dependencies(db)
         jobs = db.scalars(select(Record).where(Record.kind.in_(worker_kinds()))).all()
         queued = sorted(
             (r for r in jobs if r.data['status'] == 'queued'),
@@ -56,9 +61,13 @@ def process_one():
         if not queued:
             return False
         job = queued[0]
-        identifier, kind, config = job.id, job.kind, job.data['configuration']
+        identifier, kind = job.id, job.kind
         job_values = job.data
-        if kind not in ETL_JOBS:
+        if kind in {'pipeline-run', 'pipeline-preview'}:
+            lab = job_values
+            dataset = db.get(Record, job_values['snapshotId']).data
+            test_dataset = None
+        elif kind not in ETL_JOBS:
             lab, dataset, test_dataset = laboratory_inputs(db, job_values)
         if kind == 'experiment' and not prepare_execution(db, job, lab):
             return True
@@ -71,16 +80,7 @@ def process_one():
         process_etl(job_values, kind)
         return True
     try:
-        if kind == 'feature-selection':
-            result = select_job_features(dataset, lab, job_values)
-        elif kind == 'test-evaluation':
-            result = evaluate_test(dataset, test_dataset, lab, job_values)
-        elif kind == 'feature-importance':
-            result = analyze_importance(dataset, lab, job_values)
-        elif kind == 'preview':
-            result = preview(dataset, lab, config)
-        else:
-            result = train_experiment(dataset, lab, job_values, test_dataset)
+        result = execute_model_job(kind, (dataset, test_dataset, lab), job_values)
         complete_job(identifier, kind, lab, result)
     except Exception as error:
         logger.exception('Job %s failed', identifier)
@@ -139,6 +139,9 @@ def complete_job(identifier, kind, lab, result):
             finishedAt=now(),
         )
 
+        if kind == 'pipeline-run':
+            run = db.get(Record, identifier)
+            update(db.get(Record, run.parent_id), latestSuccessfulRunId=identifier)
         if kind == 'experiment':
             promote_best(db.get(Record, lab['id']), db.get(Record, identifier).data)
 
@@ -158,6 +161,29 @@ def prepare_execution(db, job, lab):
     if reference:
         update(job, executionReference=reference)
     return True
+
+
+def execute_model_job(kind, inputs, job_values):
+    dataset, test_dataset, lab = inputs
+    if kind in {'pipeline-run', 'pipeline-preview'}:
+        from studio.pipelines.training import preview as pipeline_preview
+        from studio.pipelines.training import train
+
+        result = (train if kind == 'pipeline-run' else pipeline_preview)(
+            dataset, job_values
+        )
+    elif kind == 'feature-selection':
+        result = select_job_features(dataset, lab, job_values)
+    elif kind == 'test-evaluation':
+        result = evaluate_test(dataset, test_dataset, lab, job_values)
+    elif kind == 'feature-importance':
+        result = analyze_importance(dataset, lab, job_values)
+    elif kind == 'preview':
+        result = preview(dataset, lab, job_values['configuration'])
+    else:
+        result = train_experiment(dataset, lab, job_values, test_dataset)
+
+    return result
 
 
 if __name__ == '__main__':

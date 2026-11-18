@@ -43,3 +43,5 @@ notebook/labextension/
 /notebook/labextension
 
 !frontend/src/assets/navigation/*.svg
+
+!frontend/src/assets/training.svg

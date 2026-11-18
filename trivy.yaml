@@ -1,6 +1,7 @@
 severity:
   - HIGH
   - CRITICAL
+ignorefile: .trivyignore.yaml
 pkg:
   include-dev-deps: true
 scan:

@@ -1,5 +1,6 @@
 """Read-only manifest of project-owned immutable Parquet versions."""
 
+from studio.dataset_generations import partitions as all_partitions
 from studio.dataset_paths import dataset_path
 from studio.db import DATA_DIR, Record, insert_record, session
 from studio.records import records, require
@@ -20,7 +21,7 @@ def manifest(project_id):
             versions = dataset_versions(db, dataset, root)
             selections = {'latest': dataset.data.get('currentVersionId')}
             error = None
-            partitions = dataset.data.get('partitions', [])
+            partitions = all_partitions(dataset.data)
             if partitions:
                 selected = [
                     require(db, p['versionId'], 'dataset').data for p in partitions

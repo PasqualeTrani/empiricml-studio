@@ -9,7 +9,10 @@ import {
   isPreviewReady,
 } from './previewSchema';
 
-async function waitForJob(id: string, signal: AbortSignal): Promise<Preview> {
+export async function waitForJob(
+  id: string,
+  signal: AbortSignal,
+): Promise<Preview> {
   while (!signal.aborted) {
     const job = await api<{ status: string; result: Preview; error: string }>(
       `/jobs/${id}`,

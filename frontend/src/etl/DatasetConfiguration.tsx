@@ -102,6 +102,7 @@ export function DatasetConfiguration({
             />
           </label>
           <DatasetSettingsFields
+            managedBy={dataset.scheduleOwnerName}
             value={settings}
             onChange={setSettings}
             locked={!!dataset.currentVersionId}

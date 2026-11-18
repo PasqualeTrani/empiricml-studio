@@ -23,6 +23,7 @@ interface Props {
   project: Project;
   laboratory: Laboratory;
   onBack: () => void;
+  onTraining?: (experiment: Experiment) => void;
   onBestChanged?: (labId: string, best: BestState) => void;
   onRefresh?: () => void | Promise<void>;
   onOpenNewExperiment: (configuration?: EditorConfiguration) => void;
@@ -36,6 +37,7 @@ export function LaboratoryDetailView({
   onBestChanged,
   onOpenNewExperiment,
   onInspectExperiment,
+  onTraining,
 }: Props) {
   const [attachedLab, setAttachedLab] = useState<Laboratory | null>(null);
   const [attaching, setAttaching] = useState(false);
@@ -181,6 +183,18 @@ export function LaboratoryDetailView({
               <TestTube2 size={18} aria-hidden="true" /> Esiti degli Esperimenti
               ({laboratory.experiments.length})
             </h2>
+            <label className="compact-control">
+              <span>Vista Compatta</span>
+              <button
+                type="button"
+                role="switch"
+                aria-label="Vista Compatta"
+                aria-checked={compact}
+                onClick={() => setCompact(!compact)}
+              >
+                <span />
+              </button>
+            </label>
             <label className="result-search">
               <span className="sr-only">Cerca esperimenti</span>
               <input
@@ -195,8 +209,7 @@ export function LaboratoryDetailView({
             selected={selected}
             laboratory={laboratory}
             actions={actions}
-            compact={compact}
-            setCompact={setCompact}
+            onTraining={onTraining}
             onOpenNewExperiment={onOpenNewExperiment}
             setAnalysis={setAnalysis}
           />

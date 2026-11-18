@@ -1,5 +1,6 @@
+import type { CanvasContext } from './CanvasCatalog';
 import { useState } from 'react';
-import { Laboratory, ManualAlgorithm, HpoSettings } from '../types/empiric';
+import { ManualAlgorithm, HpoSettings } from '../types/empiric';
 import { PipelineEditor } from './CanvasCatalog';
 import { CanvasDialog } from './CanvasDialog';
 import { SearchControls, hpoCounts } from './HpoSettings';
@@ -25,7 +26,7 @@ export function AlgorithmDialog({
   id?: string;
   name: string;
   editor: PipelineEditor;
-  laboratory: Laboratory;
+  laboratory: CanvasContext;
   onClose: () => void;
 }) {
   const [local, setLocal] = useState<ManualAlgorithm>(() => {
@@ -76,14 +77,12 @@ export function AlgorithmDialog({
         <p>Ricetta baseline: {local.baselinePresetId}. Parametri fissi.</p>
       ) : (
         <>
-          <p>
-            Usa i valori predefiniti, un valore fisso o una lista di candidati
-            per ogni parametro.
-          </p>
+          <p>{parameterInstructions(editor.singleModel)}</p>
           <AlgorithmFields
             algorithm={local}
             search={search}
             parameters={parameters}
+            fixedOnly={editor.singleModel}
             onChange={setLocal}
           />
           {local.search && (
@@ -105,4 +104,10 @@ export function AlgorithmDialog({
       )}
     </CanvasDialog>
   );
+}
+
+function parameterInstructions(single = false) {
+  return single
+    ? 'Usa i valori predefiniti o un valore fisso per ogni parametro.'
+    : 'Usa i valori predefiniti, un valore fisso o una lista di candidati per ogni parametro.';
 }

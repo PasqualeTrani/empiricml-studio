@@ -33,10 +33,11 @@ from studio.jobs import (
     submit_preview,
 )
 from studio.knowledge_api import router as knowledge_router
-from studio.laboratories import create_laboratory
+from studio.laboratories import create_laboratory, dataset_names
 from studio.metrics import METRIC_CATALOG
 from studio.native_lab import empty_results
 from studio.notebook_access import separate_notebook_origin
+from studio.pipelines.api import router as pipelines_router
 from studio.project_datasets import version_summary
 from studio.project_environments import environment as project_environment
 from studio.project_files import router as files_router
@@ -72,6 +73,7 @@ app = FastAPI(
 app.middleware('http')(separate_notebook_origin)
 PREFIX = '/api/v1'
 
+app.include_router(pipelines_router)
 app.include_router(copies_router)
 app.include_router(dataset_router)
 app.include_router(dashboard_router)
@@ -118,6 +120,7 @@ def projects():
                 labs.append(
                     {
                         **lab.data,
+                        **dataset_names(db, lab.data),
                         **best_state(lab.data),
                         'results': lab.data.get('results', empty_results(lab.data)),
                         'experiments': [
@@ -145,16 +148,19 @@ def create_project(body: ProjectInput):
 
 @app.get(PREFIX + '/datasets')
 def datasets():
+    from studio.dataset_generations import logical_name, partitions
+
     with session() as db:
         latest = {
             r.data.get('currentVersionId'): any(
-                p.get('rows', 0) for p in r.data.get('partitions', [])
+                p.get('rows', 0) for p in partitions(r.data)
             )
             for r in records(db, 'project-dataset')
         }
         return [
             {
                 **version_summary(r),
+                'name': logical_name(db, r.data),
                 'latestVersion': r.id in latest,
                 'hasNonemptyPartitions': latest.get(r.id, False),
             }
@@ -179,6 +185,7 @@ def laboratory_detail(identifier: str):
     with session() as db:
         return {
             **require(db, identifier, 'laboratory').data,
+            **dataset_names(db, require(db, identifier, 'laboratory').data),
             **best_state(require(db, identifier, 'laboratory').data),
             'experiments': [r.data for r in records(db, 'experiment', identifier)],
         }
@@ -199,7 +206,6 @@ def save_pipeline(identifier: str, body: DraftInput):
         return insert(db, 'pipeline', {'configuration': body.model_dump()}, identifier)
 
 
-@app.put(PREFIX + '/pipelines/{identifier}')
 def edit_pipeline(identifier: str, body: DraftInput):
     with session() as db:
         record = require(db, identifier, 'pipeline')
@@ -232,6 +238,8 @@ def job(identifier: str):
             'experiment',
             'preview',
             'feature-importance',
+            'pipeline-run',
+            'pipeline-preview',
             'feature-selection',
             'test-evaluation',
         }:

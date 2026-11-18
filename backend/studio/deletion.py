@@ -22,13 +22,16 @@ def delete_record(db, identifier):
     record = require(db, identifier)
     children = descendants(db, identifier)
     include_producers(db, record, children)
-    if any(r.data.get('status') in {'queued', 'running'} for r in children):
+    if any(r.data.get('status') in {'waiting', 'queued', 'running'} for r in children):
         raise HTTPException(409, 'Deletion blocked while jobs are active')
     if record.kind == 'dataset' and any(
         identifier in {r.data['datasetId'], r.data.get('testDatasetId')}
         for r in records(db, 'laboratory')
     ):
         raise HTTPException(409, 'Dataset is referenced by an immutable laboratory')
+    from studio.pipelines.deletion import protect as protect_pipelines
+
+    protect_pipelines(db, children)
     protect_dashboards(db, children)
     from studio.datascripts.deletion import protect_and_detach
 

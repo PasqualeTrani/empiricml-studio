@@ -19,7 +19,12 @@ def tick(moment=None, *, restarting=False):
     moment = moment or datetime.now(timezone.utc)
     with session() as db:
         db.execute(text('BEGIN IMMEDIATE'))
+        from studio.pipelines.scheduling import tick as pipeline_tick
+
+        pipeline_tick(db, moment, restarting)
         for dataset in records(db, 'project-dataset'):
+            if dataset.data.get('scheduleOwnerId'):
+                continue
             cron = settings(dataset.data)['cron']
             deadline = dataset.data.get('nextRunAt')
             if not cron or not deadline or datetime.fromisoformat(deadline) > moment:

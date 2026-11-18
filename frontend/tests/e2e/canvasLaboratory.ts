@@ -1,9 +1,12 @@
 import { projectDataset } from './datasetFixture';
 import { expect, Page } from '@playwright/test';
 
-export async function laboratory(page: Page) {
+export async function laboratory(
+  page: Page,
+  name = 'Launch browser verification',
+) {
   const project = await page.request
-    .post('/api/v1/projects', { data: { name: 'Launch browser verification' } })
+    .post('/api/v1/projects', { data: { name } })
     .then((r) => r.json());
   const csv =
     'x,y\n' +

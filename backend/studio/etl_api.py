@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from sqlalchemy import text
 from studio.connector_catalog import connector_catalog
 from studio.connector_secrets import public_connector
 from studio.dataset_paths import dataset_path
@@ -118,6 +119,7 @@ def etl_detail(identifier: str):
 @router.put('/etls/{identifier}')
 def edit_etl(identifier: str, body: EtlInput):
     with session() as db:
+        db.execute(text('BEGIN IMMEDIATE'))
         record = require(db, identifier, 'etl')
         return save_etl(db, record.parent_id, body, record)
 

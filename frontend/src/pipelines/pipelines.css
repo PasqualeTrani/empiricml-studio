@@ -1,0 +1,18 @@
+.pipeline-page .experiment-heading {
+  max-height: 40vh;
+  overflow: auto;
+}
+.pipeline-schedule {
+  margin-top: 8px;
+}
+.pipeline-history {
+  max-height: 25vh;
+  overflow: auto;
+  padding: 8px 20px;
+}
+.pipeline-history pre {
+  white-space: pre-wrap;
+}
+.pipeline-page .experiment-identity {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

@@ -1,3 +1,5 @@
+import { PipelineEditor } from './pipelines/PipelineEditor';
+import type { PipelineSource } from './pipelines/types';
 import { resourceOperations } from './hooks/resourceOperations';
 import { navigateStudio } from './knowledge/navigation';
 import { useEffect, useState } from 'react';
@@ -29,7 +31,11 @@ export default function App() {
     window.addEventListener('beforeunload', protect);
     return () => window.removeEventListener('beforeunload', protect);
   }, []);
+  const [trainingSource, setTrainingSource] = useState<PipelineSource | null>(
+    null,
+  );
   const navigation = useExperimentPages();
+  const hideLaboratory = !!navigation.page || !!trainingSource;
   const { theme, toggleTheme } = useTheme();
   const workspace = useWorkspaceState();
   const [projectSection, setProjectSection] =
@@ -130,13 +136,23 @@ export default function App() {
           <ResourceWindow
             title={selectedLab.name}
             busy={navigation.busy}
-            onEscape={navigation.page ? navigation.close : undefined}
+            onEscape={
+              trainingSource
+                ? () => setTrainingSource(null)
+                : navigation.page
+                  ? navigation.close
+                  : undefined
+            }
             onClose={() => {
+              setTrainingSource(null);
               navigation.home(handleBackToProjectDetail);
             }}
           >
-            <div hidden={!!navigation.page} inert={!!navigation.page}>
+            <div hidden={hideLaboratory} inert={hideLaboratory}>
               <LaboratoryDetailView
+                onTraining={(experiment) =>
+                  setTrainingSource({ experiment, laboratory: selectedLab })
+                }
                 onBestChanged={workspace.acceptBest}
                 key={selectedLab.id}
                 project={selectedProject}
@@ -150,6 +166,19 @@ export default function App() {
                 onInspectExperiment={navigation.inspect}
               />
             </div>
+            {trainingSource && (
+              <PipelineEditor
+                projectId={selectedProject.id}
+                source={trainingSource}
+                onBusyChange={navigation.setBusy}
+                onClose={() => setTrainingSource(null)}
+                onLaunched={() => {
+                  setTrainingSource(null);
+                  setProjectSection('pipelines');
+                  navigation.home(handleBackToProjectDetail);
+                }}
+              />
+            )}
             {selectedLab && navigation.page?.kind === 'editor' && (
               <ExperimentEditorPage
                 laboratory={selectedLab}

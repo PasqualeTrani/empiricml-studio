@@ -1,7 +1,7 @@
+import type { CanvasContext } from './CanvasCatalog';
 import { ReactNode } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { useExperimentCanvas } from '../hooks/useExperimentCanvas';
-import { Laboratory } from '../types/empiric';
 import { CanvasCatalog, PipelineEditor, catalogItems } from './CanvasCatalog';
 import { CanvasConfiguration } from './CanvasConfiguration';
 import { ExperimentCanvas } from './ExperimentCanvas';
@@ -12,7 +12,7 @@ export function ExperimentWorkspace({
   children,
 }: {
   editor: PipelineEditor;
-  laboratory: Laboratory;
+  laboratory: CanvasContext;
   children: ReactNode;
 }) {
   const canvas = useExperimentCanvas(editor);

@@ -7,10 +7,12 @@ from pathlib import Path
 
 from fastapi import APIRouter
 from sqlalchemy import event, text
+from studio.dataset_generations import legacy_partition
+from studio.dataset_generations import partitions as all_partitions
 from studio.dataset_paths import dataset_path
 from studio.dataset_settings import settings
 from studio.db import Record, insert, insert_record, session, update
-from studio.project_datasets import dataset_summary, ordered, output_snapshot
+from studio.project_datasets import dataset_summary, output_snapshot
 from studio.project_files import file_path
 from studio.records import records, require
 
@@ -118,7 +120,18 @@ def duplicate_dataset(db, original):
         )
     update(
         copied,
-        partitions=partitions,
+        partitions=[p for p in partitions if not p.get('generationId')],
+        archivedGenerations=[
+            {
+                **g,
+                'partitions': [
+                    {**p, 'logicalPath': p['logicalPath'].split('/', 2)[2]}
+                    for p in partitions
+                    if p.get('generationId') == g['id']
+                ],
+            }
+            for g in original.data.get('archivedGenerations', [])
+        ],
         currentVersionId=partitions[-1]['versionId'] if partitions else None,
     )
     return dataset_summary(db, copied)
@@ -174,19 +187,8 @@ def attachment_copy(identifier: str):
 
 
 def published_partitions(db, record):
-    partitions = record.data.get('partitions', [])
+    partitions = all_partitions(record.data)
     if partitions or not record.data.get('currentVersionId'):
-        return ordered(partitions)
+        return partitions
     # Historical independent resources may predate manifests.
-    version = require(db, record.data['currentVersionId'], 'dataset')
-    return [
-        {
-            'versionId': version.id,
-            'path': str(dataset_path(version.data)),
-            'logicalPath': 'data.parquet',
-            'createdAt': version.data['createdAt'],
-            'updatedAt': version.data['updatedAt'],
-            'sizeBytes': dataset_path(version.data).stat().st_size,
-            'rows': version.data['rows'],
-        }
-    ]
+    return [legacy_partition(db, record.data)]

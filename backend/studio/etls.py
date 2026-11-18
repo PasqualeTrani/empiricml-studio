@@ -54,6 +54,10 @@ def save_connector(db, project_id, body, existing=None):
 def save_etl(db, project_id, body, existing=None):
     require(db, project_id, 'project')
     for node in body.definition.nodes:
+        if node.operation == 'pipeline' and node.parameters.get('pipelineId'):
+            pipeline = require(db, node.parameters['pipelineId'], 'trained-pipeline')
+            if pipeline.parent_id != project_id:
+                raise ValueError(f'Node {node.id}: pipeline belongs to another project')
         dataset_id = node.parameters.get('datasetId')
         if dataset_id:
             record = require(db, dataset_id, 'project-dataset')
@@ -136,6 +140,7 @@ def public_job(data):
             'query',
             'cacheKey',
             'viewConfiguration',
+            'models',
         }
     }
 
@@ -154,6 +159,9 @@ def submit_saved_etl(db, identifier, body, kind):
     config = save_etl(db, record.parent_id, body.etl, record)
     target = body.nodeId if kind == 'etl-preview' else None
     snapshots = snapshot_inputs(db, record.parent_id, config['definition'], target)
+    from studio.pipelines.inference import snapshot_models
+
+    models = snapshot_models(db, record.parent_id, config['definition'], target)
     output = etl_output(db, record) if kind == 'etl-run' else None
     payload = insert(
         db,
@@ -162,6 +170,8 @@ def submit_saved_etl(db, identifier, body, kind):
             'configuration': deepcopy(config),
             'connectors': {},
             'datasets': snapshots,
+            'models': models,
+            'modelVersions': {key: value['runId'] for key, value in models.items()},
             'output': output,
             'inputVersions': {key: value['id'] for key, value in snapshots.items()},
             'nodeId': target,

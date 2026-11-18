@@ -23,10 +23,6 @@ def protect_and_detach(db, children):
         if script.data.get('outputDatasetId') in deleting:
             update(script, outputDatasetId=None)
     protect_runs(db, deleting)
-    for dataset in records(db, 'project-dataset'):
-        source = dataset.data.get('source', {})
-        if dataset.id not in deleting and source.get('datascriptId') in deleting:
-            update(dataset, origin='independent', source={})
 
 
 def protect_runs(db, deleting):

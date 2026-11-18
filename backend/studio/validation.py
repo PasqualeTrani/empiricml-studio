@@ -4,9 +4,7 @@ import numpy as np
 import polars as pl
 from empml import cv
 from sklearn.model_selection import GroupShuffleSplit, train_test_split
-
-ROW_ID = '__studio_row_id__'
-
+from studio.row_identity import ROW_ID
 
 PARAMETERS = {
     'KFold': {'n_splits': 'cvFolds', 'random_state': 'randomSeed'},

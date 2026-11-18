@@ -110,7 +110,7 @@ export function EtlDiagram(props: EtlDiagramProps) {
           <div inert={annotations.locked}>
             <Controls showInteractive={false} />
           </div>
-          <EtlNodeDetails state={state} />
+          <EtlNodeDetails pipelines={props.pipelines} state={state} />
         </ReactFlow>
         {annotationMode &&
           props.annotationTools &&

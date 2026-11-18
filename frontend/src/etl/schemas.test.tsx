@@ -282,3 +282,31 @@ it('keeps a pending preview valid across annotation and layout edits', async () 
   expect(hook.result.current.preview?.nodeId).toBe('source');
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+it('invalidates only the pipeline branch when a new successful training arrives', async () => {
+  vi.useFakeTimers();
+  const graph = {
+    ...definition,
+    nodes: [
+      source,
+      {
+        ...definition.nodes[1],
+        operation: 'pipeline',
+        parameters: { pipelineId: 'model', predictionColumn: 'prediction' },
+      },
+    ],
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => response(schemas)),
+  );
+  const hook = renderHook(
+    ({ versions }) => useEtlSchemas('etl', graph, versions),
+    { initialProps: { versions: '[["data","v1"],["model","run1"]]' } },
+  );
+  await act(async () => vi.advanceTimersByTime(300));
+  expect(hook.result.current.nodes.select.output).toEqual(columns);
+  hook.rerender({ versions: '[["data","v1"],["model","run2"]]' });
+  expect(hook.result.current.nodes.select).toBeUndefined();
+  expect(hook.result.current.nodes.source.output).toEqual(columns);
+});

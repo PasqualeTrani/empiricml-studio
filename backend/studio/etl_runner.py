@@ -18,7 +18,10 @@ def main():
             )
         else:
             frame, disconnected = compile_graph(
-                payload['definition'], payload['datasets'], payload['nodeId']
+                payload['definition'],
+                payload['datasets'],
+                payload['nodeId'],
+                payload.get('models'),
             )
             if payload['kind'] == 'etl-preview':
                 preview = frame.limit(5).collect()

@@ -13,8 +13,16 @@ from studio.records import require
 
 
 def schema_snapshot(db, project_id, definition):
-    datasets, issues = {}, {}
+    datasets, issues, models = {}, {}, {}
     for node in definition['nodes']:
+        if node['operation'] == 'pipeline':
+            selected, issue = model_snapshot(
+                db, project_id, node['parameters'].get('pipelineId', '')
+            )
+            if issue:
+                issues[node['id']] = issue
+            else:
+                models[node['id']] = selected
         if node['operation'] != 'extract':
             continue
         identifier = node['parameters'].get('datasetId')
@@ -31,7 +39,23 @@ def schema_snapshot(db, project_id, definition):
         'connectors': {},
         'datasets': datasets,
         'issues': issues,
+        'models': models,
     }
+
+
+def model_snapshot(db, project_id, identifier):
+    from studio.pipelines.inference import selection
+
+    try:
+        return selection(db, project_id, identifier), None
+    except ValueError as error:
+        if str(error) == 'Pipeline belongs to another project':
+            raise
+        return None, str(error)
+    except HTTPException as error:
+        if error.status_code != 404:
+            raise
+        return None, 'Pipeline or successful training unavailable'
 
 
 def source_snapshot(db, project_id, identifier, mode='latest'):
@@ -134,6 +158,10 @@ class SchemaAnalysis:
             )
             return pl.scan_parquet(dataset_path(record))
         validate_node(node)
+        if node['operation'] == 'pipeline':
+            from studio.pipelines.inference import output_schema
+
+            return output_schema(self.frames[sources[0]], node['parameters'])
         return transform(
             node['operation'], [self.frames[key] for key in sources], node['parameters']
         )

@@ -2,6 +2,11 @@ import type { Configuration, Experiment, Laboratory } from '../types/empiric';
 import type { DatasetSettings } from '../etl/DatasetSettings';
 
 export interface Pipeline {
+  inference?: {
+    runId: string;
+    problem: 'regression' | 'binary';
+    positiveClass: unknown;
+  } | null;
   id: string;
   projectId: string;
   name: string;

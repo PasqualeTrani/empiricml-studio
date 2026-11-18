@@ -11,6 +11,7 @@ export function ResourceWindow({
   busy = false,
   onEscape,
   returnFocus,
+  compact = false,
 }: {
   title: string;
   onClose: () => void;
@@ -18,6 +19,7 @@ export function ResourceWindow({
   busy?: boolean;
   onEscape?: () => void;
   returnFocus?: HTMLElement | null;
+  compact?: boolean;
 }) {
   const close = useRef<HTMLButtonElement>(null);
   const dismiss = () => {
@@ -35,7 +37,7 @@ export function ResourceWindow({
   return createPortal(
     <div className="resource-window-backdrop">
       <section
-        className="resource-window"
+        className={`resource-window${compact ? ' resource-window-compact' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

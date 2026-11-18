@@ -18,6 +18,9 @@ def protect_etl_dependencies(db, children):
         raise HTTPException(
             409, 'Image resources are retained until their Schema is deleted'
         )
+    from studio.producer_deletion import detach_outputs
+
+    detach_outputs(db, deleting)
     for dataset in records(db, 'project-dataset'):
         if dataset.id not in deleting and (
             {
@@ -62,6 +65,10 @@ def protect_active_jobs(db, deleting):
                     set(job.data.get('inputVersions', {}).keys())
                     | set(job.data.get('inputVersions', {}).values())
                     | set(job.data.get('connectors', {}).keys())
+                )
+                references.update(job.data.get('modelVersions', {}).values())
+                references.update(
+                    m['pipelineId'] for m in job.data.get('models', {}).values()
                 )
                 references.add((job.data.get('output') or {}).get('projectDatasetId'))
                 if references & deleting:

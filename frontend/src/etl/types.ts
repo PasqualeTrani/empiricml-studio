@@ -70,6 +70,7 @@ export interface EtlPreview {
   disconnected: string[];
 }
 export interface EtlJob {
+  modelVersions?: Record<string, string>;
   inputVersions?: Record<string, string>;
   id: string;
   status: Experiment['status'];

@@ -1,3 +1,4 @@
+import type { Pipeline } from '../pipelines/types';
 import { DatasetSettingsFields, defaultSettings } from './DatasetSettings';
 import { resourceOperations } from '../hooks/resourceOperations';
 import { useRef, useState } from 'react';
@@ -18,9 +19,11 @@ export function EtlEditor({
   onAccepted?: () => void;
 }) {
   const [datasets, setDatasets] = useState<ProjectDataset[]>([]);
-  const versions = JSON.stringify(
-    datasets.map((d) => [d.id, d.currentVersionId]),
-  );
+  const [pipelines, setPipelines] = useState<Pipeline[]>([]);
+  const versions = JSON.stringify([
+    ...datasets.map((d) => [d.id, d.currentVersionId]),
+    ...pipelines.map((p) => [p.id, p.latestSuccessfulRunId]),
+  ]);
   const editor = useEtlEditor(initial, versions, (etl, job) => {
     const dataset = datasets.find(
       (item) => item.id === etl.outputDatasetId || item.source.etlId === etl.id,
@@ -36,7 +39,12 @@ export function EtlEditor({
     () => initial.definition.output || initial.definition.nodes[0]?.id || '',
   );
 
-  useEtlSources(initial.projectId, { setCatalog, setDatasets, setError });
+  useEtlSources(initial.projectId, {
+    setCatalog,
+    setDatasets,
+    setPipelines,
+    setError,
+  });
 
   const node = etl.definition.nodes.find((item) => item.id === selected);
   const active = editor.runs.some((run) =>
@@ -93,6 +101,7 @@ export function EtlEditor({
           definition={etl.definition}
           catalog={catalog}
           datasets={datasets}
+          pipelines={pipelines}
           schemas={schemas.nodes}
           selected={selected}
           onSelect={setSelected}

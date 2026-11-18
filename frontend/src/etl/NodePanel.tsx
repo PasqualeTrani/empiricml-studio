@@ -1,3 +1,5 @@
+import type { Pipeline } from '../pipelines/types';
+import { PipelineFields, pipelineIssue } from './PipelineFields';
 import { CustomFunctionFields } from './CustomFunctionFields';
 import { useState } from 'react';
 import { CanvasDialog } from '../components/CanvasDialog';
@@ -14,6 +16,7 @@ export function NodePanel({
   node,
   catalog,
   datasets,
+  pipelines = [],
   schema,
   inputLabels = {},
   onClose,
@@ -24,6 +27,7 @@ export function NodePanel({
   schema?: EtlNodeSchema;
   catalog: EtlOperation[];
   datasets: ProjectDataset[];
+  pipelines?: Pipeline[];
   onClose: () => void;
   onConfirm: (node: EtlNode) => void;
 }) {
@@ -38,11 +42,9 @@ export function NodePanel({
       title={title}
       onClose={onClose}
       onConfirm={() => {
-        if (
-          local.operation === 'custom_function' &&
-          validated !== local.parameters.code
-        ) {
-          setConfirmationError('Correggi il codice e attendi la validazione.');
+        const issue = confirmationIssue(local, validated, pipelines, schema);
+        if (issue) {
+          setConfirmationError(issue);
           return;
         }
         onConfirm({ ...local, configured: true });
@@ -70,6 +72,16 @@ export function NodePanel({
               setLocal({ ...local, parameters });
             }}
           />
+        ) : local.operation === 'pipeline' ? (
+          <PipelineFields
+            values={local.parameters}
+            pipelines={pipelines}
+            schema={schema}
+            onChange={(parameters) => {
+              setConfirmationError('');
+              setLocal({ ...local, parameters });
+            }}
+          />
         ) : local.operation === 'extract' ? (
           <ExtractFields
             values={local.parameters}
@@ -87,4 +99,20 @@ export function NodePanel({
       </div>
     </CanvasDialog>
   );
+}
+
+function confirmationIssue(
+  node: EtlNode,
+  validated: string | null,
+  pipelines: Pipeline[],
+  schema?: EtlNodeSchema,
+) {
+  if (
+    node.operation === 'custom_function' &&
+    validated !== node.parameters.code
+  )
+    return 'Correggi il codice e attendi la validazione.';
+  return node.operation === 'pipeline'
+    ? pipelineIssue(node.parameters, pipelines, schema)
+    : '';
 }

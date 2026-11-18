@@ -32,6 +32,7 @@ function fingerprints(definition: EtlDefinition, versions: string) {
       node.parameters,
       node.configured,
       sources.get(String(node.parameters.datasetId)),
+      sources.get(String(node.parameters.pipelineId)),
       definition.edges
         .filter((edge) => edge.target === id)
         .map((edge) => [edge.port, visit(edge.source, path)]),

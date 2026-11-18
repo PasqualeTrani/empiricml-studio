@@ -79,7 +79,7 @@ def node_inputs(node, edges):
     return [edge['source'] for edge in edges]
 
 
-def compile_graph(definition, datasets, target=None):
+def compile_graph(definition, datasets, target=None, models=None):
     order, incoming, disconnected = graph_order(definition, target)
     if target is None and disconnected:
         raise ValueError(f'edges: disconnected nodes: {", ".join(disconnected)}')
@@ -96,6 +96,14 @@ def compile_graph(definition, datasets, target=None):
                     or datasets[node['parameters']['datasetId']]
                 )
                 frame = pl.scan_parquet(dataset_path(record))
+            elif node['operation'] == 'pipeline':
+                from studio.pipelines.inference import infer
+
+                frame = infer(
+                    results[inputs[0]],
+                    node['parameters'],
+                    (models or {}).get(identifier),
+                )
             else:
                 frame = transform(
                     node['operation'],

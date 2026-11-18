@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.5.0 (2026-11-18)
+
+### Feat
+
+- add ETL pipeline inference and dataset browser previews
+
 ## v4.4.0 (2026-11-18)
 
 ### Feat

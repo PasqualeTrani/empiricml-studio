@@ -165,7 +165,7 @@ test('dashboard creation, layout, filters, locking, copies and desktop navigatio
     .getByRole('textbox', { name: 'Testo di Testo' })
     .fill('Dashboard notes');
   await page
-    .getByRole('button', { name: 'Torna alle dashboard', exact: true })
+    .getByRole('button', { name: 'Chiudi finestra', exact: true })
     .click();
   await page
     .getByRole('row', { name: 'Performance overview', exact: true })

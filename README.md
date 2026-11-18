@@ -70,17 +70,17 @@ def main():
 **Esegui** saves the draft and snapshots code, connection settings and the project's Python environment. **Librerie** manages packages shared with notebooks. Runs create
 partitions of the same Dataset; failures preserve published data. Deleting an unused
 Dataset also deletes its internal Datascript. References from consumers block deletion.
-Python stays editable. Source changes regenerate untouched templates; customized code requires confirmation. File mode selects CSV, Parquet or Excel from Files. Use `studio_datascript.read_sql(alias, query)`, `read_file(alias, path, **options)` for S3,
+Python stays editable; changing customized templates requires confirmation. File mode supports CSV, Parquet and Excel. Use `studio_datascript.read_sql(alias, query)`, `read_file(alias, path, **options)` for S3,
 or `read_project_file(alias, **options)` with explicitly associated resources. Files persist across runs; SQLite retains read-only `sources/`. Optional five-field cron schedules run in UTC; missed or busy starts are logged and skipped.
 Runs use private containers and a public HTTP/HTTPS filtering proxy. Defaults: 300 seconds, one CPU, 1 GiB; see [Compose](compose.yaml).
-Results include cross-validation and external test scores; undefined scores stay empty.
-Restarting services interrupts active jobs without retrying; queued jobs remain queued.
-Dataset pages contain **Alberatura** and **Anteprima**: a folder table with breadcrumbs and the first five rows of the selected file. The default preview uses the latest partition. Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
-autosave; **Aggiorna dati** refreshes snapshots. Jobs and dependencies block deletion.
+Restarts interrupt active jobs; queued jobs remain.
+Dataset rows open a folder browser. **Anteprima dati** in the context menu opens five rows in a separate window: the latest partition from the collection, or the selected file. **Configurazione**, **Genera dati** and producer editing are collection actions. Dashboards autosave; **Aggiorna dati** refreshes snapshots.
 Datasets overwrite `data.parquet`, append `v1/data.parquet`, `v2/data.parquet`, etc., or overwrite a UTC time partition (`YYYY/MM/DD/HH/mm/data.parquet`, with selectable depth). Partitions use actual start time; mode and granularity lock after first success. ETL outputs share these settings.
 Consumers default to **Ultima partizione**. **Tutte le partizioni** concatenates ordered partitions without deduplication or conversion. Immutable snapshots consume storage beyond the tree's decimal MB total. No retry or catch-up.
 
-Pipeline trains one fixed configuration on the latest dataset snapshot. Create it directly or use **Training** on a completed/stopped experiment. **Salva** updates its definition; **Lancia Training** saves and trains. History retains successful models after failures. UTC scheduling exclusively controls dataset loading and temporal partitioning; disabling it returns the dataset to manual mode. Previous partitions remain under **Storico precedente**.
+Pipeline trains a fixed configuration on the latest snapshot. Create it directly or use **Training** on an experiment. **Salva** saves; **Lancia Training** trains. UTC scheduling owns dataset loading and temporal partitioning; previous partitions remain under **Storico precedente**.
+The ETL **Pipeline** node pins the latest successful model per execution, appending a Float64 prediction: original-scale regression or positive-class probability. Input is preserved; target is optional. Failed retraining preserves the previous model.
+Deleting an ETL retains its Dataset and partitions, disables dependent schedules and preserves manual training. Active jobs and waiting dependencies block deletion.
 
 ### Project resources
 
@@ -94,7 +94,7 @@ Pipeline trains one fixed configuration on the latest dataset snapshot. Create i
 - **Notebook:** create or upload `.ipynb` files in the native Jupyter editor;
   run Python cells and save their code, output and metadata. Click a Dataset name to insert `df = scan_dataset(...)` for an immutable latest/all snapshot as a Polars LazyFrame.
 
-Project notebooks share a Python environment, with separate kernel variables. The kernel menu manages packages and confirms environment changes.
+Project notebooks share packages but have separate variables. The kernel menu manages environments.
 Kernel execution has no network access; use the environment panel for packages.
 
 ETL **Funzione Custom** accepts one or more ordered `pl.LazyFrame` inputs and must

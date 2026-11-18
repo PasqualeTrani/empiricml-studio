@@ -141,6 +141,7 @@ it.each([
 it('maps all operations to distinct external SVGs and opens configuration immediately without inserting a node', () => {
   const operations = [
     'custom_function',
+    'pipeline',
     'extract',
     'select',
     'drop',
@@ -164,7 +165,7 @@ it('maps all operations to distinct external SVGs and opens configuration immedi
     'window',
   ];
   expect(Object.keys(OPERATION_ICONS).sort()).toEqual([...operations].sort());
-  expect(new Set(Object.values(OPERATION_ICONS)).size).toBe(22);
+  expect(new Set(Object.values(OPERATION_ICONS)).size).toBe(23);
   const catalog: EtlOperation[] = operations.map((operation) => ({
     operation,
     label: operation,
@@ -197,13 +198,15 @@ it('maps all operations to distinct external SVGs and opens configuration immedi
   }
   const { container } = render(<Workspace />);
   const toolbar = screen.getByRole('group', { name: 'Catalogo Nodi' });
-  expect(within(toolbar).getAllByRole('button')).toHaveLength(22);
+  expect(within(toolbar).getAllByRole('button')).toHaveLength(23);
   for (const operation of operations) {
     const button = within(toolbar).getByRole('button', {
       name: `Aggiungi ${operation}`,
     });
     expect(button.querySelector('img')?.getAttribute('src')).toContain(
-      `/icons/${operation}.svg`,
+      operation === 'pipeline'
+        ? '/assets/navigation/pipelines.svg'
+        : `/icons/${operation}.svg`,
     );
   }
   fireEvent.click(

@@ -129,6 +129,8 @@ def create_output(db, producer, origin, configuration=None):
 def configure(db, record, configuration):
     values = DatasetSettings(**configuration).model_dump()
     previous = settings(record.data)
+    if record.data['origin'] == 'independent' and values != previous:
+        raise ValueError('Independent datasets cannot schedule or configure generation')
     if record.data.get('scheduleOwnerId') and values != previous:
         raise HTTPException(409, 'Schedule and partitions are managed by a pipeline')
     structural_change = any(

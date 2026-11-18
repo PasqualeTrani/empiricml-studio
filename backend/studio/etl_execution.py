@@ -36,7 +36,9 @@ def execute(job, kind):
 
         return analyze_graph(config['definition'], job['datasets'], job['issues'])
     target = job.get('nodeId') if kind == 'etl-preview' else None
-    frame, disconnected = compile_graph(config['definition'], job['datasets'], target)
+    frame, disconnected = compile_graph(
+        config['definition'], job['datasets'], target, job.get('models')
+    )
     if kind == 'etl-preview':
         result = frame.limit(5).collect()
         return {
@@ -93,6 +95,7 @@ def materialize_output(frame, job, kind):
                 'etlId': config['id'] if kind == 'etl-run' else None,
                 'runId': job['id'],
                 'inputVersions': job.get('inputVersions', {}),
+                'modelVersions': job.get('modelVersions', {}),
             },
         }
     finally:

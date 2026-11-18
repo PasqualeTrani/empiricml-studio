@@ -1,3 +1,4 @@
+import type { Pipeline } from '../pipelines/types';
 import { flowNames } from './guidedDataflows';
 import { preserveFlowOrigins } from './flowPositioning';
 import { supportsGuidedFlows } from './guidedCompatibility';
@@ -29,6 +30,7 @@ export function EtlWorkspace({
   onChange,
   catalog,
   datasets,
+  pipelines = [],
   schemas,
   selected,
   onSelect,
@@ -40,6 +42,7 @@ export function EtlWorkspace({
   onChange: (definition: EtlDefinition) => void;
   catalog: EtlOperation[];
   datasets: ProjectDataset[];
+  pipelines?: Pipeline[];
   schemas: EtlSchemas['nodes'];
   selected: string;
   onSelect: (id: string) => void;
@@ -120,6 +123,7 @@ export function EtlWorkspace({
             definition={definition}
             catalog={catalog}
             datasets={datasets}
+            pipelines={pipelines}
             schemas={schemas}
             selected={selected}
             onSelect={onSelect}
@@ -161,6 +165,7 @@ export function EtlWorkspace({
         <NodePanel
           key={editing.node.id}
           node={editing.node}
+          pipelines={pipelines}
           inputLabels={Object.fromEntries(
             [...definition.edges, ...editing.edges].map((edge) => [
               edge.id,

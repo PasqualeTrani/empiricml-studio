@@ -87,6 +87,7 @@ try {
       'test',
       '--config',
       'frontend/playwright.config.ts',
+      ...process.argv.slice(2),
     ]);
   } else {
     run('docker', [
@@ -97,6 +98,12 @@ try {
       '--no-deps',
       '--rm',
       'browser-tests',
+      'npx',
+      'playwright',
+      'test',
+      '--config',
+      'frontend/playwright.config.ts',
+      ...process.argv.slice(2),
     ]);
   }
 } finally {

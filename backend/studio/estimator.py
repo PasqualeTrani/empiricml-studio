@@ -57,9 +57,14 @@ class PipelineEstimator(BaseEstimator):
 
     def predict(self, df):
         frame = df.collect()
+        target = (
+            self.lab['targetVariable']
+            if self.lab['targetVariable'] in frame.columns
+            else None
+        )
         for transformer in self.transformers:
             transformed = transformer.transform(frame.lazy()).collect()
-            verify_rows(frame, transformed, self.lab['targetVariable'])
+            verify_rows(frame, transformed, target)
             frame = transformed
         check_model_features(frame, self.config, self.lab, len(self.folds))
         try:

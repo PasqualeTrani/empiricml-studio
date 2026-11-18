@@ -562,3 +562,45 @@ it('closes through the window X after autosave and uses action icons', async () 
     vi.unstubAllGlobals();
   }
 });
+
+it('hides ordinary Schema save status while retaining errors and retry', async () => {
+  const { KnowledgePage } = await import('./KnowledgePage');
+  const pending = deferred<Response>();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => pending.promise),
+  );
+  try {
+    render(
+      <KnowledgePage
+        initial={{
+          id: 'schema',
+          projectId: 'project',
+          title: 'Schema',
+          revision: 1,
+          createdAt: '',
+          updatedAt: '',
+          definition: empty,
+        }}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.change(await screen.findByLabelText('Titolo Schema'), {
+      target: { value: 'Changed' },
+    });
+    expect(screen.queryByText('Modifiche da salvare')).toBeNull();
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(screen.queryByText('Salvataggio…')).toBeNull();
+    await act(async () =>
+      pending.resolve(
+        new Response(JSON.stringify({ detail: 'Save failed' }), {
+          status: 500,
+        }),
+      ),
+    );
+    expect(await screen.findByText('Errore di salvataggio')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Riprova' })).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

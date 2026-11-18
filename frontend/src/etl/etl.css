@@ -422,12 +422,6 @@
   overflow: auto;
   max-height: 24rem;
 }
-.dataset-preview-scroll td,
-.dataset-preview-scroll th {
-  padding: 0.4rem;
-  border: 1px solid var(--border-subtle);
-  white-space: nowrap;
-}
 
 .etl-diagram-node.etl-node-incomplete {
   border-color: var(--status-warning-fg, #fbbf24);

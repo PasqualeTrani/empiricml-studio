@@ -55,9 +55,17 @@ def prepare_request(job, kind, directory, timeout):
         shutil.copyfile(dataset_path(record), inputs / filename)
         (inputs / filename).chmod(0o444)
         snapshots[key] = {'id': record['id'], 'path': filename}
+    models = deepcopy(job.get('models', {}))
+    for index, (node_id, selected) in enumerate(models.items()):
+        filename = f'model-{index}.joblib'
+        if kind != 'etl-schemas':
+            shutil.copyfile(DATA_DIR / selected['artifact'], inputs / filename)
+            (inputs / filename).chmod(0o444)
+        selected['artifact'] = filename
     payload = {
         'definition': definition,
         'datasets': snapshots,
+        'models': models,
         'issues': job.get('issues', {}),
         'kind': kind,
         'nodeId': job.get('nodeId'),

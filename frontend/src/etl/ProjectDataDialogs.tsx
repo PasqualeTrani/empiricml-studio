@@ -1,4 +1,5 @@
 import { ResourceWindow } from '../components/ResourceWindow';
+import { DatasetPreview } from './DatasetPreview';
 import { DatasetConfiguration } from './DatasetConfiguration';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { ConnectorForm } from './ConnectorForm';
@@ -18,7 +19,6 @@ export function DataForms({ state }: { state: DataFormsState }) {
     editingDataset,
     activeDataset,
     closeDataset,
-    openDatasetEtl,
   } = state;
   return (
     <>
@@ -33,20 +33,15 @@ export function DataForms({ state }: { state: DataFormsState }) {
         />
       )}
 
-      {editingDataset && activeDataset && (
-        <ResourceWindow title="Dataset" onClose={closeDataset}>
-          <DatasetForm
-            initialTab={state.datasetView}
-            initial={activeDataset}
-            onClose={closeDataset}
-            onOpenEtl={openDatasetEtl}
-            onOpenDatascript={(id) => {
-              closeDataset();
-              void state.openDatascript(id);
-            }}
-          />
-        </ResourceWindow>
-      )}
+      {editingDataset &&
+        activeDataset &&
+        (state.datasetView === 'preview' ? (
+          <DatasetPreview dataset={activeDataset} onClose={closeDataset} />
+        ) : (
+          <ResourceWindow compact title="Dataset" onClose={closeDataset}>
+            <DatasetForm key={activeDataset.id} initial={activeDataset} />
+          </ResourceWindow>
+        ))}
       {state.scheduling && (
         <DatasetConfiguration
           dataset={state.scheduling}
@@ -78,7 +73,11 @@ export function DeleteDataResource({
       title={
         deleting?.type === 'Dataset' ? 'Elimina Dataset' : 'Elimina risorsa'
       }
-      warningMessage="Le dipendenze in uso impediscono la cancellazione."
+      warningMessage={
+        deleting?.type === 'ETL'
+          ? 'L’ETL verrà eliminato. Dataset e partizioni resteranno disponibili senza aggiornamento automatico.'
+          : 'Le dipendenze in uso impediscono la cancellazione.'
+      }
       onCancel={cancelDeletion}
       onConfirm={confirmDeletion}
     />

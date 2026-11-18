@@ -76,6 +76,7 @@ export function nodeDetails(
   node: EtlNode,
   operation: EtlOperation | undefined,
   datasets: ProjectDataset[],
+  pipelines: import('../pipelines/types').Pipeline[] = [],
 ): Array<{ label: string; value: string }> {
   const p = node.parameters;
   if (node.operation === 'extract') {
@@ -84,6 +85,16 @@ export function nodeDetails(
         label: 'Dataset',
         value:
           datasets.find((d) => d.id === p.datasetId)?.name || 'Non configurato',
+      },
+    ];
+  }
+  if (node.operation === 'pipeline') {
+    const pipeline = pipelines.find((item) => item.id === p.pipelineId);
+    return [
+      { label: 'Pipeline', value: pipeline?.name || 'Non disponibile' },
+      {
+        label: 'Colonna previsione',
+        value: String(p.predictionColumn || 'prediction'),
       },
     ];
   }

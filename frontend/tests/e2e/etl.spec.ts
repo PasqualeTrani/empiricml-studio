@@ -240,8 +240,8 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
     await expect(sourceRow.getByRole('alert')).toHaveCount(0);
     await page
       .getByRole('row', { name: 'Orders dataset', exact: true })
-      .click();
-    await page.getByRole('button', { name: 'Apri Datascript' }).click();
+      .click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Modifica', exact: true }).click();
     await page
       .getByLabel('Editor Datascript')
       .getByRole('button', { name: 'Esegui', exact: true })
@@ -277,20 +277,30 @@ test('visual connector, multi-source ETL, preview, immutable laboratory and reru
       .locator('.resource-table:visible tbody tr')
       .filter({ hasText: 'Orders dataset' })
       .click();
+    const browser = page.getByRole('dialog', { name: 'Dataset', exact: true });
+    await expect(browser.getByRole('tab')).toHaveCount(0);
+    const datasetFile = browser.getByText('data.parquet', { exact: true });
+    await datasetFile.click();
+    await expect(
+      page.getByRole('dialog', { name: 'Anteprima dati', exact: true }),
+    ).toHaveCount(0);
+    await datasetFile.click({ button: 'right' });
+    await page
+      .getByRole('menuitem', { name: 'Anteprima dati', exact: true })
+      .click();
     const previewDialog = page.getByRole('dialog', {
-      name: 'Dataset',
+      name: 'Anteprima dati',
       exact: true,
     });
     await expect(
-      previewDialog.getByRole('tab', { name: 'Anteprima' }),
-    ).toBeVisible();
-    await expect(
-      previewDialog.getByRole('button', { name: 'Apri Datascript' }),
+      previewDialog.getByRole('table', { name: 'Anteprima dati' }),
     ).toBeVisible();
     await previewDialog
-      .getByRole('button', { name: 'Chiudi', exact: true })
+      .getByRole('button', { name: 'Chiudi finestra' })
       .click();
     await expect(previewDialog).toHaveCount(0);
+    await expect(datasetFile).toBeVisible();
+    await browser.getByRole('button', { name: 'Chiudi finestra' }).click();
 
     await page.setViewportSize({ width: 1000, height: 844 });
     await expect(previewDialog).toHaveCount(0);

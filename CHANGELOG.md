@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.4.0 (2026-11-18)
+
+### Feat
+
+- add trained pipelines and scheduled dataset training
+
 ## v4.3.1 (2026-11-17)
 
 ### Fix

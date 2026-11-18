@@ -63,9 +63,7 @@ for (const width of [1280]) {
       await page
         .getByRole('button', { name: 'Associa test set', exact: true })
         .click();
-      await expect(
-        page.getByText('Test set: holdout-80-csv-data.parquet'),
-      ).toBeVisible();
+      await expect(page.getByText('Test set: holdout-80.csv')).toBeVisible();
       await page
         .getByRole('button', { name: 'Nuovo Esperimento', exact: true })
         .click();

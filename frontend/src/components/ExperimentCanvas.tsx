@@ -1,3 +1,4 @@
+import type { CanvasContext } from './CanvasCatalog';
 import {
   Background,
   BaseEdge,
@@ -7,7 +8,6 @@ import {
   type EdgeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import type { Laboratory } from '../types/empiric';
 import { useExperimentFlow } from '../hooks/useExperimentFlow';
 import {
   catalogItems,
@@ -40,12 +40,17 @@ export function ExperimentCanvas({
   canvas,
 }: {
   editor: PipelineEditor;
-  laboratory: Laboratory;
+  laboratory: CanvasContext;
   canvas: CanvasController;
 }) {
   const graph = experimentFlow(editor, canvas);
-  const view = useExperimentFlow(graph.nodes, canvas, editor.busy);
-  const blocked = editor.busy || !!canvas.editing;
+  const view = useExperimentFlow(
+    graph.nodes,
+    canvas,
+    editor.busy,
+    editor.readOnly,
+  );
+  const blocked = editor.busy || editor.readOnly || !!canvas.editing;
   return (
     <ExperimentInteraction.Provider value={view.interaction}>
       <div

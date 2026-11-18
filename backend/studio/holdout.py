@@ -4,6 +4,7 @@ import polars as pl
 from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy import update as sql_update
+from studio.dataset_generations import logical_name
 from studio.dataset_paths import validate_dataset_project
 from studio.db import Record, now
 from studio.records import require
@@ -62,7 +63,7 @@ def test_dataset_values(db, lab, dataset_id):
     validate_dataset_project(dataset, lab.get('projectId'))
     train = read_dataset(require(db, lab['datasetId'], 'dataset').data)
     validate_holdout(train, read_dataset(dataset), lab)
-    return {'testDatasetId': dataset_id, 'testDatasetName': dataset['name']}
+    return {'testDatasetId': dataset_id, 'testDatasetName': logical_name(db, dataset)}
 
 
 def attach_test_dataset(db, laboratory_id, dataset_id):

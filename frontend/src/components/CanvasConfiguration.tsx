@@ -1,6 +1,7 @@
+import type { CanvasContext } from './CanvasCatalog';
 import { SelectionConfiguration } from './SelectionConfiguration';
 import { useState } from 'react';
-import { Laboratory, PipelineStep } from '../types/empiric';
+import { PipelineStep } from '../types/empiric';
 import { CanvasDialog } from './CanvasDialog';
 import { PipelineEditor } from './CanvasCatalog';
 import { ParameterEditor } from './EditorControls';
@@ -20,7 +21,7 @@ export function CanvasConfiguration({
 }: {
   editing: CanvasEditing;
   editor: PipelineEditor;
-  laboratory: Laboratory;
+  laboratory: CanvasContext;
   onClose: () => void;
 }) {
   if (editing.kind === 'baseline')

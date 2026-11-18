@@ -6,19 +6,7 @@ interface Props {
   isOpen: boolean;
   title: string;
   itemName: string;
-  itemType:
-    | 'progetto'
-    | 'laboratorio'
-    | 'ETL'
-    | 'connettore'
-    | 'Datascript'
-    | 'Dataset'
-    | 'file'
-    | 'esperimento'
-    | 'documento'
-    | 'notebook'
-    | 'schema'
-    | 'dashboard';
+  itemType: DeletableResource | 'pipeline';
   warningMessage?: string;
   onConfirm: () => void | Promise<void>;
   onCancel: () => void;
@@ -179,3 +167,17 @@ export function ConfirmDeleteModal({
 function failureMessage(failure: unknown) {
   return failure instanceof Error ? failure.message : String(failure);
 }
+
+export type DeletableResource =
+  | 'progetto'
+  | 'laboratorio'
+  | 'ETL'
+  | 'connettore'
+  | 'Datascript'
+  | 'Dataset'
+  | 'file'
+  | 'esperimento'
+  | 'documento'
+  | 'notebook'
+  | 'schema'
+  | 'dashboard';

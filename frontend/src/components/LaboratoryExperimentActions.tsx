@@ -1,3 +1,4 @@
+import trainingIcon from '../assets/training.svg';
 import bestIcon from '../assets/best-experiment.svg';
 import deleteIcon from '../assets/delete-experiment.svg';
 import importanceIcon from '../assets/feature-importance.svg';
@@ -16,16 +17,14 @@ export function LaboratoryExperimentActions({
   selected,
   laboratory,
   actions,
-  compact,
-  setCompact,
+  onTraining,
   onOpenNewExperiment,
   setAnalysis,
 }: {
   selected?: Experiment;
   laboratory: Laboratory;
   actions: ReturnType<typeof useLaboratoryActions>;
-  compact: boolean;
-  setCompact: (value: boolean) => void;
+  onTraining?: (experiment: Experiment) => void;
   onOpenNewExperiment: (configuration?: EditorConfiguration) => void;
   setAnalysis: (value: {
     experiment: Experiment;
@@ -96,18 +95,15 @@ export function LaboratoryExperimentActions({
       >
         <img src={bestIcon} alt="" /> Best
       </button>
-      <label className="compact-control">
-        <span>Vista Compatta</span>
-        <button
-          type="button"
-          role="switch"
-          aria-label="Vista Compatta"
-          aria-checked={compact}
-          onClick={() => setCompact(!compact)}
-        >
-          <span />
-        </button>
-      </label>
+      <button
+        type="button"
+        disabled={!copyable || !selected?.configuration || !onTraining}
+        onClick={() => {
+          if (selected) onTraining?.(selected);
+        }}
+      >
+        <img src={trainingIcon} alt="" /> Training
+      </button>
     </div>
   );
 }

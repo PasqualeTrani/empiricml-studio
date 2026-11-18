@@ -1,3 +1,4 @@
+import { PipelineCollection } from '../pipelines/PipelineCollection';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { ProjectData } from '../etl/ProjectData';
@@ -97,6 +98,7 @@ export function ProjectDetailView({
           />
         </div>
       )}
+      {section === 'pipelines' && <PipelineCollection projectId={project.id} />}
       {section === 'labs' && (
         <section className="resource-collection">
           <div className="resource-collection-header">

@@ -14,15 +14,16 @@ export function useExperimentFlow(
   base: ExperimentFlowNode[],
   canvas: CanvasController,
   busy: boolean,
+  readOnly = false,
 ) {
   const container = useRef<HTMLDivElement>(null);
-  const blocked = busy || !!canvas.editing;
+  const blocked = busy || readOnly || !!canvas.editing;
   const reorder = useExperimentReorder(base, canvas, blocked);
   const selection = useExperimentSelection(base, canvas, container, blocked);
   const viewport = useExperimentViewport(
     base,
     container,
-    !!reorder.gesture || blocked,
+    !!reorder.gesture || busy || !!canvas.editing,
     reorder.positions,
   );
   useExperimentShortcuts({

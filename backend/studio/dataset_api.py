@@ -68,7 +68,9 @@ def run(identifier: str):
 def tree(identifier: str):
     with session() as db:
         record = require(db, identifier, 'project-dataset')
-        return record.data.get('partitions', [])
+        from studio.dataset_generations import partitions
+
+        return partitions(record.data)
 
 
 @router.get('/project-datasets/{identifier}/preview')

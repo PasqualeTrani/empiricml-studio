@@ -2,12 +2,11 @@
 
 A private workspace for tabular regression and binary classification experiments
 on CPU, using EmpiricML, scikit-learn, XGBoost, LightGBM and CatBoost.
-The Italian interface uses a dark theme.
 
-Each project has nine collections in its icon sidebar:
+Each project has ten collections in its icon sidebar:
 
 - **Connections, Dataset, ETL and Dashboard:** data sources, processing and analysis.
-- **Laboratories:** experiments, comparisons and results.
+- **Laboratories and Pipeline:** evaluate experiments and train versioned models.
 - **Files, Docs, Schema and Notebook:** project resources in sortable tables.
 
 Studio runs a React frontend, FastAPI backend, background workers and Jupyter
@@ -16,9 +15,7 @@ services through Docker Compose. SQLite and named volumes preserve your work.
 ## Quick start
 
 Prerequisites: a cloned repository, Docker Engine 28+ with Compose v2, and Make.
-Run commands from the repository root. The container setup needs no local
-Node.js/Python installation, `.env` file or manual database initialization.
-Reserve disk space for images, datasets and Python environments.
+Run from the repository root; reserve space for images, data and Python environments.
 
 ```sh
 make up
@@ -81,9 +78,9 @@ Restarting services interrupts active jobs without retrying; queued jobs remain 
 Dataset pages contain **Alberatura** and **Anteprima**: a folder table with breadcrumbs and the first five rows of the selected file. The default preview uses the latest partition. Dashboards offer pages, charts, tables, pivots, formulas and typed filters. Changes
 autosave; **Aggiorna dati** refreshes snapshots. Jobs and dependencies block deletion.
 Datasets overwrite `data.parquet`, append `v1/data.parquet`, `v2/data.parquet`, etc., or overwrite a UTC time partition (`YYYY/MM/DD/HH/mm/data.parquet`, with selectable depth). Partitions use actual start time; mode and granularity lock after first success. ETL outputs share these settings.
-Consumers default to **Ultima partizione**. **Tutte le partizioni** concatenates ordered partitions without deduplication or conversion. Immutable snapshots consume storage beyond the tree's decimal MB total. No retry, catch-up, retention or downstream launch.
+Consumers default to **Ultima partizione**. **Tutte le partizioni** concatenates ordered partitions without deduplication or conversion. Immutable snapshots consume storage beyond the tree's decimal MB total. No retry or catch-up.
 
-Tables retain their state beneath detail windows. Row menus offer copying, scheduling and deletion. Dataset copies include producers and partitions; ETL copies have empty outputs. Copies exclude jobs and schedules. Dashboard schedules and laboratory duplication are unavailable.
+Pipeline trains one fixed configuration on the latest dataset snapshot. Create it directly or use **Training** on a completed/stopped experiment. **Salva** updates its definition; **Lancia Training** saves and trains. History retains successful models after failures. UTC scheduling exclusively controls dataset loading and temporal partitioning; disabling it returns the dataset to manual mode. Previous partitions remain under **Storico precedente**.
 
 ### Project resources
 

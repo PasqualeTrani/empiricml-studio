@@ -7,7 +7,9 @@ export function AlgorithmParameter({
   fixed,
   candidates,
   onChange,
+  fixedOnly = false,
 }: {
+  fixedOnly?: boolean;
   parameter: Parameter;
   fixed: Record<string, unknown>;
   candidates?: unknown[];
@@ -51,7 +53,7 @@ export function AlgorithmParameter({
         >
           <option value="default">Default</option>
           <option value="fixed">Valore fisso</option>
-          <option value="list">Lista di valori</option>
+          {!fixedOnly && <option value="list">Lista di valori</option>}
         </select>
       </label>
       {mode === 'default' && (

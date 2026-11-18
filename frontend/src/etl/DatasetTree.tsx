@@ -34,7 +34,7 @@ export function DatasetTree({
             key={index}
             onClick={() => setPath(parts.slice(0, index + 1).join('/') + '/')}
           >
-            / {part}
+            / {folderLabel(part)}
           </button>
         ))}
         {path && (
@@ -64,7 +64,7 @@ export function DatasetTree({
             render: (item) => (
               <span className="flex items-center gap-2">
                 {item.folder ? <Folder size={16} /> : <File size={16} />}
-                {item.name}
+                {folderLabel(item.name)}
               </span>
             ),
           },
@@ -101,4 +101,8 @@ export function DatasetTree({
       />
     </>
   );
+}
+
+function folderLabel(name: string) {
+  return name === 'previous' ? 'Storico precedente' : name;
 }

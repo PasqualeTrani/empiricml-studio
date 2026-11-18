@@ -10,32 +10,18 @@ export function useExperimentCanvas(editor: PipelineEditor) {
   const openCatalog = (kind: CatalogKind) => {
     setCatalog(kind);
   };
+  const blocked = !!(editor.busy || editor.readOnly);
   const add = (kind: CatalogKind, name: string) => {
-    if (editing) return;
+    if (editing || blocked) return;
+    if (!allowsAddition(editor, kind, name)) return;
     if (kind === 'feature')
       editor.change({
         features: [...new Set([...editor.config.features, name])],
       });
     else setEditing(pendingSheetAddition(editor, kind, name));
   };
-  const move = (from: number, to: number) => {
-    const steps = reordered(editor.config.steps, from, to);
-    if (steps) editor.change({ steps });
-  };
-  const moveAlgorithm = (from: number, to: number) => {
-    const algorithms = reordered(editor.config.algorithms, from, to);
-    if (algorithms) editor.change({ algorithms });
-  };
-  const moveTarget = (from: number, to: number) => {
-    const targetTransforms = reordered(
-      editor.config.targetTransforms,
-      from,
-      to,
-    );
-    if (targetTransforms) editor.change({ targetTransforms });
-  };
   const remove = (kind: CatalogKind, id: string) => {
-    if (editor.busy || editing) return;
+    if (blocked || editing) return;
     removeComponent(editor, kind, id);
   };
   return {
@@ -43,12 +29,10 @@ export function useExperimentCanvas(editor: PipelineEditor) {
     setCatalog,
     openCatalog,
     editing,
-    setEditing,
+    setEditing: guardedEditing(setEditing, blocked),
     add,
-    move,
-    moveAlgorithm,
+    ...componentMoves(editor),
     moveFeature,
-    moveTarget,
     featureOrder,
     remove,
   };
@@ -96,4 +80,45 @@ function removeComponent(
         (name) => (name ?? 'original') !== id,
       ),
     });
+}
+
+function allowsAddition(
+  editor: PipelineEditor,
+  kind: CatalogKind,
+  name: string,
+) {
+  if (!editor.singleModel) return true;
+  if (kind === 'model')
+    return name !== 'Baseline native' && editor.config.algorithms.length === 0;
+  if (kind === 'target') return editor.config.targetTransforms.length === 0;
+  return true;
+}
+
+function componentMoves(editor: PipelineEditor) {
+  const move = (from: number, to: number) => {
+    const steps = reordered(editor.config.steps, from, to);
+    if (steps) editor.change({ steps });
+  };
+  const moveAlgorithm = (from: number, to: number) => {
+    const algorithms = reordered(editor.config.algorithms, from, to);
+    if (algorithms) editor.change({ algorithms });
+  };
+  const moveTarget = (from: number, to: number) => {
+    const targetTransforms = reordered(
+      editor.config.targetTransforms,
+      from,
+      to,
+    );
+    if (targetTransforms) editor.change({ targetTransforms });
+  };
+  return { move, moveAlgorithm, moveTarget };
+}
+
+function guardedEditing(
+  setEditing: (value: CanvasEditing | null) => void,
+  blocked: boolean,
+) {
+  return (value: CanvasEditing | null) => {
+    if (!value || !blocked) setEditing(value);
+  };
 }

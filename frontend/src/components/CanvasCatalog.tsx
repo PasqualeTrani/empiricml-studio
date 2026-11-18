@@ -19,7 +19,25 @@ export interface CatalogItem {
   detail?: string;
   disabled?: boolean;
 }
-export type PipelineEditor = ReturnType<typeof usePipelineEditor>;
+export type PipelineEditor = Pick<
+  ReturnType<typeof usePipelineEditor>,
+  | 'config'
+  | 'change'
+  | 'catalog'
+  | 'dataset'
+  | 'preview'
+  | 'available'
+  | 'generated'
+  | 'schemaStatus'
+  | 'busy'
+> & { singleModel?: boolean; readOnly?: boolean };
+export type CanvasContext = Pick<
+  import('../types/empiric').Laboratory,
+  'problem' | 'targetVariable'
+> &
+  Partial<
+    Pick<import('../types/empiric').Laboratory, 'cvFolds' | 'partitionCount'>
+  >;
 
 export function catalogItems(
   editor: PipelineEditor,
@@ -28,25 +46,17 @@ export function catalogItems(
   const { catalog, config, preview, dataset } = editor;
   if (kind === 'transformer')
     return (catalog?.transformers || []).filter((t) => t.name !== 'Identity');
-  if (kind === 'model')
-    return [
-      ...Object.keys(catalog?.models || {}).map((name) => ({ name })),
-      {
-        name: 'Baseline native',
-        detail: `${catalog?.baselines?.length || 0} ricette fisse`,
-        disabled:
-          config.algorithms.some((a) => a.kind === 'baseline') ||
-          !catalog?.baselines?.length,
-      },
-    ];
+  if (kind === 'model') return modelItems(editor);
   if (kind === 'target')
-    return [
-      { name: 'Nessuna trasformazione', detail: 'Target originale' },
-      ...(catalog?.targetTransforms || []).map((t) => ({
-        name: t.name,
-        detail: t.domain,
-      })),
-    ];
+    return editor.singleModel && config.targetTransforms.length
+      ? []
+      : [
+          { name: 'Nessuna trasformazione', detail: 'Target originale' },
+          ...(catalog?.targetTransforms || []).map((t) => ({
+            name: t.name,
+            detail: t.domain,
+          })),
+        ];
   const columns = config.steps.length
     ? preview?.steps[config.steps.length - 1]?.columns
     : dataset?.columns;
@@ -211,4 +221,25 @@ export function CategoryIcon({ kind }: { kind: CatalogKind }) {
       }
     />
   );
+}
+
+function modelItems(editor: PipelineEditor): CatalogItem[] {
+  const { catalog, config } = editor;
+  return [
+    ...Object.keys(catalog?.models || {}).map((name) => ({
+      name,
+      disabled: editor.singleModel && config.algorithms.length > 0,
+    })),
+    ...(editor.singleModel
+      ? []
+      : [
+          {
+            name: 'Baseline native',
+            detail: `${catalog?.baselines?.length || 0} ricette fisse`,
+            disabled:
+              config.algorithms.some((a) => a.kind === 'baseline') ||
+              !catalog?.baselines?.length,
+          },
+        ]),
+  ];
 }

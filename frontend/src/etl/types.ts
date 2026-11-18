@@ -89,6 +89,8 @@ export interface DatasetVersion extends Dataset {
   path: string;
 }
 export interface ProjectDataset {
+  scheduleOwnerId?: string | null;
+  scheduleOwnerName?: string | null;
   createdAt?: string;
   datasetSettings?: import('./DatasetSettings').DatasetSettings;
   revision?: number;

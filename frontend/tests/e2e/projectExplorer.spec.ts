@@ -31,6 +31,16 @@ const columns: Record<string, string[]> = {
   Docs: ['Nome', 'Creazione (UTC)', 'Dimensione (MB)'],
   Schema: ['Nome', 'Creazione (UTC)', 'Dimensione (MB)'],
   Notebook: ['Nome', 'Creazione (UTC)', 'Dimensione (MB)'],
+  Pipeline: [
+    'Nome',
+    'Descrizione',
+    'Dataset di Training',
+    'Transformers',
+    'Features',
+    'Algoritmo',
+    'Trasformazione Target',
+    'Schedulazione',
+  ],
   Laboratori: [
     'Nome',
     'Descrizione',
@@ -42,7 +52,7 @@ const columns: Record<string, string[]> = {
   ],
 };
 
-test('nine sidebar collections show exact sortable columns and modal return preserves the table', async ({
+test('ten sidebar collections show exact sortable columns and modal return preserves the table', async ({
   page,
 }, info) => {
   const project = structuredClone(referenceProject);
@@ -63,7 +73,7 @@ test('nine sidebar collections show exact sortable columns and modal return pres
   const sidebar = page.getByRole('navigation', {
     name: 'Risorse del progetto',
   });
-  await expect(sidebar.getByRole('button')).toHaveCount(10);
+  await expect(sidebar.getByRole('button')).toHaveCount(11);
   await page.setViewportSize({ width: 1000, height: 360 });
   for (const button of await sidebar.getByRole('button').all()) {
     const bounds = await button.boundingBox();

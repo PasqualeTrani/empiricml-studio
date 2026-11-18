@@ -98,9 +98,7 @@ for (const viewport of [{ width: 1440, height: 1000 }]) {
     await page.keyboard.press('Shift+Tab');
     await expect(attachButton).toBeFocused();
     await attachButton.click();
-    await expect(
-      page.getByText('Test set: external-csv-data.parquet'),
-    ).toBeVisible();
+    await expect(page.getByText('Test set: external.csv')).toBeVisible();
     await expect(opener).toHaveCount(0);
     await expect(
       page.getByRole('heading', { name: 'Valutazione finale sul test set' }),

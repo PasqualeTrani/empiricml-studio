@@ -76,7 +76,7 @@ it('keeps experiment canvas shortcuts active inside the resource window', () => 
   expect(remove).toHaveBeenCalledOnce();
 });
 
-it('offers exactly nine sections in order with accessible active state', () => {
+it('offers ten project sections in order with accessible active state', () => {
   const select = vi.fn();
   render(
     <ProjectSidebar section="connections" onSelect={select} onBack={vi.fn()} />,

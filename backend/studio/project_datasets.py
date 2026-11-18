@@ -7,6 +7,7 @@ from hashlib import sha256
 from uuid import uuid4
 
 from fastapi import HTTPException
+from studio.dataset_generations import partitions as all_partitions
 from studio.dataset_paths import dataset_path
 from studio.dataset_settings import DatasetSettings, next_run, settings
 from studio.dataset_storage import (
@@ -84,7 +85,7 @@ def dataset_summary(db, record):
         **record.data,
         'datasetSettings': settings(record.data),
         'revision': record.data.get('revision', 1),
-        'sizeBytes': sum(p['sizeBytes'] for p in record.data.get('partitions', [])),
+        'sizeBytes': sum(p['sizeBytes'] for p in all_partitions(record.data)),
         'dataUpdatedAt': record.data.get('dataUpdatedAt'),
         'currentVersion': version_summary(require(db, current, 'dataset'))
         if current
@@ -128,6 +129,8 @@ def create_output(db, producer, origin, configuration=None):
 def configure(db, record, configuration):
     values = DatasetSettings(**configuration).model_dump()
     previous = settings(record.data)
+    if record.data.get('scheduleOwnerId') and values != previous:
+        raise HTTPException(409, 'Schedule and partitions are managed by a pipeline')
     structural_change = any(
         values[k] != previous[k] for k in ('partitionMode', 'granularity')
     )
@@ -243,7 +246,7 @@ def snapshot(db, project_id, selection):
     dataset = require(db, selection.projectDatasetId, 'project-dataset')
     if dataset.parent_id != project_id:
         raise ValueError('Dataset belongs to another project')
-    partitions = ordered(dataset.data.get('partitions', []))
+    partitions = all_partitions(dataset.data)
     if not partitions:
         current = dataset.data.get('currentVersionId')
         if current:
@@ -303,7 +306,7 @@ def snapshot(db, project_id, selection):
 def preview(db, record, version_id=None):
     import polars as pl
 
-    partitions = record.data.get('partitions', [])
+    partitions = all_partitions(record.data)
     if not partitions:
         if version_id:
             raise HTTPException(404, 'Current dataset partition not found')
@@ -311,7 +314,7 @@ def preview(db, record, version_id=None):
     partition = (
         next((p for p in partitions if p['versionId'] == version_id), None)
         if version_id
-        else ordered(partitions)[-1]
+        else partitions[-1]
     )
     if partition is None:
         raise HTTPException(404, 'Current dataset partition not found')

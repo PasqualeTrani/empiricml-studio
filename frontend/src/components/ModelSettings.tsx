@@ -7,7 +7,9 @@ export function AlgorithmFields({
   search,
   parameters,
   onChange,
+  fixedOnly = false,
 }: {
+  fixedOnly?: boolean;
   algorithm: ManualAlgorithm;
   search: HpoSettings;
   parameters: Parameter[];
@@ -18,6 +20,7 @@ export function AlgorithmFields({
     <AlgorithmParameter
       key={p.name}
       parameter={p}
+      fixedOnly={fixedOnly}
       fixed={algorithm.hyperparameters}
       candidates={search.parameters.find((v) => v.name === p.name)?.values}
       onChange={(mode, value) =>

@@ -49,3 +49,49 @@ it.each(['running', 'failed'])(
       expect(screen.getByRole('alert').textContent).toBe('Execution failed');
   },
 );
+
+it('keeps configuration and preview available for independent datasets but disables producer actions', async () => {
+  const dataset = {
+    id: 'standalone',
+    name: 'Retained data',
+    projectId: 'project',
+    description: '',
+    origin: 'independent',
+    source: {},
+    currentVersionId: null,
+    currentVersion: null,
+    operation: null,
+    updatedAt: '',
+  };
+  vi.mocked(api).mockImplementation(async (path) =>
+    String(path).endsWith('/datasets')
+      ? [dataset]
+      : String(path).endsWith('/preview')
+        ? null
+        : ([] as never),
+  );
+  render(
+    <ProjectData
+      projectId="project"
+      initialSubTab="datasets"
+      onOpen={vi.fn()}
+    />,
+  );
+  const row = await screen.findByRole('row', { name: 'Retained data' });
+  row.focus();
+  fireEvent.keyDown(row, { key: 'F10', shiftKey: true });
+  for (const name of ['Genera dati', 'Schedula', 'Modifica'])
+    expect(
+      screen.getByRole('menuitem', { name }).getAttribute('aria-disabled'),
+    ).toBe('true');
+  expect(
+    screen
+      .getByRole('menuitem', { name: 'Configurazione' })
+      .getAttribute('aria-disabled'),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Anteprima dati' }));
+  expect(
+    await screen.findByRole('dialog', { name: 'Anteprima dati' }),
+  ).toBeTruthy();
+  expect(screen.queryByRole('dialog', { name: 'Dataset' })).toBeNull();
+});

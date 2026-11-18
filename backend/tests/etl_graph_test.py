@@ -445,7 +445,7 @@ def test_catalog_refresh_preserves_operation_contracts():
     from studio.etl_catalog import etl_catalog, parameters
 
     catalog = {item['operation']: item for item in etl_catalog()}
-    assert len(catalog) == 22
+    assert len(catalog) == 23
     assert catalog['custom_function']['label'] == 'Funzione Custom'
     assert {
         key: catalog[key]['label'] for key in ('extract', 'select', 'date', 'union')

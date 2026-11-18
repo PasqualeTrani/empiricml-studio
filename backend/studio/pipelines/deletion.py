@@ -12,20 +12,8 @@ from studio.records import records
 def protect(db, children):
     deleting = {r.id for r in children}
     protect_history(children, deleting)
-    for kind in ('trained-pipeline', 'pipeline-run', 'pipeline-preview'):
-        for record in records(db, kind):
-            if not protects_inputs(record, deleting):
-                continue
-            references = {
-                record.data.get('projectDatasetId'),
-                record.data.get('snapshotId'),
-                record.data.get('producerJobId'),
-            }
-            if references & deleting:
-                raise HTTPException(
-                    409, 'Resource is referenced by a pipeline or training history'
-                )
-    protect_producers(db, deleting)
+    protect_inputs(db, deleting)
+    protect_model_references(db, deleting)
     for record in children:
         if record.kind == 'trained-pipeline':
             release(db, record)
@@ -38,16 +26,34 @@ def protect(db, children):
             )
 
 
-def protect_producers(db, deleting):
-    for dataset in records(db, 'project-dataset'):
-        referenced = any(
-            r.data.get('projectDatasetId') == dataset.id and r.id not in deleting
-            for kind in ('trained-pipeline', 'pipeline-run')
-            for r in records(db, kind)
-        )
-        if referenced and dataset.id not in deleting:
-            if set(dataset.data['source'].values()) & deleting:
-                raise HTTPException(409, 'Producer is managed by a pipeline')
+def protect_inputs(db, deleting):
+    for kind in ('trained-pipeline', 'pipeline-run', 'pipeline-preview'):
+        for record in records(db, kind):
+            if not protects_inputs(record, deleting):
+                continue
+            references = {
+                record.data.get('projectDatasetId'),
+                record.data.get('snapshotId'),
+            }
+            if record.data.get('status') == 'waiting':
+                references.add(record.data.get('producerJobId'))
+            if references & deleting:
+                raise HTTPException(
+                    409, 'Resource is referenced by a pipeline or training history'
+                )
+
+
+def protect_model_references(db, deleting):
+    for etl in records(db, 'etl'):
+        if etl.id in deleting:
+            continue
+        referenced = {
+            node['parameters'].get('pipelineId')
+            for node in etl.data['definition']['nodes']
+            if node['operation'] == 'pipeline'
+        }
+        if referenced & deleting:
+            raise HTTPException(409, 'Pipeline is referenced by an ETL')
 
 
 def protects_inputs(record, deleting):

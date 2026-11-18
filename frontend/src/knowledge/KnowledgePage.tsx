@@ -92,7 +92,7 @@ function ResourcePage({
     >
       <header className="knowledge-page-header">
         <span role="status" aria-live="polite">
-          {save.status === 'saved' ? '' : labels[save.status]}
+          {saveStatus(value, save.status)}
         </span>
         {save.status === 'error' && (
           <button className="btn-secondary" onClick={() => void save.flush()}>
@@ -239,4 +239,10 @@ function DocumentActions({
       </button>
     </>
   );
+}
+
+function saveStatus(value: Resource, status: keyof typeof labels) {
+  if (status === 'saved') return '';
+  if (!('markdown' in value) && ['dirty', 'saving'].includes(status)) return '';
+  return labels[status];
 }

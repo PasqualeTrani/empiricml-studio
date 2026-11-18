@@ -1,3 +1,4 @@
+import type { Pipeline } from '../pipelines/types';
 import { useEffect } from 'react';
 import { api } from '../api';
 import type { EtlOperation, ProjectDataset } from './types';
@@ -6,10 +7,12 @@ export function useEtlSources(
   {
     setCatalog,
     setDatasets,
+    setPipelines,
     setError,
   }: {
     setCatalog: (items: EtlOperation[]) => void;
     setDatasets: (items: ProjectDataset[]) => void;
+    setPipelines: (items: Pipeline[]) => void;
     setError: (message: string) => void;
   },
 ) {
@@ -19,8 +22,11 @@ export function useEtlSources(
     void Promise.all([
       api<EtlOperation[]>('/etl-catalog', options),
       api<ProjectDataset[]>(`/projects/${projectId}/datasets`, options),
+      api<Pipeline[]>(`/projects/${projectId}/pipelines`, options),
     ])
-      .then(([c, sources]) => {
+      .then(([c, sources, pipelines]) => {
+        if (controller.signal.aborted) return;
+        setPipelines(pipelines);
         setCatalog(c);
         setDatasets(sources);
       })
@@ -28,8 +34,15 @@ export function useEtlSources(
         if (!controller.signal.aborted) setError(String(failure));
       });
     const timer = setInterval(() => {
-      void api<ProjectDataset[]>(`/projects/${projectId}/datasets`, options)
-        .then(setDatasets)
+      void Promise.all([
+        api<ProjectDataset[]>(`/projects/${projectId}/datasets`, options),
+        api<Pipeline[]>(`/projects/${projectId}/pipelines`, options),
+      ])
+        .then(([sources, pipelines]) => {
+          if (controller.signal.aborted) return;
+          setDatasets(sources);
+          setPipelines(pipelines);
+        })
         .catch((failure) => {
           if (!controller.signal.aborted) setError(String(failure));
         });
@@ -38,5 +51,5 @@ export function useEtlSources(
       clearInterval(timer);
       controller.abort();
     };
-  }, [projectId, setError, setCatalog, setDatasets]);
+  }, [projectId, setError, setCatalog, setDatasets, setPipelines]);
 }

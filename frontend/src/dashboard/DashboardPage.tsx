@@ -25,7 +25,6 @@ import './dashboard.css';
 
 export function DashboardPage({
   initial,
-  onClose,
   onOpen,
 }: {
   initial: Dashboard;
@@ -53,7 +52,7 @@ export function DashboardPage({
       onKeyDown={(event) => handleWorkspaceKey(event, state, actions)}
       aria-label="Dashboard"
     >
-      <WorkspaceToolbar state={state} onClose={onClose} onOpen={onOpen} />
+      <WorkspaceToolbar state={state} onOpen={onOpen} />
       <WorkspaceStatus state={state} queryError={query.error} />
       <FilterBar exploration={exploration} loading={query.loading} />
       <FilterContext.Provider

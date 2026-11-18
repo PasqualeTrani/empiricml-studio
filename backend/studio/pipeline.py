@@ -20,7 +20,9 @@ def verify_rows(before, after, target):
         or after[ROW_ID].to_list() != before[ROW_ID].to_list()
     ):
         raise ValueError('Transformer changed row identity or ordering')
-    if target not in after.columns or not before[target].equals(after[target]):
+    if target is not None and (
+        target not in after.columns or not before[target].equals(after[target])
+    ):
         raise ValueError('Transformer removed or overwrote the protected target')
 
 

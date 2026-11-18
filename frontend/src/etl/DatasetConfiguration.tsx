@@ -101,12 +101,14 @@ export function DatasetConfiguration({
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          <DatasetSettingsFields
-            managedBy={dataset.scheduleOwnerName}
-            value={settings}
-            onChange={setSettings}
-            locked={!!dataset.currentVersionId}
-          />
+          <fieldset disabled={dataset.origin === 'independent'}>
+            <DatasetSettingsFields
+              managedBy={dataset.scheduleOwnerName}
+              value={settings}
+              onChange={setSettings}
+              locked={!!dataset.currentVersionId}
+            />
+          </fieldset>
         </fieldset>
         <details>
           <summary>Avvii schedulati recenti</summary>

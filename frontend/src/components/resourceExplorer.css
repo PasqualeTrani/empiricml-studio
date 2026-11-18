@@ -227,11 +227,6 @@
 .resource-window .dataset-preview-scroll {
   overflow: auto;
 }
-.resource-window .dataset-preview-scroll th,
-.resource-window .dataset-preview-scroll td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--color-ink-700);
-}
 .dataset-breadcrumbs {
   display: flex;
   gap: 10px;
@@ -282,4 +277,10 @@
 }
 .resource-row-name svg {
   flex-shrink: 0;
+}
+
+.resource-window-compact {
+  max-width: 1100px;
+  height: min(80vh, 800px);
+  margin: auto;
 }

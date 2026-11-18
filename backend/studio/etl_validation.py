@@ -20,6 +20,11 @@ def require_fields(values, fields):
 
 
 def validate_transform(operation, values):
+    if operation == 'pipeline':
+        from studio.pipelines.inference import prediction_column
+
+        require_fields(values, ['pipelineId'])
+        prediction_column(values, {})
     if operation in {'calculate', 'text', 'date', 'window'}:
         require_fields(values, ['alias'])
     if (

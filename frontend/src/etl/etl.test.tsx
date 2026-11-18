@@ -474,7 +474,7 @@ it('shows an explicitly saved null literal without replacing it with the default
   ).toBe('null');
 });
 
-it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders Dataset page with tree and stable preview', async () => {
+it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders a minimal Dataset browser', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (path: string) =>
@@ -559,7 +559,6 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
       ),
     ),
   );
-  const onOpenEtl = vi.fn();
   render(
     <DatasetForm
       initial={{
@@ -586,27 +585,14 @@ it('shows real S3 fields and Verifica connessione in ConnectorForm, and renders 
         operation: null,
         updatedAt: '2026-10-25T10:00:00Z',
       }}
-      onClose={vi.fn()}
-      onOpenEtl={onOpenEtl}
     />,
   );
-  expect(screen.getAllByRole('tab')).toHaveLength(2);
-  fireEvent.click(screen.getByRole('tab', { name: 'Anteprima' }));
-  await screen.findByText('42.5');
-  expect(screen.getByText('42.5')).toBeTruthy();
-  expect(screen.queryByText('47.5')).toBeNull();
-  expect(
-    document.querySelectorAll('.dataset-preview-scroll tbody tr'),
-  ).toHaveLength(5);
-  expect(screen.queryByLabelText('Storico versioni')).toBeNull();
-  expect(screen.queryByText('Scarica Parquet')).toBeNull();
-  expect(screen.queryByRole('heading', { name: 'Schema' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Apri ETL' }));
-  await waitFor(() =>
-    expect(onOpenEtl).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'etl-1' }),
-    ),
-  );
+  await screen.findByText('Nessuna generazione riuscita.');
+  expect(screen.queryByRole('tab')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Sales Dataset' })).toBeTruthy();
+  expect(screen.queryByText('Output ETL')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Apri ETL' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Genera dati' })).toBeNull();
 });
 
 it('opens and saves a legacy definition without normalizing output or positions', async () => {

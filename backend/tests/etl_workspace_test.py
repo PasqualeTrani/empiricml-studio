@@ -162,7 +162,11 @@ def test_run_preview_rerun_and_laboratory_pinning():
     assert (
         client.get(f'/api/v1/datasets/{dataset["id"]}/download').content[:4] == b'PAR1'
     )
-    assert client.delete(f'/api/v1/records/{etl["id"]}').status_code == 409
+    assert client.delete(f'/api/v1/records/{etl["id"]}').status_code == 204
+    assert dataset_path(dataset).is_file()
+    retained = client.get(f'/api/v1/project-datasets/{etl["outputDatasetId"]}').json()
+    assert retained['origin'] == 'independent'
+    assert retained['source'] == {}
     assert client.delete(f'/api/v1/records/{project["id"]}').status_code == 204
 
 

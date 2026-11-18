@@ -34,10 +34,23 @@ def ensure_idle(db, record):
 def summary(db, record):
     history = runs(db, record.id)
     dataset = require(db, record.data['projectDatasetId'])
+    successful = next(
+        (r.data for r in history if r.id == record.data.get('latestSuccessfulRunId')),
+        None,
+    )
     return {
         **record.data,
         'datasetName': dataset.data['name'],
         'operation': history[0].data if history else None,
+        'inference': {
+            'runId': successful['id'],
+            'problem': successful['problem'],
+            'positiveClass': (successful['result'].get('classes') or [None, None])[1]
+            if successful['problem'] == 'binary'
+            else None,
+        }
+        if successful
+        else None,
     }
 
 

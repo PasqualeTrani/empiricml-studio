@@ -20,6 +20,7 @@ import { dropEtlOperation } from './etlFlowChanges';
 import { buildEtlEdges, buildEtlNodes } from './etlFlowNodes';
 import type { GraphNode } from './EtlGraphNode';
 export interface EtlDiagramProps {
+  pipelines?: import('../pipelines/types').Pipeline[];
   definition: EtlDefinition;
   annotationMode?: boolean;
   annotationTools?: HTMLDivElement | null;

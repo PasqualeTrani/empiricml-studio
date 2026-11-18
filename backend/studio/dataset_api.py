@@ -46,6 +46,8 @@ def save(identifier: str, body: DatasetUpdate):
 
 
 def submit_producer(db, dataset):
+    if dataset.data['origin'] == 'independent':
+        raise ValueError('Independent datasets cannot generate data without a producer')
     source = dataset.data['source']
     if dataset.data['origin'] == 'datascript':
         producer = require(db, source['datascriptId'], 'datascript')

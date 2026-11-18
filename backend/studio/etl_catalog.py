@@ -46,6 +46,15 @@ TYPES = [
 ]
 OPERATIONS = [
     ('extract', 'Estrai', 'source', []),
+    (
+        'pipeline',
+        'Pipeline',
+        'model',
+        [
+            field('pipelineId', 'Pipeline'),
+            field('predictionColumn', 'Colonna previsione', 'text', 'prediction'),
+        ],
+    ),
     ('select', 'Seleziona colonne', 'columns', [COLUMNS]),
     ('drop', 'Elimina colonne', 'columns', [COLUMNS]),
     (

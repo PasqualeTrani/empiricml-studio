@@ -1,5 +1,4 @@
-import { navigateStudio } from '../knowledge/navigation';
-import { Copy, LockKeyhole, Pencil, Undo2 } from 'lucide-react';
+import { Copy, LockKeyhole, Pencil } from 'lucide-react';
 import { catalog, type Dashboard } from './types';
 import {
   duplicateDashboard,
@@ -18,23 +17,13 @@ const statuses = {
 };
 export function WorkspaceToolbar({
   state,
-  onClose,
   onOpen,
 }: {
   state: DashboardState;
-  onClose: () => void;
   onOpen: (value: Dashboard) => void;
 }) {
   return (
     <header className="dashboard-header">
-      <button
-        aria-label="Torna alle dashboard"
-        title="Torna alle dashboard"
-        onClick={() => void navigateStudio(onClose)}
-        disabled={state.locked}
-      >
-        <Undo2 size={22} />
-      </button>
       <div className="dashboard-toolbar">
         {state.editing ? (
           <input
@@ -55,7 +44,7 @@ export function WorkspaceToolbar({
           title={state.editing ? 'Blocca modifiche' : 'Modifica dashboard'}
           onClick={() => void state.toggleEditing()}
         >
-          {state.editing ? <Pencil size={20} /> : <LockKeyhole size={20} />}
+          {state.editing ? <LockKeyhole size={20} /> : <Pencil size={20} />}
         </button>
         <button
           disabled={state.locked}

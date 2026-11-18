@@ -177,3 +177,52 @@ def test_failed_custom_run_retains_previous_dataset_version():
         assert db.get(Record, dataset_id).data['currentVersionId'] == previous['id']
     assert pl.read_parquet(DATA_DIR / previous['path'])['x'].to_list() == [1, 2, 3]
     assert not (DATA_DIR / request['output']['path']).exists()
+
+
+def test_trained_pipeline_and_custom_function_share_only_readonly_selected_inputs():
+    import joblib
+    from studio.pipelines.training import train
+    from studio.schemas import PipelineInput
+
+    request = job(
+        "from pathlib import Path\nmodels = list(Path('/inputs').glob('*.joblib'))\nassert len(models) == 1\ntry:\n    models[0].write_bytes(b'bad')\nexcept OSError:\n    pass\nelse:\n    raise AssertionError('Model is writable')\nreturn a"
+    )
+    source = request['datasets']['a']
+    frame = pl.DataFrame({'x': [1, 2, 3], 'y': [2, 4, 6]})
+    frame.write_parquet(DATA_DIR / source['path'])
+    run = {
+        'id': request['id'] + '-model',
+        'pipelineId': request['id'],
+        'problem': 'regression',
+        'targetVariable': 'y',
+        'configuration': PipelineInput(
+            modelAlgorithm='LinearRegression', features=['x']
+        ).model_dump(),
+    }
+    result = train(source, run)
+    selected = {**run, 'runId': run['id'], **result}
+    request['models'] = {'predict': selected}
+    definition = request['configuration']['definition']
+    definition['nodes'].insert(
+        1,
+        {
+            'id': 'predict',
+            'operation': 'pipeline',
+            'parameters': {
+                'pipelineId': run['pipelineId'],
+                'predictionColumn': 'prediction',
+            },
+        },
+    )
+    definition['edges'][0]['source'] = 'predict'
+    definition['edges'].append(
+        {'id': 'prediction-input', 'source': 'a', 'target': 'predict', 'port': 'input'}
+    )
+    preview = isolated_execute(request, 'etl-preview')
+    assert [r['prediction'] for r in preview['rows']] == pytest.approx([2, 4, 6])
+    published = isolated_execute(request, 'etl-run')
+    assert published['rows'] == 3
+    assert (
+        joblib.load(DATA_DIR / result['artifact'])['configuration']
+        == run['configuration']
+    )

@@ -100,6 +100,20 @@ export function DataCollections({
               run: () => openDataset(item, 'preview'),
             },
             {
+              label: 'Configurazione',
+              run: () => state.setScheduling(item),
+            },
+            {
+              label: 'Genera dati',
+              disabled:
+                item.origin === 'independent' ||
+                ['queued', 'running'].includes(item.operation?.status || ''),
+              run: () =>
+                void perform(() =>
+                  post(`/project-datasets/${item.id}/runs`, {}),
+                ),
+            },
+            {
               label: 'Modifica',
               disabled: !item.source.datascriptId && !item.source.etlId,
               run: () => editDataset(item),

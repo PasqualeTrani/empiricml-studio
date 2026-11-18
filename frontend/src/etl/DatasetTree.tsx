@@ -52,11 +52,7 @@ export function DatasetTree({
       <ResourceTable
         label="Partizioni dataset"
         items={items}
-        onOpen={(item) =>
-          item.folder
-            ? setPath(`${item.id}/`)
-            : onPreview(item.children[0].versionId)
-        }
+        onOpen={(item) => item.folder && setPath(`${item.id}/`)}
         columns={[
           {
             label: 'Nome',

@@ -74,6 +74,68 @@ test('creates a pipeline, trains twice and keeps one editable collection row', a
     await expect(
       page.getByRole('row', { name: 'Production linear', exact: true }),
     ).toHaveCount(1);
+    const created = await page.request.post(
+      `/api/v1/projects/${project.id}/etls`,
+      {
+        data: {
+          name: 'Model inference',
+          definition: {
+            version: 2,
+            nodes: [
+              {
+                id: 'source',
+                operation: 'extract',
+                parameters: { datasetId: dataset.projectDatasetId },
+              },
+              {
+                id: 'model',
+                operation: 'pipeline',
+                parameters: {
+                  pipelineId: record.id,
+                  predictionColumn: 'prediction',
+                },
+              },
+            ],
+            edges: [{ id: 'edge', source: 'source', target: 'model' }],
+            output: 'model',
+          },
+        },
+      },
+    );
+    expect(created.status()).toBe(201);
+    await page.getByRole('button', { name: 'ETL', exact: true }).click();
+    await page
+      .getByRole('row', { name: 'Model inference', exact: true })
+      .click();
+    await expect(
+      page.getByRole('button', { name: 'Aggiungi Pipeline' }),
+    ).toBeVisible();
+    const latestModel = (await pipelines())[0].latestSuccessfulRunId;
+    const acceptingPreview = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/previews') &&
+        response.request().method() === 'POST',
+    );
+    await page.getByRole('button', { name: 'Anteprima', exact: true }).click();
+    const previewJob = await (await acceptingPreview).json();
+    expect(previewJob.modelVersions).toEqual({ model: latestModel });
+    await expect
+      .poll(
+        async () => {
+          const job = await page.request
+            .get(`/api/v1/jobs/${previewJob.id}`)
+            .then((response) => response.json());
+          return { status: job.status, error: job.error };
+        },
+        { timeout: 60000 },
+      )
+      .toEqual({ status: 'completed', error: null });
+    await expect(
+      page
+        .getByRole('table', { name: 'Anteprima ETL' })
+        .getByRole('columnheader', { name: /prediction/ }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Chiudi finestra' }).click();
   } finally {
     await removeLaboratory(page, project.id, dataset.id);
   }

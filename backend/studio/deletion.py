@@ -93,9 +93,5 @@ def cleanup_python_notebook(record):
 
 
 def include_producers(db, record, children):
-    if record.kind == 'etl' and record.data.get('outputDatasetId'):
-        output = require(db, record.data['outputDatasetId'])
-        if not output.data.get('currentVersionId'):
-            children.extend(descendants(db, output.id))
     if record.kind == 'project-dataset' and record.data['source'].get('datascriptId'):
         children.extend(descendants(db, record.data['source']['datascriptId']))

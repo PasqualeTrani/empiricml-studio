@@ -5,7 +5,9 @@ import { NodeTooltip } from './NodeTooltip';
 import type { useEtlDiagram } from './useEtlDiagram';
 export function EtlNodeDetails({
   state,
+  pipelines = [],
 }: {
+  pipelines?: import('../pipelines/types').Pipeline[];
   state: Pick<
     ReturnType<typeof useEtlDiagram>,
     | 'contextMenu'
@@ -41,7 +43,7 @@ export function EtlNodeDetails({
   const custom = hoveredNode?.operation === 'custom_function';
   const hoveredDetails =
     hoveredNode && !custom
-      ? nodeDetails(hoveredNode, hoveredOperation, datasets)
+      ? nodeDetails(hoveredNode, hoveredOperation, datasets, pipelines)
       : [];
 
   return (

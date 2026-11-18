@@ -313,6 +313,7 @@ test('Trivy blocks High/Critical vulnerabilities in development dependencies', (
     mkdirSync(join(directory, '.qlty'));
     copy(directory, '.qlty/qlty.toml');
     copy(directory, 'trivy.yaml');
+    copy(directory, '.trivyignore.yaml');
     writeFileSync(
       join(directory, 'package.json'),
       JSON.stringify({
@@ -362,3 +363,72 @@ test('Trivy blocks High/Critical vulnerabilities in development dependencies', (
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+function picomatchFixture(directory, version, lockDirectory) {
+  const manifest = {
+    name: 'picomatch-fixture',
+    version: '0.0.1',
+    devDependencies: { picomatch: version },
+  };
+  mkdirSync(join(directory, lockDirectory), { recursive: true });
+  writeFileSync(
+    join(directory, lockDirectory, 'package.json'),
+    JSON.stringify(manifest),
+  );
+  writeFileSync(
+    join(directory, lockDirectory, 'package-lock.json'),
+    JSON.stringify({
+      ...manifest,
+      lockfileVersion: 3,
+      packages: {
+        '': manifest,
+        'node_modules/picomatch': { version, dev: true },
+      },
+    }),
+  );
+}
+
+for (const [scenario, version, lockDirectory, expired, status] of [
+  ['reviewed package', '4.0.7', '.', false, 0],
+  ['another version', '4.0.6', '.', false, 1],
+  ['another lockfile', '4.0.7', 'nested', false, 1],
+  ['expired exception', '4.0.7', '.', true, 1],
+]) {
+  test(`Trivy scopes the picomatch exception: ${scenario}`, () => {
+    const directory = repository();
+    try {
+      mkdirSync(join(directory, '.qlty'));
+      for (const file of ['.qlty/qlty.toml', 'trivy.yaml', '.trivyignore.yaml'])
+        copy(directory, file);
+      if (expired) {
+        const path = join(directory, '.trivyignore.yaml');
+        writeFileSync(
+          path,
+          readFileSync(path, 'utf8').replace(
+            /expired_at: \d{4}-\d{2}-\d{2}/,
+            'expired_at: 2000-01-01',
+          ),
+        );
+      }
+      picomatchFixture(directory, version, lockDirectory);
+      succeed(directory, 'git', ['add', '.']);
+      const result = run(directory, 'qlty', [
+        'check',
+        '--all',
+        '--filter',
+        'trivy',
+        '--no-cache',
+        '--no-progress',
+        '--sarif',
+      ]);
+      assert.equal(result.status, status, result.stdout + result.stderr);
+      const findings = readFindings(result.stdout);
+      assert.equal(
+        findings.some((finding) => finding.ruleId.includes('CVE-2026-112366')),
+        status === 1,
+      );
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+}

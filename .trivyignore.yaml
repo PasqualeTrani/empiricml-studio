@@ -1,0 +1,18 @@
+vulnerabilities:
+  - id: CVE-2026-112366
+    paths:
+      - package-lock.json
+    purls:
+      - pkg:npm/picomatch@4.0.7
+    expired_at: 2026-12-18
+    statement: >-
+      Reviewed 2026-11-18: picomatch is used by Vite, Vitest and tinyglobby
+      for repository-controlled build/test patterns. Application inputs are
+      not passed to these matchers. Docker runtime stages copy static assets
+      and the compiled notebook extension, not the Node build toolchain.
+      The maintainer disputes the advisory and Snyk revoked its copy;
+      npm has no patched release. Reassess before expiry, when upgrading
+      picomatch, or if untrusted glob input is introduced. Remove this entry
+      when the advisory is withdrawn or a patched release is adopted.
+      https://github.com/micromatch/picomatch/pull/235#issuecomment-6315749381
+      https://security.snyk.io/vuln/SNYK-JS-PICOMATCH-21248802

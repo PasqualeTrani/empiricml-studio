@@ -6,6 +6,10 @@
 
 - add trained pipelines and scheduled dataset training
 
+### Fix
+
+- scope the disputed picomatch advisory exception with expiry and security gate regression coverage
+
 ## v4.3.1 (2026-11-17)
 
 ### Fix

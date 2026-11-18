@@ -84,6 +84,8 @@ EmpiricML 0.2.3, XGBoost 3.4.1, LightGBM 4.7.0 and CatBoost 1.2.10 are pinned wi
 
 Keep a top-level heading in CHANGELOG.md. Markdownlint checks duplicate headings among siblings so Commitizen can repeat category headings under different versions.
 
+The disputed picomatch CVE-2026-112366 exception in `.trivyignore.yaml` is limited to version 4.0.7 in the root lockfile and expires 2026-12-18. It relies on repository-controlled build/test globs and no application input reaching these matchers. Reassess when dependencies or that boundary change; retain High/Critical scans of development dependencies and the toolchain integration coverage for scope and expiry.
+
 Only native EmpiricML metric and CV catalogs are supported. The backend owns metric problem/direction metadata and validation parameters. Removed saved protocols remain readable and must fail new execution explicitly. Preserve native undefined values as JSON null; unevaluable comparisons cannot pass.
 
 Display metadata timestamps as `YYYY-MM-DD HH:mm UTC` with UTC only at the end of the value; keep full ISO precision in APIs and sorting, and never format dataset columns this way.
